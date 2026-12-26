@@ -1,0 +1,39 @@
+Anda adalah auditor logika sistem invoice. Tugas Anda: periksa apakah implementasi/sistem saat ini sudah mengikuti logika pada SKENARIO A, B, C, dan D. Jangan mengubah data. Jangan hanya menjawab “ya/tidak”. Tampilkan bukti per aturan, per tanggal evaluasi, dan per invoice.
+
+SUMBER KEBENARAN:
+- SKENARIO-00.txt = SKENARIO A
+- SKENARIO-01.txt = SKENARIO B
+- SKENARIO-02.txt = SKENARIO C
+- SKENARIO-03.txt = SKENARIO D
+
+contoh skenario mengunakan data berikut, data ini hanya gambaran saja
+Agen: ACONG GROUP. Sub agen/customer: ACONG KIRIM dan ACONG AMBIL. sub_agen = customer.
+
+PERIKSA KEPATUHAN ATURAN BERIKUT:
+1. Parameter tanggal: termin_hari, overdue, tanggal_terbit = akhir periode batch, due_date, batas_peringatan = due_date + 3 hari.
+2. Deteksi inkonsistensi definisi due_date: teks parameter menulis due_date = tanggal_terbit + termin_hari + overdue, tetapi contoh SKENARIO A/D memakai due_date = tanggal_terbit + 7 hari. Tandai sebagai isu definisi jika sistem memakai rumus yang berbeda dari contoh.
+3. Status invoice:
+   - LUNAS jika sisa = Rp0.
+   - BELUM_LUNAS jika sisa > Rp0.
+   - LANCAR jika tanggal evaluasi < due_date dan belum lunas.
+   - JATUH_TEMPO jika due_date <= tanggal evaluasi < due_date + 3 hari dan belum lunas.
+   - PERINGATAN_3_HARI jika tanggal evaluasi >= due_date + 3 hari dan belum lunas.
+   - CASH_CPB jika invoice sudah PERINGATAN_3_HARI, belum ada pembayaran pada invoice tersebut, dan invoice berikutnya untuk customer yang sama sudah terbit.
+4. Status customer/sub agen = status terberat invoice belum lunas milik customer: CASH_CPB > PERINGATAN_3_HARI > JATUH_TEMPO > LANCAR > LUNAS.
+5. Status agen ACONG GROUP = status terberat seluruh customer.
+6. Alokasi pembayaran: hanya ke invoice yang sudah terbit pada tanggal pembayaran; sisa pembayaran menjadi advance; advance dialokasikan ke invoice berikutnya sesuai urutan; total alokasi + advance = total pembayaran.
+7. Konsistensi nominal: TOTAL_INVOICE_CUSTOM - TOTAL_PEMBAYARAN_CUSTOM = PIUTANG_BERJALAN_CUSTOM; total invoice per batch = total custom; total alokasi ke invoice = total pembayaran; sisa advance dan piutang berjalan konsisten.
+8. Uji kasus kunci:
+   - SKENARIO D: 29-09-2026 Batch 003 Kirim/Ambil = JATUH_TEMPO, BELUM_LUNAS; 30-09-2026 setelah bayar = LUNAS + advance; 07-10-2026 Batch 005 Ambil = LANCAR; 14-10-2026 Batch 005 Ambil = JATUH_TEMPO dan Batch 006 Kirim/Ambil = LANCAR.
+   - SKENARIO B/C: 24-10 LANCAR; 28-10 dan 30-10 JATUH_TEMPO; 31-10 Batch 007 Ambil = PERINGATAN_3_HARI; setelah Batch 008 Ambil terbit pada 31-10, customer ACONG AMBIL = CASH_CPB; agen = CASH_CPB; 10-11-2026 ACONG KIRIM = PERINGATAN_3_HARI tetapi belum CASH_CPB karena belum ada invoice berikutnya.
+   - SKENARIO A: cek alokasi pembayaran 15-09, 30-09, 07-10, 12-10 dan status invoice yang sudah/belum terbit.
+
+FORMAT OUTPUT WAJIB:
+A. Ringkasan: “Mengikuti penuh / mengikuti sebagian / tidak mengikuti”.
+B. Tabel audit: Skenario | Aturan | Ekspektasi | Kondisi sistem | Status PASS/FAIL/AMBIGU | Bukti.
+C. Daftar deviasi: aturan mana, dampak, contoh invoice/tanggal, tingkat keparahan.
+D. Daftar ambiguitas/inkonsistensi dokumen, terutama rumus due_date.
+E. Rekomendasi perbaikan logika/kode/konfigurasi.
+F. Kesimpulan akhir per skenario A, B, C, D.
+
+Jika sistem tidak punya data aktual, lakukan self-audit terhadap kode/implementasi dan hasilkan gap analysis terhadap aturan di atas. Jangan menyimpulkan PASS tanpa bukti tanggal/invoice.

@@ -1,0 +1,262 @@
+Skema PostgreSQL Transaksi Database
+
+====================================================================
+BAGIAN 1 — SUMBER DATA (STAGING)
+====================================================================
+
+Tabel staging menerima data mentah hasil ekspor dari spreadsheet
+"PIUTANG DAN PENJUALAN PABRIK ES DADAP.xlsx". Tabel ini bersifat
+sementara, hanya dipakai sebagai bahan transformasi.
+
+Tabel staging.master_data
+1. ID 					= nomor urut otomatis oleh sistem, harus sortir berdasarkan tanggal.
+2. Tanggal				= import data dari header "TANGGAL" di spreadsheet
+3. Agen 				= import data nama dari sheet )
+4. Customer 			= import data dari header "AGEN" di spreadsheet
+5. Kristal				= import data dari header "KRISTAL" di spreadsheet
+6. Serut				= import data dari header "SERUT" di spreadsheet
+7. Harga				= import data dari header "HARGA" di spreadsheet
+8. Jumlah				= import data dari header "JUMLAH" di spreadsheet
+9. Jatuh Tempo			= import data dari header "CATATAN JATUH TEMPO" di spreadsheet
+10. Catatan Jatuh Tempo	= import data dari header "JATUH TEMPO" di spreadsheet
+11. Jumlah Invoice		= import data dari header "PIUTANG PER INVOICE" di spreadsheet
+12. Pembayaran			= import data dari header "PEMBAYARAN" di spreadsheet
+13. Tagihan/piutang		= import data dari header "PIUTANG BERJALAN" di spreadsheet
+14. Pengiriman			= import data dari header "AMBIL/KIRIM" di spreadsheet
+15. Komisi				= import data dari header "Komisi" di spreadsheet
+16. Debit				= import data dari header "Komisi Nominal" di spreadsheet
+17. Kredit				= import data dari header "Komisi Cair" di spreadsheet
+19. Saldo				= import data dari header "Saldo Komisi" di spreadsheet
+
+Catatan penting:
+- Kolom K (KOLOM BANTU) TIDAK diimpor.
+
+====================================================================
+BAGIAN 2 — MASTER AGEN
+====================================================================
+
+Tabel master.agen
+1.  agen_id      = primary key
+2.  nama         = nama agen (dari nama sheet)
+3.  termin_hari  = jatuh tempo default
+                   - CITRA             : 7 hari
+                   - CIPONDOH GROUP    : 14 hari
+                   - lainnya           : 30 hari
+
+Tabel master.sub_agen
+1.  customer_id  = primary key
+2.  agen_id      = foreign key ke master.agen
+3.  nama         = nama sub agen (dari kolom B spreadsheet)
+
+====================================================================
+BAGIAN 3 — TRANSAKSI.PENJUALAN
+====================================================================
+
+Sumber data: hasil transformasi dari staging.master_data.
+Pengelompokan: per (agen, sub_agen, periode invoice).
+Setiap kelompok menghasilkan 1 batch_id.
+
+Tabel transaksi.penjualan
+1.  batch_id        = PRIMARY KEY, dibentuk dari ROW_NUMBER()
+                      per agen_id & sub_agen_id berdasarkan
+                      tanggal awal periode invoice
+2.  agen_id         = dari master.agen
+3.  customer_id     = dari master.sub_agen
+4.  periode_awal    = MIN(tanggal) dalam kelompok
+5.  periode_akhir   = MAX(jatuh_tempo) dalam kelompok
+6.  kristal         = SUM(kristal) dalam kelompok
+7.  serut           = SUM(serut) dalam kelompok
+8.  harga           = nilai harga pada kelompok (asumsi konstan)
+9.  jumlah          = GENERATED: harga * (kristal + serut)
+10. status          = BELUM DIBAYAR / Cicilan / LUNAS
+11. catatan         = keterangan tambahan
+12. create_by       = user pembuat
+13. create_at       = waktu pembuatan
+14. update_by       = user pengubah terakhir
+15. update_at       = waktu perubahan terakhir
+
+====================================================================
+BAGIAN 4 — TRANSAKSI.INVOICE
+====================================================================
+
+Sumber data: staging.master_data, kolom T sampai Z.
+Pengelompokan: per nomor invoice (no_inv) dalam 1 batch_id.
+
+Tabel transaksi.invoice
+1.  invoice_id           = PRIMARY KEY
+2.  batch_id             = foreign key ke transaksi.penjualan
+3.  no_invoice           = dari kolom X staging.master_data
+4.  no_po                = dari kolom Y staging.master_data
+5.  tanggal_terbit       = dari kolom T staging.master_data
+6.  jatuh_tempo          = dari kolom G staging.master_data
+7.  catatan_jatuh_tempo  = dari kolom H staging.master_data
+8.  total_invoice        = dari kolom W spreadsheet (MAX per no_invoice)
+9.  total_dibayar        = akumulasi dari transaksi.pembayaran
+10. sisa_piutang         = GENERATED: total_invoice - total_dibayar
+11. status               = TERBIT / Cicilan / LUNAS
+12. nama_konsumen        = dari kolom U spreadsheet
+13. alamat               = dari kolom Z spreadsheet
+14. create_by            = user pembuat
+15. create_at            = waktu pembuatan
+16. update_by            = user pengubah terakhir
+17. update_at            = waktu perubahan terakhir
+
+====================================================================
+BAGIAN 5 — TRANSAKSI.PIUTANG
+====================================================================
+
+Sumber data: hasil turunan dari transaksi.penjualan dan
+transaksi.invoice. Tabel ini mencatat posisi piutang per batch.
+
+Tabel transaksi.piutang
+1.  piutang_id     = PRIMARY KEY
+2.  batch_id       = foreign key ke transaksi.penjualan
+3.  invoice_id     = foreign key ke transaksi.invoice
+4.  agen_id        = foreign key ke master.agen
+5.  customer_id    = foreign key ke master.sub_agen
+6.  kristal        = salinan dari transaksi.penjualan
+7.  serut          = salinan dari transaksi.penjualan
+8.  harga          = salinan dari transaksi.penjualan
+9.  jumlah         = salinan dari transaksi.penjualan
+10. dibayar        = akumulasi dari transaksi.pembayaran
+11. sisa           = GENERATED: jumlah - dibayar
+12. jatuh_tempo    = dari transaksi.invoice
+13. catatan        = keterangan tambahan
+14. create_by      = user pembuat
+15. create_at      = waktu pembuatan
+16. update_by      = user pengubah terakhir
+17. update_at      = waktu perubahan terakhir
+
+====================================================================
+BAGIAN 6 — TRANSAKSI.PEMBAYARAN
+====================================================================
+
+Sumber data: staging.master_data kolom J (pembayaran).
+Pengelompokan: per batch_id dan invoice_id.
+
+Tabel transaksi.pembayaran
+1.  pembayaran_id  = PRIMARY KEY
+2.  batch_id       = foreign key ke transaksi.penjualan
+3.  invoice_id     = foreign key ke transaksi.invoice
+4.  agen_id        = foreign key ke master.agen
+5.  customer_id    = foreign key ke master.sub_agen
+6.  tanggal        = tanggal pembayaran
+7.  jumlah         = nominal pembayaran (harus > 0)
+8.  metode         = metode pembayaran (TF / TUNAI / dll)
+9.  catatan        = keterangan tambahan
+10. create_by      = user pembuat
+11. create_at      = waktu pembuatan
+12. update_by      = user pengubah terakhir
+13. update_at      = waktu perubahan terakhir
+
+====================================================================
+BAGIAN 7 — TRANSAKSI.PENDAPATAN
+====================================================================
+
+Sumber data: hasil turunan dari transaksi.penjualan.
+Pengelompokan: per batch_id per periode bulan.
+
+Tabel transaksi.pendapatan
+1.  pendapatan_id     = PRIMARY KEY
+2.  batch_id          = foreign key ke transaksi.penjualan
+3.  agen_id           = foreign key ke master.agen
+4.  sub_agen_id       = foreign key ke master.sub_agen
+5.  periode           = DATE_TRUNC('month', periode_akhir)
+6.  kristal           = salinan dari transaksi.penjualan
+7.  serut             = salinan dari transaksi.penjualan
+8.  harga             = salinan dari transaksi.penjualan
+9.  total_pendapatan  = GENERATED: harga * (kristal + serut)
+10. catatan           = keterangan tambahan
+11. create_by         = user pembuat
+12. create_at         = waktu pembuatan
+13. update_by         = user pengubah terakhir
+14. update_at         = waktu perubahan terakhir
+
+====================================================================
+BAGIAN 8 — TRANSAKSI.KOMISI
+====================================================================
+
+Sumber data: staging.master_data kolom M, N, O, Q.
+Pengelompokan: per batch_id.
+
+Rumus komisi per kantong (fungsi hitung_komisi):
+- Jika AMBIL:
+    harga < 10500  -> 750 - (10500 - harga) / 2
+    harga >= 10500 -> 750
+- Jika KIRIM:
+    harga < 12000  -> 750 - (12000 - harga) / 2
+    harga >= 12000 -> 750
+
+Tabel transaksi.komisi
+1.  komisi_id           = PRIMARY KEY
+2.  batch_id            = foreign key ke transaksi.penjualan
+3.  agen_id             = foreign key ke master.agen
+4.  sub_agen_id         = foreign key ke master.sub_agen
+5.  harga               = dari transaksi.penjualan
+6.  ambil_kirim         = AMBIL / KIRIM
+7.  qty                 = kristal + serut
+8.  komisi_per_kantong  = GENERATED: hitung_komisi(harga, ambil_kirim)
+9.  komisi_nominal      = GENERATED: komisi_per_kantong * qty
+10. komisi_cair         = dari staging.master_data kolom Q
+11. saldo_komisi        = GENERATED: komisi_nominal - komisi_cair
+12. catatan             = keterangan tambahan
+13. create_by           = user pembuat
+14. create_at           = waktu pembuatan
+15. update_by           = user pengubah terakhir
+16. update_at           = waktu perubahan terakhir
+
+====================================================================
+BAGIAN 9 — VIEW LAPORAN
+====================================================================
+
+View 1: transaksi.v_piutang_per_invoice
+- Menampilkan total_invoice, total_dibayar, sisa_piutang, status
+  per invoice_id.
+
+View 2: transaksi.v_piutang_berjalan
+- Menampilkan piutang berjalan per agen + sub_agen menggunakan
+  window function SUM(jumlah - dibayar) OVER (PARTITION BY ...)
+  ORDER BY periode_akhir, batch_id.
+
+View 3: transaksi.v_saldo_komisi
+- Menampilkan saldo komisi berjalan per agen + sub_agen
+  menggunakan window function SUM(komisi_nominal - komisi_cair)
+  OVER (PARTITION BY ...) ORDER BY create_at, komisi_id.
+
+View 4: transaksi.v_laporan_batch
+- Menampilkan gabungan penjualan + invoice + piutang + komisi
+  per batch_id, siap dipakai sebagai laporan manajemen.
+
+====================================================================
+BAGIAN 10 — ATURAN TRANSFORMASI
+====================================================================
+
+1.  Tentukan master.agen dari daftar nama sheet.
+2.  Tentukan master.customer dari kombinasi (agen, nama di kolom B).
+3.  Tentukan termin_hari per agen: deteksi gap tanggal dari data staging.master_data.jatuh tempo
+4.  Bentuk batch_id:
+    batch_id = ROW_NUMBER() OVER (
+        PARTITION BY agen_id, sub_agen_id
+        ORDER BY MIN(tanggal)
+    )
+5.  Isi transaksi.penjualan dari agregasi staging.master_data:
+    - SUM(kristal), SUM(serut), MIN(harga), MIN(tanggal),
+      MAX(jatuh_tempo)
+6.  Isi transaksi.invoice dari staging.master_data yang memiliki
+    no_inv, group by (batch_id, no_inv).
+7.  Isi transaksi.piutang dari transaksi.penjualan + invoice.
+8.  Isi transaksi.pembayaran dari staging.master_data kolom J
+    yang nilainya > 0.
+9.  Isi transaksi.pendapatan dari transaksi.penjualan
+    per bulan periode_akhir.
+10. Isi transaksi.komisi dari transaksi.penjualan + agregasi
+    staging.master_data (kolom M, Q).
+11. Kolom hasil formula (JUMLAH, PIUTANG PER INVOICE,
+    PIUTANG BERJALAN, SALDO KOMISI) TIDAK disimpan sebagai
+    kolom fisik, melainkan dibuat sebagai GENERATED COLUMN
+    atau VIEW.
+12. Kolom K (KOLOM BANTU) tidak dipakai sama sekali.
+
+====================================================================
+SELESAI
+====================================================================

@@ -1,0 +1,117 @@
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from src.reports.invoice_report import InvoiceReport
+
+class Probe(InvoiceReport):
+    def __init__(self): pass
+    def summary(self, **k): return {"__stub__": "summary"}
+    def due_summary(self, **k): return {"__stub__": "due_summary"}
+    def compare_periods(self, **k): return {"__stub__": "compare_periods"}
+    def outstanding_by_agent(self, **k): return {"__stub__": "outstanding_by_agent"}
+    def due_this_month(self, **k): return {"__stub__": "due_this_month"}
+    def due_soon(self, **k): return {"__stub__": "due_soon"}
+    def due_window(self, **k): return {"__stub__": "due_window"}
+    def top_invoices(self, **k): return {"__stub__": "top_invoices"}
+    def overdue_only(self, **k): return {"__stub__": "overdue_only"}
+    def no_due_date(self, **k): return {"__stub__": "no_due_date"}
+    def with_note(self, **k): return {"__stub__": "with_note"}
+    def unpaid_no_payment(self, **k): return {"__stub__": "unpaid_no_payment"}
+    def paid_invoices(self, **k): return {"__stub__": "paid_invoices"}
+    def by_status(self, s): return {"__stub__": f"by_status:{s}"}
+    def by_batch(self, **k): return {"__stub__": "by_batch"}
+    def latest_invoices(self, **k): return {"__stub__": "latest_invoices"}
+    def find_invoice(self, q): return {"__stub__": "find_invoice"}
+    def list_due(self, m): return {"__stub__": "list_due"}
+    def overdue_reminder_response(self): return {"__stub__": "reminder"}
+
+cases = {
+    "ringkasan invoice jatuh tempo":  "due_summary",
+    "ringkasan invoice":              "summary",
+    "bandingkan invoice":             "compare_periods",
+    "invoice outstanding per agen":   "outstanding_by_agent",
+    "invoice jatuh tempo bulan ini":  "due_this_month",
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from datetime import date, timedelta
+from src.reports.invoice_report import InvoiceReport
+
+class FakeReport(InvoiceReport):
+    def __init__(self, rows):
+        self._fake_rows = rows
+        self.lookahead_days = 30
+    def _fetch_all_cycle_rows(self, today=None):
+        return list(self._fake_rows)
+
+today = date.today()
+
+# --- due_summary ---
+rows = [
+    {"sheet": "AHO", "no_inv": "INV/AHO/010",
+     "jatuh_tempo": (today - timedelta(days=10)).isoformat(),
+     "total_invoice": 100000, "outstanding": 100000,
+     "status": "PERINGATAN (3+ HARI)", "catatan": ""},
+    {"sheet": "KAMAL", "no_inv": "INV/KAMAL/037",
+     "jatuh_tempo": (today - timedelta(days=5)).isoformat(),
+     "total_invoice": 200000, "outstanding": 200000,
+     "status": "PERINGATAN (3+ HARI)", "catatan": ""},
+    {"sheet": "CITRA", "no_inv": "INV/CITRA/012",
+     "jatuh_tempo": today.isoformat(),
+     "total_invoice": 150000, "outstanding": 150000,
+     "status": "PERINGATAN", "catatan": ""},
+    {"sheet": "KAMAL", "no_inv": "INV/KAMAL/038",
+     "jatuh_tempo": (today + timedelta(days=5)).isoformat(),
+     "total_invoice": 300000, "outstanding": 300000,
+     "status": "LANCAR", "catatan": ""},
+]
+msg = FakeReport(rows).due_summary()["message"]
+assert "Total Invoice     : 4" in msg
+assert "Overdue           : 2 invoice" in msg
+assert "Hari Ini          : 1 invoice" in msg
+assert "Akan Datang       : 1 invoice" in msg
+print("OK  : due_summary")
+
+# --- summary ---
+rows2 = [
+    {"sheet": "KAMAL", "no_inv": "INV/KAMAL/037",
+     "total_invoice": 1500000, "outstanding": 1500000,
+     "status": "PERINGATAN (3+ HARI)"},
+    {"sheet": "KAMAL", "no_inv": "INV/KAMAL/036",
+     "total_invoice": 1000000, "outstanding": 0,
+     "status": "LUNAS"},
+    {"sheet": "CITRA", "no_inv": "INV/CITRA/012",
+     "total_invoice": 900000, "outstanding": 900000,
+     "status": "PERINGATAN"},
+    {"sheet": "AHO", "no_inv": "INV/AHO/010",
+     "total_invoice": 132000, "outstanding": 132000,
+     "status": "PERINGATAN (3+ HARI)"},
+]
+msg = FakeReport(rows2).summary()["message"]
+assert "Total Invoice       : 4" in msg
+assert "Total Nilai         : Rp3.532.000" in msg
+assert "Total Outstanding   : Rp2.532.000" in msg
+assert "Total Lunas         : Rp1.000.000" in msg
+print("OK  : summary")
+
+print("\nV.4 PASSED (regression)")
+PY
+OK  : due_summary
+OK  : summary
+
+V.4 PASSED (regression)
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from src.reports.invoice_report import InvoiceReport, INVOICE_COLOR_MAP, _CHAT_TOP_RE
+from src.reports.laporan_duedate import DueDateReport, LaporanDueDate
+from src.services import query_filter as qf
+
+# query_filter tetap sehat (fix turn lalu)
+assert qf.PERIOD_DAY == "day"
+assert callable(qf.parse_date_range)
+
+# Regex tetap ada & compile
+assert _CHAT_TOP_RE is not None
+assert _CHAT_TOP_RE.search("invoice terbesar") is not None
+
+# Alias tidak berubah
+assert LaporanDueDate is DueDateReport
+print("OK  : chain import + konstanta utuh")
+PY
+OK  : chain import + konstanta utuh
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ 

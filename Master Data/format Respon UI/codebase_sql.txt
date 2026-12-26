@@ -1,0 +1,1987 @@
+════════════════════════════════════════════════════════
+# /home/nitesane98/Documents/Sistadim-ERP/./scripts/db/001_init_schema.sql
+════════════════════════════════════════════════════════
+-- 001_init_schema.sql
+CREATE SCHEMA IF NOT EXISTS security;
+CREATE SCHEMA IF NOT EXISTS transaksi;
+CREATE SCHEMA IF NOT EXISTS operasional;
+
+════════════════════════════════════════════════════════
+# /home/nitesane98/Documents/Sistadim-ERP/./scripts/db/002_security_tables.sql
+════════════════════════════════════════════════════════
+-- 002_security_tables.sql
+-- Kolom 100% mengikuti sheet security_database.xlsx (dB_*).
+--
+-- Daftar tabel di schema `security` (24 tabel, urutan deklarasi):
+--    1. users                 ← dB_users
+--    2. audit_log             ← dB_audit_log
+--    3. role                  ← dB_role
+--    4. permission            ← dB_permission
+--    5. role_permission       ← dB_role_permission
+--    6. user_scope            ← dB_user_scope
+--    7. request               ← dB_request
+--    8. output                ← dB_output
+--    9. chat_log              ← dB_chat_log
+--   10. setting               ← dB_setting
+--   11. reference             ← dB_reference
+--   12. action_matrix         ← dB_action_matrix
+--   13. api_action            ← dB_api_action
+--   14. user_role             ← dB_user_role
+--   15. security_model        ← dB_security_model
+--   16. import_mapping        ← dB_import_mapping
+--   17. data_dictionary       ← dB_data_dictionary
+--   18. intent_pattern        ← dB_intent_pattern
+--   19. "constraint"          ← dB_constraint
+--   20. source_registry       ← dB_source_registry
+--   21. lexicon                  ← runtime learning (PG-only, TIDAK di-sync)
+--   22. lexicon_candidate        ← staging distillation (PG-only, TIDAK di-sync)
+--   23. lexicon_batch            ← audit batch distillation (PG-only, TIDAK di-sync)
+--   24. interaction_error_log    ← review kegagalan write interaksi user
+--                                  (PG-only, TIDAK di-sync)
+--
+-- Catatan revisi (retry-audit):
+--   * Setiap tabel mirror Sheet A memiliki 3 kolom bantu sync:
+--         _sync_updated_at TIMESTAMPTZ,
+--         _sync_hash       TEXT,
+--         _sync_origin     TEXT.
+--   * Tabel intent_pattern punya UNIQUE (phrase, intent) dan PK
+--     surrogat `_pattern_id` (BIGSERIAL).
+--
+-- [AUDIT-FIX SQL-07] TIMESTAMPTZ untuk semua timestamp.
+-- [AUDIT-FIX SQL-12] PK surrogat intent_pattern.
+-- [AUDIT-FIX SQL-15] CHECK constraint users.status.
+-- [FIX-BUG-01]      DO block PK intent_pattern pakai contype='p'.
+-- [FIX-LEXICON-LEARNING]
+--   * Extension `pg_trgm` (untuk GIN index di 005_indexes.sql).
+--   * Tabel lexicon/lexicon_candidate/lexicon_batch.
+--   * Kolom proses lexicon di chat_log (PG-only, tidak ada di A_SCHEMA).
+-- [FIX-INTERACTION-ERROR-LOG]
+--   * Tabel interaction_error_log — review kegagalan write interaksi
+--     user ke security.* (diisi oleh src/whatsapp/request_log.py).
+--     Index-nya dideklarasikan di 005_indexes.sql.
+
+SET search_path TO security, public;
+
+-- [FIX-LEXICON-LEARNING] Extension untuk GIN trigram index pada
+-- kolom `phrase`. Idempotent.
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
+-- dB_users
+CREATE TABLE IF NOT EXISTS users (
+    user_id             VARCHAR(50) PRIMARY KEY,
+    username            VARCHAR(100),
+    nama                VARCHAR(255),
+    jabatan             VARCHAR(100),
+    nomor_whatsapp      VARCHAR(30),
+    role_id             VARCHAR(50),
+    status              VARCHAR(20),
+    password_hash       VARCHAR(255),
+    last_login_at       TIMESTAMPTZ,
+    failed_login_count  INTEGER,
+    locked_until        TIMESTAMPTZ,
+    scope_required      BOOLEAN,
+    email               VARCHAR(255),
+    tanggal_masuk       DATE,
+    tanggal_keluar      DATE,
+    catatan             TEXT,
+    created_at          TIMESTAMPTZ,
+    updated_at          TIMESTAMPTZ,
+    _sync_updated_at    TIMESTAMPTZ,
+    _sync_hash          TEXT,
+    _sync_origin        TEXT
+);
+
+-- [AUDIT-FIX SQL-15] CHECK constraint status user.
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'chk_users_status'
+          AND conrelid = 'security.users'::regclass
+    ) THEN
+        ALTER TABLE security.users ADD CONSTRAINT chk_users_status
+            CHECK (status IS NULL OR status IN (
+                'AKTIF','ACTIVE','NONAKTIF','INACTIVE',
+                'LOCKED','SUSPENDED','BANNED','PENDING'
+            ));
+    END IF;
+END $$;
+
+-- dB_audit_log
+CREATE TABLE IF NOT EXISTS audit_log (
+    audit_id     VARCHAR(50) PRIMARY KEY,
+    "timestamp"  TIMESTAMPTZ,
+    request_id   VARCHAR(255),
+    user_id      VARCHAR(50),
+    entity_type  VARCHAR(50),
+    entity_id    VARCHAR(50),
+    action       VARCHAR(50),
+    before_data  TEXT,
+    after_data   TEXT,
+    reason       TEXT,
+    ip_address   VARCHAR(45),
+    user_agent   TEXT,
+    _sync_updated_at TIMESTAMPTZ,
+    _sync_hash       TEXT,
+    _sync_origin     TEXT
+);
+
+-- dB_role
+CREATE TABLE IF NOT EXISTS role (
+    role_id     VARCHAR(50) PRIMARY KEY,
+    role_code   VARCHAR(50),
+    role_name   VARCHAR(100),
+    description TEXT,
+    status      VARCHAR(20),
+    created_at  TIMESTAMPTZ,
+    updated_at  TIMESTAMPTZ,
+    full_access BOOLEAN,
+    _sync_updated_at TIMESTAMPTZ,
+    _sync_hash       TEXT,
+    _sync_origin     TEXT
+);
+
+-- dB_permission
+CREATE TABLE IF NOT EXISTS permission (
+    permission_id   VARCHAR(50) PRIMARY KEY,
+    module          VARCHAR(100),
+    action          VARCHAR(100),
+    permission_code VARCHAR(100),
+    description     TEXT,
+    status          VARCHAR(20),
+    _sync_updated_at TIMESTAMPTZ,
+    _sync_hash       TEXT,
+    _sync_origin     TEXT
+);
+
+-- dB_role_permission
+CREATE TABLE IF NOT EXISTS role_permission (
+    role_permission_id VARCHAR(50) PRIMARY KEY,
+    role_id            VARCHAR(50),
+    permission_id      VARCHAR(50),
+    status             VARCHAR(20),
+    created_at         TIMESTAMPTZ,
+    _sync_updated_at   TIMESTAMPTZ,
+    _sync_hash         TEXT,
+    _sync_origin       TEXT
+);
+
+-- dB_user_scope
+CREATE TABLE IF NOT EXISTS user_scope (
+    scope_id    VARCHAR(50) PRIMARY KEY,
+    user_id     VARCHAR(50),
+    scope_type  VARCHAR(50),
+    scope_key   VARCHAR(100),
+    scope_value TEXT,
+    status      VARCHAR(20),
+    created_at  TIMESTAMPTZ,
+    updated_at  TIMESTAMPTZ,
+    _sync_updated_at TIMESTAMPTZ,
+    _sync_hash       TEXT,
+    _sync_origin     TEXT
+);
+
+-- dB_request
+CREATE TABLE IF NOT EXISTS request (
+    request_id       VARCHAR(255) PRIMARY KEY,
+    "timestamp"      TIMESTAMPTZ,
+    user_id          VARCHAR(50),
+    nomor_whatsapp   VARCHAR(30),
+    request_type     VARCHAR(50),
+    module           VARCHAR(100),
+    action           VARCHAR(100),
+    payload          TEXT,
+    status           VARCHAR(20),
+    response_id      VARCHAR(50),
+    error_message    TEXT,
+    created_at       TIMESTAMPTZ,
+    updated_at       TIMESTAMPTZ,
+    _sync_updated_at TIMESTAMPTZ,
+    _sync_hash       TEXT,
+    _sync_origin     TEXT
+);
+
+-- dB_output
+CREATE TABLE IF NOT EXISTS output (
+    output_id    VARCHAR(50) PRIMARY KEY,
+    request_id   VARCHAR(255),
+    user_id      VARCHAR(50),
+    output_type  VARCHAR(50),
+    format_code  VARCHAR(50),
+    content      TEXT,
+    status       VARCHAR(20),
+    created_at   TIMESTAMPTZ,
+    _sync_updated_at TIMESTAMPTZ,
+    _sync_hash       TEXT,
+    _sync_origin     TEXT
+);
+
+-- dB_chat_log
+CREATE TABLE IF NOT EXISTS chat_log (
+    chat_log_id    VARCHAR(50) PRIMARY KEY,
+    "timestamp"    TIMESTAMPTZ,
+    user_id        VARCHAR(50),
+    nomor_whatsapp VARCHAR(30),
+    direction      VARCHAR(10),
+    message_id     VARCHAR(255),
+    message_type   VARCHAR(50),
+    message_text   TEXT,
+    request_id     VARCHAR(255),
+    status         VARCHAR(20),
+    created_at     TIMESTAMPTZ,
+    _sync_updated_at TIMESTAMPTZ,
+    _sync_hash       TEXT,
+    _sync_origin     TEXT
+);
+
+-- [FIX-LEXICON-LEARNING] Kolom proses distillation untuk continuous
+-- learning. PG-only — TIDAK dimasukkan ke A_SCHEMA (database_schema.py)
+-- sehingga tidak disinkronkan ke Sheet A `dB_chat_log`.
+-- Idempotent: aman dijalankan ulang.
+ALTER TABLE security.chat_log
+    ADD COLUMN IF NOT EXISTS lexicon_processed_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS lexicon_batch_id     TEXT,
+    ADD COLUMN IF NOT EXISTS lexicon_skip_reason  VARCHAR(100);
+
+-- dB_setting
+CREATE TABLE IF NOT EXISTS setting (
+    setting_id    VARCHAR(50) PRIMARY KEY,
+    setting_group VARCHAR(100),
+    setting_key   VARCHAR(100),
+    setting_value TEXT,
+    value_type    VARCHAR(50),
+    description   TEXT,
+    is_active     BOOLEAN,
+    updated_by    VARCHAR(50),
+    updated_at    TIMESTAMPTZ,
+    _sync_updated_at TIMESTAMPTZ,
+    _sync_hash       TEXT,
+    _sync_origin     TEXT
+);
+
+-- dB_reference
+CREATE TABLE IF NOT EXISTS reference (
+    reference_id    VARCHAR(50) PRIMARY KEY,
+    reference_type  VARCHAR(100),
+    reference_code  VARCHAR(100),
+    reference_name  VARCHAR(255),
+    reference_value TEXT,
+    description     TEXT,
+    sort_order      INTEGER,
+    status          VARCHAR(20),
+    created_at      TIMESTAMPTZ,
+    updated_at      TIMESTAMPTZ,
+    _sync_updated_at TIMESTAMPTZ,
+    _sync_hash       TEXT,
+    _sync_origin     TEXT
+);
+
+-- dB_action_matrix
+CREATE TABLE IF NOT EXISTS action_matrix (
+    role_id       VARCHAR(50),
+    role_name     VARCHAR(100),
+    module        VARCHAR(100),
+    action        VARCHAR(100),
+    permission_id VARCHAR(50),
+    _sync_updated_at TIMESTAMPTZ,
+    _sync_hash       TEXT,
+    _sync_origin     TEXT,
+    PRIMARY KEY (role_id, module, action, permission_id)
+);
+
+-- dB_api_action
+CREATE TABLE IF NOT EXISTS api_action (
+    module           VARCHAR(100),
+    action           VARCHAR(100),
+    command_whatsapp VARCHAR(255),
+    permission_code  VARCHAR(100),
+    audit_required   BOOLEAN,
+    _sync_updated_at TIMESTAMPTZ,
+    _sync_hash       TEXT,
+    _sync_origin     TEXT,
+    PRIMARY KEY (module, action)
+);
+
+-- dB_user_role
+CREATE TABLE IF NOT EXISTS user_role (
+    user_role_id VARCHAR(50) PRIMARY KEY,
+    user_id      VARCHAR(50),
+    role_id      VARCHAR(50),
+    is_primary   BOOLEAN,
+    status       VARCHAR(20),
+    start_date   DATE,
+    end_date     DATE,
+    created_by   VARCHAR(50),
+    created_at   TIMESTAMPTZ,
+    updated_at   TIMESTAMPTZ,
+    _sync_updated_at TIMESTAMPTZ,
+    _sync_hash       TEXT,
+    _sync_origin     TEXT
+);
+
+-- dB_security_model
+CREATE TABLE IF NOT EXISTS security_model (
+    component      VARCHAR(100) PRIMARY KEY,
+    rule           TEXT,
+    implementation TEXT,
+    _sync_updated_at TIMESTAMPTZ,
+    _sync_hash       TEXT,
+    _sync_origin     TEXT
+);
+
+-- dB_import_mapping
+CREATE TABLE IF NOT EXISTS import_mapping (
+    source_sheet VARCHAR(100),
+    source_field VARCHAR(100),
+    final_table  VARCHAR(100),
+    final_field  VARCHAR(100),
+    note         TEXT,
+    _sync_updated_at TIMESTAMPTZ,
+    _sync_hash       TEXT,
+    _sync_origin     TEXT,
+    PRIMARY KEY (source_sheet, source_field, final_table, final_field)
+);
+
+-- dB_data_dictionary
+CREATE TABLE IF NOT EXISTS data_dictionary (
+    "table"         VARCHAR(100),
+    field           VARCHAR(100),
+    key_type        VARCHAR(50),
+    reference_table VARCHAR(100),
+    description     TEXT,
+    _sync_updated_at TIMESTAMPTZ,
+    _sync_hash       TEXT,
+    _sync_origin     TEXT,
+    PRIMARY KEY ("table", field)
+);
+
+-- dB_intent_pattern
+-- [AUDIT-FIX SQL-12] PK surrogat `_pattern_id BIGSERIAL`.
+CREATE TABLE IF NOT EXISTS intent_pattern (
+    _pattern_id      BIGSERIAL PRIMARY KEY,
+    phrase           TEXT,
+    intent           VARCHAR(100),
+    operation        VARCHAR(100),
+    entity           VARCHAR(100),
+    action           VARCHAR(100),
+    confidence       NUMERIC(10,4),
+    is_correct       BOOLEAN,
+    frequency        INTEGER,
+    operation_source VARCHAR(100),
+    created_at       TIMESTAMPTZ,
+    updated_at       TIMESTAMPTZ,
+    _sync_updated_at TIMESTAMPTZ,
+    _sync_hash       TEXT,
+    _sync_origin     TEXT
+);
+
+-- [AUDIT-FIX SQL-12] Untuk database existing yang sudah memiliki
+-- tabel intent_pattern tanpa `_pattern_id`, tambahkan kolom + PK.
+ALTER TABLE security.intent_pattern
+    ADD COLUMN IF NOT EXISTS _pattern_id BIGSERIAL;
+
+-- [FIX-BUG-01] Cek keberadaan PK apa pun (contype='p').
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE contype = 'p'
+          AND conrelid = 'security.intent_pattern'::regclass
+    ) THEN
+        ALTER TABLE security.intent_pattern
+            ADD CONSTRAINT pk_intent_pattern PRIMARY KEY (_pattern_id);
+    END IF;
+END $$;
+
+-- UNIQUE (phrase, intent) tetap sebagai business key.
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'uq_intent_pattern_phrase_intent'
+          AND conrelid = 'security.intent_pattern'::regclass
+    ) THEN
+        WITH ranked AS (
+            SELECT ctid,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY phrase, intent
+                       ORDER BY _sync_updated_at DESC NULLS LAST,
+                                updated_at      DESC NULLS LAST
+                   ) AS rn
+            FROM security.intent_pattern
+        )
+        DELETE FROM security.intent_pattern
+        WHERE ctid IN (SELECT ctid FROM ranked WHERE rn > 1);
+
+        ALTER TABLE security.intent_pattern
+            ADD CONSTRAINT uq_intent_pattern_phrase_intent
+            UNIQUE (phrase, intent);
+    END IF;
+END$$;
+
+-- dB_constraint
+CREATE TABLE IF NOT EXISTS "constraint" (
+    constraint_id   VARCHAR(50) PRIMARY KEY,
+    table_name      VARCHAR(100),
+    field_name      VARCHAR(100),
+    constraint_type VARCHAR(50),
+    rule            TEXT,
+    enforced_by     VARCHAR(100),
+    _sync_updated_at TIMESTAMPTZ,
+    _sync_hash       TEXT,
+    _sync_origin     TEXT
+);
+
+-- dB_source_registry
+CREATE TABLE IF NOT EXISTS source_registry (
+    source_code     VARCHAR(50) PRIMARY KEY,
+    domain          VARCHAR(100),
+    logical_name    VARCHAR(255),
+    physical_source VARCHAR(255),
+    adapter         VARCHAR(100),
+    write_policy    VARCHAR(50),
+    notes           TEXT,
+    status          VARCHAR(20),
+    _sync_updated_at TIMESTAMPTZ,
+    _sync_hash       TEXT,
+    _sync_origin     TEXT
+);
+
+-- ============================================================
+-- [FIX-LEXICON-LEARNING] Tabel continuous learning
+-- ============================================================
+-- Alur:
+--   chat_log (raw percakapan, sudah ada)
+--       │  LexiconDistiller.run_once() (cron harian)
+--       ▼
+--   lexicon_candidate (status=PENDING, butuh review)
+--       │  LexiconPromoter.promote() (admin review)
+--       ▼
+--   lexicon (runtime, source=CURATED|DISTILLED)
+--       │  LexiconProvider.keywords()
+--       ▼
+--   NLUPipeline (L2 fuzzy matching)
+--
+-- Semua tabel ini PG-only (TIDAK di-sync ke Sheet) — konsisten dengan
+-- `008_sync_triggers.sql` yang tidak mendaftarkan mereka di
+-- `sync.table_keys`.
+-- ============================================================
+
+-- ------------------------------------------------------------------
+-- 21. security.lexicon — runtime lexicon (merged curated + distilled)
+-- ------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS lexicon (
+    lexicon_id     BIGSERIAL PRIMARY KEY,
+    phrase         TEXT NOT NULL,
+    intent         VARCHAR(100) NOT NULL,
+    operation      VARCHAR(20),
+    entity         VARCHAR(100),
+    action         VARCHAR(100),
+    confidence     NUMERIC(5,4) NOT NULL,
+    priority       INTEGER NOT NULL DEFAULT 100,
+    source         VARCHAR(20) NOT NULL,
+    is_active      BOOLEAN NOT NULL DEFAULT TRUE,
+    language       VARCHAR(10) NOT NULL DEFAULT 'id',
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (phrase, intent, language)
+);
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'chk_lexicon_source'
+          AND conrelid = 'security.lexicon'::regclass
+    ) THEN
+        ALTER TABLE security.lexicon
+            ADD CONSTRAINT chk_lexicon_source
+            CHECK (source IN ('CURATED','DISTILLED','STATIC'));
+    END IF;
+END $$;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'chk_lexicon_confidence'
+          AND conrelid = 'security.lexicon'::regclass
+    ) THEN
+        ALTER TABLE security.lexicon
+            ADD CONSTRAINT chk_lexicon_confidence
+            CHECK (confidence >= 0 AND confidence <= 1);
+    END IF;
+END $$;
+
+-- ------------------------------------------------------------------
+-- 22. security.lexicon_candidate — hasil distillation (pending review)
+-- ------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS lexicon_candidate (
+    candidate_id       BIGSERIAL PRIMARY KEY,
+    phrase             TEXT NOT NULL,
+    intent             VARCHAR(100),
+    operation          VARCHAR(20),
+    entity             VARCHAR(100),
+    action             VARCHAR(100),
+    confidence         NUMERIC(5,4) NOT NULL,
+    claude_reason      TEXT,
+    evidence_count     INTEGER NOT NULL DEFAULT 1,
+    evidence_ids       JSONB NOT NULL DEFAULT '[]'::jsonb,
+    language           VARCHAR(10) NOT NULL DEFAULT 'id',
+    status             VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    reviewed_by        VARCHAR(50),
+    reviewed_at        TIMESTAMPTZ,
+    review_note        TEXT,
+    batch_id           TEXT,
+    created_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (phrase, intent, language)
+);
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'chk_lexicon_candidate_status'
+          AND conrelid = 'security.lexicon_candidate'::regclass
+    ) THEN
+        ALTER TABLE security.lexicon_candidate
+            ADD CONSTRAINT chk_lexicon_candidate_status
+            CHECK (status IN ('PENDING','APPROVED','REJECTED','DISCARDED'));
+    END IF;
+END $$;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'chk_lexicon_candidate_confidence'
+          AND conrelid = 'security.lexicon_candidate'::regclass
+    ) THEN
+        ALTER TABLE security.lexicon_candidate
+            ADD CONSTRAINT chk_lexicon_candidate_confidence
+            CHECK (confidence >= 0 AND confidence <= 1);
+    END IF;
+END $$;
+
+-- ------------------------------------------------------------------
+-- 23. security.lexicon_batch — audit run distillation
+-- ------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS lexicon_batch (
+    batch_id           TEXT PRIMARY KEY,
+    started_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+    finished_at        TIMESTAMPTZ,
+    chat_log_scanned   INTEGER NOT NULL DEFAULT 0,
+    candidate_created  INTEGER NOT NULL DEFAULT 0,
+    candidate_skipped  INTEGER NOT NULL DEFAULT 0,
+    claude_calls       INTEGER NOT NULL DEFAULT 0,
+    claude_tokens_in   INTEGER NOT NULL DEFAULT 0,
+    claude_tokens_out  INTEGER NOT NULL DEFAULT 0,
+    last_error         TEXT
+);
+
+-- ============================================================
+-- [FIX-INTERACTION-ERROR-LOG] Tabel review kegagalan write interaksi
+-- ============================================================
+-- Konteks (data-driven, sesuai codebase):
+--   * Setiap interaksi user (WhatsApp webhook, HTTP login, Action
+--     Gateway) harusnya tercatat di security.request / security.chat_log
+--     / security.output / security.audit_log via
+--     `src/whatsapp/request_log.py::enqueue_request_*`.
+--   * Bila write ke salah satu tabel di atas gagal (GatewayError,
+--     DB error, validasi), `_fallback_write()` dipanggil dan — sejak
+--     perubahan ini — baris kegagalan ditulis juga ke tabel
+--     interaction_error_log agar dapat direview lewat SQL.
+--   * Tabel ini PG-only (TIDAK di-sync ke Sheet A). Tidak terdaftar
+--     di `src/sync/mapping.py::MAPPINGS` maupun di
+--     `008_sync_triggers.sql::sync.table_keys`.
+-- ============================================================
+
+-- ------------------------------------------------------------------
+-- 24. security.interaction_error_log — review kegagalan write
+-- ------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS interaction_error_log (
+    error_id      BIGSERIAL PRIMARY KEY,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    kind          VARCHAR(40) NOT NULL,
+    request_id    VARCHAR(255),
+    user_id       VARCHAR(50),
+    sender_phone  VARCHAR(30),
+    module        VARCHAR(100),
+    action        VARCHAR(100),
+    error_class   VARCHAR(40) NOT NULL DEFAULT 'UNKNOWN',
+    error_message TEXT,
+    payload       JSONB NOT NULL DEFAULT '{}'::jsonb,
+    retry_count   INTEGER NOT NULL DEFAULT 0,
+    status        VARCHAR(20) NOT NULL DEFAULT 'PENDING'
+                  CHECK (status IN ('PENDING','REPLAYED','DEAD')),
+    last_retry_at TIMESTAMPTZ,
+    resolved_at   TIMESTAMPTZ
+);
+
+COMMENT ON TABLE security.interaction_error_log IS
+    'Log kegagalan write interaksi user ke security.* (request/chat_log/output/audit_log). Diisi oleh src/whatsapp/request_log.py._persist_error_to_db().';
+
+════════════════════════════════════════════════════════
+# /home/nitesane98/Documents/Sistadim-ERP/./scripts/db/003_transaksi_tables.sql
+════════════════════════════════════════════════════════
+-- 003_transaksi_tables.sql
+-- Revisi: schema `transaksi` diselaraskan dengan 5 entitas yang
+-- BENAR-BENAR diproduksi oleh `src/services/derivasi.py`:
+--
+--   1. staging_master  → derive_staging_rows()
+--   2. termin          → derive_termin_records()
+--   3. agen            → derive_agen_records()
+--   4. customer        → derive_customer_records()
+--   5. batch           → derive_batch_records()
+--
+-- Tabel lama (penjualan, invoice, pembayaran, komisi, piutang,
+-- pendapatan) DIHAPUS. Semua laporan/agregasi dihitung on-demand
+-- dari staging_master via build_ledger_rows().
+--
+-- [A.3] staging_master TIDAK diubah.
+
+SET search_path TO transaksi, public;
+
+-- ============================================================
+-- HAPUS TABEL LAMA (tidak lagi diproduksi derivasi.py)
+-- ============================================================
+DROP TABLE IF EXISTS transaksi.pendapatan CASCADE;
+DROP TABLE IF EXISTS transaksi.piutang     CASCADE;
+DROP TABLE IF EXISTS transaksi.pembayaran  CASCADE;
+DROP TABLE IF EXISTS transaksi.komisi      CASCADE;
+DROP TABLE IF EXISTS transaksi.invoice     CASCADE;
+DROP TABLE IF EXISTS transaksi.penjualan   CASCADE;
+
+-- ============================================================
+-- staging_master -- landing zone (raw TEXT)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS staging_master (
+    master_id         BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    tanggal           TEXT,
+    nama_agen         TEXT,
+    nama_customer     TEXT,
+    kristal           TEXT,
+    serut             TEXT,
+    harga             TEXT,
+    jumlah            TEXT,
+    total_invoice     TEXT,
+    jatuh_tempo       TEXT,
+    pembayaran        TEXT,
+    status_invoice    TEXT,
+    piutang_berjalan  TEXT,
+    pengiriman        TEXT,
+    komisi            TEXT,
+    debit             TEXT,
+    kredit            TEXT,
+    saldo             TEXT,
+    catatan           TEXT,
+    create_by         VARCHAR(100),
+    create_at         TIMESTAMPTZ,
+    update_by         VARCHAR(100),
+    update_at         TIMESTAMPTZ
+);
+
+-- Migrasi database existing: id → master_id
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'transaksi'
+          AND table_name   = 'staging_master'
+          AND column_name  = 'id'
+    ) AND NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'transaksi'
+          AND table_name   = 'staging_master'
+          AND column_name  = 'master_id'
+    ) THEN
+        ALTER TABLE transaksi.staging_master RENAME COLUMN id TO master_id;
+        RAISE NOTICE 'staging_master.id → master_id';
+    END IF;
+END $$;
+
+ALTER TABLE transaksi.staging_master
+    ADD COLUMN IF NOT EXISTS create_by VARCHAR(100),
+    ADD COLUMN IF NOT EXISTS create_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS update_by VARCHAR(100),
+    ADD COLUMN IF NOT EXISTS update_at TIMESTAMPTZ;
+
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'transaksi'
+          AND table_name   = 'staging_master'
+          AND column_name  = 'jumlah_invoice'
+    ) AND NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'transaksi'
+          AND table_name   = 'staging_master'
+          AND column_name  = 'total_invoice'
+    ) THEN
+        ALTER TABLE transaksi.staging_master
+            RENAME COLUMN jumlah_invoice TO total_invoice;
+        RAISE NOTICE 'staging_master.jumlah_invoice → total_invoice';
+    END IF;
+END $$;
+
+ALTER TABLE transaksi.staging_master
+    ADD COLUMN IF NOT EXISTS piutang_berjalan TEXT,
+    ADD COLUMN IF NOT EXISTS catatan          TEXT;
+
+-- Paksa seluruh kolom staging_master menjadi TEXT
+DO $$
+DECLARE
+    col TEXT;
+    cols TEXT[] := ARRAY[
+        'tanggal','nama_agen','nama_customer','kristal','serut','harga',
+        'jumlah','total_invoice','jatuh_tempo','pembayaran',
+        'status_invoice','piutang_berjalan','pengiriman','komisi',
+        'debit','kredit','saldo','catatan'
+    ];
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.tables
+         WHERE table_schema = 'transaksi'
+           AND table_name   = 'staging_master'
+    ) THEN
+        RETURN;
+    END IF;
+
+    FOREACH col IN ARRAY cols LOOP
+        IF EXISTS (
+            SELECT 1 FROM information_schema.columns
+             WHERE table_schema = 'transaksi'
+               AND table_name   = 'staging_master'
+               AND column_name  = col
+               AND data_type   <> 'text'
+        ) THEN
+            EXECUTE format(
+                'ALTER TABLE transaksi.staging_master '
+                'ALTER COLUMN %I TYPE TEXT USING %I::text',
+                col, col
+            );
+            RAISE NOTICE 'staging_master.% diubah ke TEXT', col;
+        END IF;
+    END LOOP;
+END $$;
+
+-- ============================================================
+-- termin -- mirror DerivedTermin(hari, kode, deskripsi)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS termin (
+    termin_id   BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    kode        VARCHAR(30) UNIQUE,
+    hari        INTEGER UNIQUE,
+    deskripsi   TEXT,
+    create_by   VARCHAR(100),
+    create_at   TIMESTAMPTZ,
+    update_by   VARCHAR(100),
+    update_at   TIMESTAMPTZ
+);
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'termin_hari_key'
+          AND conrelid = 'transaksi.termin'::regclass
+    ) THEN
+        ALTER TABLE transaksi.termin ADD CONSTRAINT termin_hari_key UNIQUE (hari);
+    END IF;
+END $$;
+
+-- ============================================================
+-- agen -- mirror DerivedAgen(nama_agen, termin_hari, termin_label)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS agen (
+    agen_id       BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    nama_agen     VARCHAR(150) UNIQUE,
+    termin_hari   INTEGER REFERENCES transaksi.termin(hari),
+    termin_label  VARCHAR(150),
+    status        VARCHAR(30),
+    create_by     VARCHAR(100),
+    create_at     TIMESTAMPTZ,
+    update_by     VARCHAR(100),
+    update_at     TIMESTAMPTZ
+);
+
+-- Migrasi: kolom `termin_id` lama → `termin_hari`
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'transaksi'
+          AND table_name   = 'agen'
+          AND column_name  = 'termin_id'
+    ) AND NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'transaksi'
+          AND table_name   = 'agen'
+          AND column_name  = 'termin_hari'
+    ) THEN
+        ALTER TABLE transaksi.agen ADD COLUMN termin_hari INTEGER;
+        UPDATE transaksi.agen a
+           SET termin_hari = t.hari
+          FROM transaksi.termin t
+         WHERE a.termin_id = t.termin_id;
+        ALTER TABLE transaksi.agen DROP COLUMN termin_id;
+        RAISE NOTICE 'agen.termin_id → termin_hari (migrasi data selesai)';
+    END IF;
+END $$;
+
+-- Migrasi: kolom `termin` (label) → `termin_label`
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'transaksi'
+          AND table_name   = 'agen'
+          AND column_name  = 'termin'
+    ) AND NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'transaksi'
+          AND table_name   = 'agen'
+          AND column_name  = 'termin_label'
+    ) THEN
+        ALTER TABLE transaksi.agen RENAME COLUMN termin TO termin_label;
+        RAISE NOTICE 'agen.termin → termin_label';
+    END IF;
+END $$;
+
+-- Pastikan FK termin_hari → termin(hari) terpasang
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'fk_agen_termin_hari'
+          AND conrelid = 'transaksi.agen'::regclass
+    ) AND EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'transaksi'
+          AND table_name   = 'agen'
+          AND column_name  = 'termin_hari'
+    ) THEN
+        ALTER TABLE transaksi.agen
+            ADD CONSTRAINT fk_agen_termin_hari
+            FOREIGN KEY (termin_hari) REFERENCES transaksi.termin(hari);
+    END IF;
+END $$;
+
+-- ============================================================
+-- customer -- mirror DerivedCustomer(nama_customer)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS customer (
+    customer_id   BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    nama_customer VARCHAR(150),
+    alamat        TEXT,
+    no_telpon     VARCHAR(30),
+    status        VARCHAR(30),
+    create_by     VARCHAR(100),
+    create_at     TIMESTAMPTZ,
+    update_by     VARCHAR(100),
+    update_at     TIMESTAMPTZ
+);
+
+-- ============================================================
+-- batch -- mirror DerivedBatch(batch_id, nama_agen, nama_customer,
+--          termin_hari, tanggal_mulai, tanggal_selesai,
+--          keterangan, seq, total, rows)
+-- ============================================================
+-- `rows` (tuple[DerivedStagingRow]) bersifat in-memory; tidak
+-- dipersistensikan. `seq` dan `total` ikut disimpan agar
+-- rekapitulasi batch tidak perlu re-derive.
+CREATE TABLE IF NOT EXISTS batch (
+    batch_id        VARCHAR(50) PRIMARY KEY,
+    nama_agen       VARCHAR(150),
+    nama_customer   VARCHAR(150),
+    termin_hari     INTEGER REFERENCES transaksi.termin(hari),
+    tanggal_mulai   DATE,
+    tanggal_selesai DATE,
+    keterangan      TEXT,
+    seq             INTEGER,
+    total           NUMERIC(18,2),
+    create_by       VARCHAR(100),
+    create_at       TIMESTAMPTZ,
+    update_by       VARCHAR(100),
+    update_at       TIMESTAMPTZ
+);
+
+-- Migrasi: tambah kolom baru (idempotent)
+ALTER TABLE transaksi.batch
+    ADD COLUMN IF NOT EXISTS nama_agen     VARCHAR(150),
+    ADD COLUMN IF NOT EXISTS nama_customer VARCHAR(150),
+    ADD COLUMN IF NOT EXISTS seq           INTEGER,
+    ADD COLUMN IF NOT EXISTS total         NUMERIC(18,2);
+
+-- Migrasi: kolom `termin_id` lama → `termin_hari`
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'transaksi'
+          AND table_name   = 'batch'
+          AND column_name  = 'termin_id'
+    ) AND NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'transaksi'
+          AND table_name   = 'batch'
+          AND column_name  = 'termin_hari'
+    ) THEN
+        ALTER TABLE transaksi.batch ADD COLUMN termin_hari INTEGER;
+        UPDATE transaksi.batch b
+           SET termin_hari = t.hari
+          FROM transaksi.termin t
+         WHERE b.termin_id = t.termin_id;
+        ALTER TABLE transaksi.batch DROP COLUMN termin_id;
+        RAISE NOTICE 'batch.termin_id → termin_hari (migrasi data selesai)';
+    END IF;
+END $$;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'fk_batch_termin_hari'
+          AND conrelid = 'transaksi.batch'::regclass
+    ) AND EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'transaksi'
+          AND table_name   = 'batch'
+          AND column_name  = 'termin_hari'
+    ) THEN
+        ALTER TABLE transaksi.batch
+            ADD CONSTRAINT fk_batch_termin_hari
+            FOREIGN KEY (termin_hari) REFERENCES transaksi.termin(hari);
+    END IF;
+END $$;
+
+-- ============================================================
+-- [FOKUS A] Helper: parse TEXT staging_master → NUMERIC
+-- Meniru parse_number() di src/services/derivasi.py
+-- ============================================================
+CREATE OR REPLACE FUNCTION transaksi._to_num(t TEXT)
+RETURNS NUMERIC AS $$
+DECLARE
+    s TEXT;
+    has_dot BOOLEAN;
+    has_comma BOOLEAN;
+    parts TEXT[];
+BEGIN
+    IF t IS NULL THEN RETURN NULL; END IF;
+    s := trim(t);
+    IF s = '' THEN RETURN NULL; END IF;
+    s := regexp_replace(s, '[^\d.,\-]', '', 'g');
+    IF s = '' OR s = '-' THEN RETURN NULL; END IF;
+
+    has_dot   := position('.' in s) > 0;
+    has_comma := position(',' in s) > 0;
+
+    IF has_dot AND has_comma THEN
+        IF position('.' in s) < position(',' in s) THEN
+            s := replace(replace(s, '.', ''), ',', '.');
+        ELSE
+            s := replace(s, ',', '');
+        END IF;
+    ELSIF has_comma THEN
+        parts := string_to_array(s, ',');
+        IF array_length(parts, 1) = 2
+           AND length(parts[2]) BETWEEN 1 AND 2 THEN
+            s := parts[1] || '.' || parts[2];
+        ELSE
+            s := replace(s, ',', '');
+        END IF;
+    ELSIF has_dot THEN
+        parts := string_to_array(s, '.');
+        IF array_length(parts, 1) = 2
+           AND length(parts[2]) BETWEEN 1 AND 2 THEN
+            NULL;
+        ELSE
+            s := replace(s, '.', '');
+        END IF;
+    END IF;
+
+    BEGIN
+        RETURN s::NUMERIC;
+    EXCEPTION WHEN OTHERS THEN
+        RETURN NULL;
+    END;
+END;
+$$ LANGUAGE plpgsql IMMUTABLE;
+
+-- ============================================================
+-- [FOKUS A] Kolom penghubung batch di staging_master
+-- ============================================================
+ALTER TABLE transaksi.staging_master
+    ADD COLUMN IF NOT EXISTS batch_id      VARCHAR(50),
+    ADD COLUMN IF NOT EXISTS batch_seq     INTEGER,
+    ADD COLUMN IF NOT EXISTS running_total NUMERIC(18,2);
+
+-- ============================================================
+-- [FOKUS A] State derivasi per agen (freshness tracking)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS transaksi.derivasi_state (
+    scope             TEXT PRIMARY KEY,
+    source_revision   TEXT,
+    derived_revision  TEXT,
+    status            TEXT NOT NULL DEFAULT 'PENDING'
+                      CHECK (status IN ('PENDING','PROCESSING','FRESH','FAILED')),
+    last_error        TEXT,
+    updated_at        TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- ============================================================
+-- [FOKUS A] View kanonik: join 5 entitas
+-- ============================================================
+CREATE OR REPLACE VIEW transaksi.v_ledger_b AS
+WITH
+agen_stats AS (
+    SELECT
+        sm.nama_agen,
+        COALESCE(SUM(n.pembayaran), 0) AS pembayaran_total,
+        COALESCE(SUM(n.debit), 0)      AS komisi_debit_total,
+        COALESCE(SUM(n.kredit), 0)     AS komisi_kredit_total
+    FROM transaksi.staging_master sm
+    CROSS JOIN LATERAL (
+        SELECT
+            transaksi._to_num(sm.pembayaran) AS pembayaran,
+            transaksi._to_num(sm.debit)      AS debit,
+            transaksi._to_num(sm.kredit)     AS kredit
+    ) n
+    WHERE sm.nama_agen IS NOT NULL AND sm.nama_agen <> ''
+    GROUP BY sm.nama_agen
+),
+batch_stats AS (
+    SELECT
+        nama_agen,
+        COALESCE(SUM(total), 0) AS batch_total_sum
+    FROM transaksi.batch
+    WHERE nama_agen IS NOT NULL AND nama_agen <> ''
+    GROUP BY nama_agen
+)
+SELECT
+    sm.master_id,
+    sm.tanggal,
+    sm.nama_agen,
+    sm.nama_customer,
+    sm.kristal,
+    sm.serut,
+    sm.harga,
+    sm.jumlah,
+    sm.total_invoice,
+    sm.jatuh_tempo                                          AS catatan_jatuh_tempo_raw,
+    sm.pembayaran,
+    sm.status_invoice,
+    sm.pengiriman,
+    sm.komisi,
+    sm.debit,
+    sm.kredit,
+    sm.saldo,
+    sm.catatan,
+
+    sm.batch_id,
+    sm.batch_seq,
+    sm.running_total                                        AS piutang_per_invoice,
+
+    b.termin_hari,
+    b.tanggal_mulai,
+    b.tanggal_selesai,
+    (b.tanggal_mulai + (b.termin_hari || ' days')::INTERVAL)::DATE
+                                                            AS jatuh_tempo_computed,
+
+    a.termin_hari                                           AS agen_termin_hari,
+    a.termin_label,
+
+    t.kode                                                  AS termin_kode,
+    t.deskripsi                                             AS termin_deskripsi,
+
+    c.customer_id,
+    c.alamat,
+    c.no_telpon,
+
+    transaksi._to_num(sm.pembayaran)                        AS pembayaran_num,
+    transaksi._to_num(sm.debit)                             AS debit_num,
+    transaksi._to_num(sm.kredit)                            AS kredit_num,
+
+    COALESCE(ast.pembayaran_total, 0)                       AS agen_pembayaran_total,
+    COALESCE(ast.komisi_debit_total, 0)                     AS komisi_nominal,
+    COALESCE(ast.komisi_kredit_total, 0)                    AS komisi_cair,
+    (COALESCE(ast.komisi_kredit_total, 0)
+        - COALESCE(ast.komisi_debit_total, 0))              AS saldo_komisi,
+    (COALESCE(bs.batch_total_sum, 0)
+        - COALESCE(ast.pembayaran_total, 0))                AS piutang_berjalan
+FROM transaksi.staging_master sm
+LEFT JOIN transaksi.batch b ON b.batch_id      = sm.batch_id
+LEFT JOIN transaksi.agen  a ON a.nama_agen     = sm.nama_agen
+LEFT JOIN transaksi.termin t ON t.hari         = a.termin_hari
+LEFT JOIN (
+    SELECT DISTINCT ON (nama_customer)
+           customer_id, nama_customer, alamat, no_telpon
+      FROM transaksi.customer
+     WHERE nama_customer IS NOT NULL AND nama_customer <> ''
+     ORDER BY nama_customer, customer_id
+) c ON c.nama_customer = sm.nama_customer
+LEFT JOIN agen_stats  ast ON ast.nama_agen = sm.nama_agen
+LEFT JOIN batch_stats bs  ON bs.nama_agen  = sm.nama_agen;
+
+════════════════════════════════════════════════════════
+# /home/nitesane98/Documents/Sistadim-ERP/./scripts/db/004_operasional_tables.sql
+════════════════════════════════════════════════════════
+-- 004_operasional_tables.sql
+-- Kolom 100% mengikuti sheet Operasional_database.xlsx.
+--
+-- [AUDIT-FIX SQL-06] Kolom `riject.jam` diubah dari NUMERIC(18,2)
+-- menjadi TEXT karena sumber data (Spreadsheet C kolom F) berisi
+-- waktu dalam format "HH:MM" (mis. "14:30") atau serial waktu Excel.
+-- NUMERIC tidak dapat menyimpan "HH:MM" dan memaksa kehilangan data.
+
+SET search_path TO operasional, public;
+
+-- produksi
+CREATE TABLE IF NOT EXISTS produksi (
+    tanggal           DATE,
+    shift             VARCHAR(10),
+    nama_produk       VARCHAR(100),
+    satuan            VARCHAR(20),
+    stok_awal         NUMERIC(18,2),
+    m1                NUMERIC(18,2),
+    m2                NUMERIC(18,2),
+    m3                NUMERIC(18,2),
+    jumlah            NUMERIC(18,2),
+    pengambilan_mobil NUMERIC(18,2),
+    stok_akhir        NUMERIC(18,2),
+    catatan           TEXT
+);
+
+-- cctv
+CREATE TABLE IF NOT EXISTS cctv (
+    mobil          VARCHAR(50),
+    supir_kenek    VARCHAR(100),
+    nama_produk    VARCHAR(100),
+    qty_pengiriman NUMERIC(18,2),
+    qty_cctv       NUMERIC(18,2),
+    selisih        NUMERIC(18,2),
+    status         VARCHAR(20),
+    validated_by   VARCHAR(50),
+    validated_at   TIMESTAMPTZ,
+    catatan        TEXT
+);
+
+-- pengiriman
+CREATE TABLE IF NOT EXISTS pengiriman (
+    tanggal      DATE,
+    shift        VARCHAR(10),
+    mobil        VARCHAR(50),
+    supir_kenek  VARCHAR(100),
+    nama_produk  VARCHAR(100),
+    qty          NUMERIC(18,2),
+    selisih      NUMERIC(18,2),
+    catatan      TEXT
+);
+
+-- Riject
+-- [AUDIT-FIX SQL-06] Kolom `jam` diubah ke TEXT.
+CREATE TABLE IF NOT EXISTS riject (
+    tanggal      DATE,
+    shift        VARCHAR(10),
+    mobil        VARCHAR(50),
+    supir_kenek  VARCHAR(100),
+    keterangan   TEXT,
+    rit          NUMERIC(18,2),
+    jam          TEXT,
+    nama_produk  VARCHAR(100),
+    jumlah       NUMERIC(18,2),
+    catatan      TEXT
+);
+
+-- ============================================================
+-- _source_sheet — nama sheet fisik C "<DD> <SHIFT>"
+-- ============================================================
+-- Blok ALTER idempotent: aman dijalankan ulang pada database yang
+-- sudah memiliki tabel dari run sebelumnya.
+-- ============================================================
+
+ALTER TABLE operasional.produksi    ADD COLUMN IF NOT EXISTS _source_sheet TEXT;
+ALTER TABLE operasional.cctv        ADD COLUMN IF NOT EXISTS _source_sheet TEXT;
+ALTER TABLE operasional.pengiriman  ADD COLUMN IF NOT EXISTS _source_sheet TEXT;
+ALTER TABLE operasional.riject      ADD COLUMN IF NOT EXISTS _source_sheet TEXT;
+
+CREATE INDEX IF NOT EXISTS idx_produksi_source_sheet    ON operasional.produksi(_source_sheet);
+CREATE INDEX IF NOT EXISTS idx_cctv_source_sheet        ON operasional.cctv(_source_sheet);
+CREATE INDEX IF NOT EXISTS idx_pengiriman_source_sheet  ON operasional.pengiriman(_source_sheet);
+CREATE INDEX IF NOT EXISTS idx_riject_source_sheet      ON operasional.riject(_source_sheet);
+
+-- ============================================================
+-- _row_id — identitas baris stabil untuk PK
+-- ============================================================
+-- [AUDIT-FIX SQL-08] Tabel operasional juga diberikan PK surrogat
+-- konsisten dengan tabel transaksi.
+-- ============================================================
+
+ALTER TABLE operasional.produksi    ADD COLUMN IF NOT EXISTS _row_id BIGSERIAL;
+ALTER TABLE operasional.cctv        ADD COLUMN IF NOT EXISTS _row_id BIGSERIAL;
+ALTER TABLE operasional.pengiriman  ADD COLUMN IF NOT EXISTS _row_id BIGSERIAL;
+ALTER TABLE operasional.riject      ADD COLUMN IF NOT EXISTS _row_id BIGSERIAL;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'pk_produksi' AND conrelid = 'operasional.produksi'::regclass
+    ) THEN
+        ALTER TABLE operasional.produksi ADD CONSTRAINT pk_produksi PRIMARY KEY (_row_id);
+    END IF;
+END $$;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'pk_cctv' AND conrelid = 'operasional.cctv'::regclass
+    ) THEN
+        ALTER TABLE operasional.cctv ADD CONSTRAINT pk_cctv PRIMARY KEY (_row_id);
+    END IF;
+END $$;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'pk_pengiriman' AND conrelid = 'operasional.pengiriman'::regclass
+    ) THEN
+        ALTER TABLE operasional.pengiriman ADD CONSTRAINT pk_pengiriman PRIMARY KEY (_row_id);
+    END IF;
+END $$;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'pk_riject' AND conrelid = 'operasional.riject'::regclass
+    ) THEN
+        ALTER TABLE operasional.riject ADD CONSTRAINT pk_riject PRIMARY KEY (_row_id);
+    END IF;
+END $$;
+
+════════════════════════════════════════════════════════
+# /home/nitesane98/Documents/Sistadim-ERP/./scripts/db/005_indexes.sql
+════════════════════════════════════════════════════════
+-- 005_indexes.sql
+-- Revisi: index hanya untuk 5 tabel yang masih ada di schema transaksi
+-- (staging_master, termin, agen, customer, batch). Index untuk
+-- penjualan/invoice/pembayaran/komisi/piutang/pendapatan dihapus
+-- otomatis saat tabel di-DROP CASCADE.
+--
+-- [FIX-LEXICON-LEARNING] Tambahan index untuk tabel lexicon,
+-- lexicon_candidate, lexicon_batch dan kolom proses distillation
+-- di chat_log. Index GIN memerlukan extension `pg_trgm` yang sudah
+-- dibuat di 002_security_tables.sql.
+--
+-- [FIX-INTERACTION-ERROR-LOG] Tambahan index untuk tabel review
+-- kegagalan write interaksi (security.interaction_error_log).
+-- ============================================================
+
+-- ============ SECURITY ============
+CREATE INDEX IF NOT EXISTS idx_users_username        ON security.users(username);
+CREATE INDEX IF NOT EXISTS idx_users_nomor_whatsapp  ON security.users(nomor_whatsapp);
+CREATE INDEX IF NOT EXISTS idx_users_role_id         ON security.users(role_id);
+CREATE INDEX IF NOT EXISTS idx_role_permission_role  ON security.role_permission(role_id);
+CREATE INDEX IF NOT EXISTS idx_role_permission_perm  ON security.role_permission(permission_id);
+CREATE INDEX IF NOT EXISTS idx_user_scope_user       ON security.user_scope(user_id);
+CREATE INDEX IF NOT EXISTS idx_request_user          ON security.request(user_id);
+CREATE INDEX IF NOT EXISTS idx_output_request        ON security.output(request_id);
+CREATE INDEX IF NOT EXISTS idx_chat_log_user         ON security.chat_log(user_id);
+CREATE INDEX IF NOT EXISTS idx_chat_log_request      ON security.chat_log(request_id);
+CREATE INDEX IF NOT EXISTS idx_user_role_user        ON security.user_role(user_id);
+CREATE INDEX IF NOT EXISTS idx_user_role_role        ON security.user_role(role_id);
+CREATE INDEX IF NOT EXISTS idx_audit_log_user        ON security.audit_log(user_id);
+CREATE INDEX IF NOT EXISTS idx_audit_log_timestamp   ON security.audit_log("timestamp");
+
+-- [FIX-LEXICON-LEARNING] Index kolom proses di chat_log.
+-- Partial index: hanya scan baris yang belum diproses (PENDING).
+CREATE INDEX IF NOT EXISTS idx_chat_log_pending_lexicon
+    ON security.chat_log (lexicon_processed_at, "timestamp")
+    WHERE lexicon_processed_at IS NULL;
+
+-- [FIX-LEXICON-LEARNING] Index tabel lexicon.
+-- - Active intent lookup (untuk LexiconProvider._read_db).
+CREATE INDEX IF NOT EXISTS idx_lexicon_active_intent
+    ON security.lexicon (is_active, intent, priority DESC);
+
+-- - Trigram index untuk fuzzy search phrase (butuh pg_trgm).
+CREATE INDEX IF NOT EXISTS idx_lexicon_phrase_trgm
+    ON security.lexicon USING gin (phrase gin_trgm_ops);
+
+-- [FIX-LEXICON-LEARNING] Index tabel lexicon_candidate.
+-- - Partial index untuk review queue (PENDING, urut confidence DESC).
+CREATE INDEX IF NOT EXISTS idx_lexicon_candidate_pending
+    ON security.lexicon_candidate (status, confidence DESC)
+    WHERE status = 'PENDING';
+
+-- - Trigram index untuk dedup / pencarian cepat.
+CREATE INDEX IF NOT EXISTS idx_lexicon_candidate_phrase_trgm
+    ON security.lexicon_candidate USING gin (phrase gin_trgm_ops);
+
+-- [FIX-INTERACTION-ERROR-LOG] Index tabel interaction_error_log.
+-- - Partial index: scan queue review (PENDING, urut created_at ASC).
+CREATE INDEX IF NOT EXISTS idx_interaction_error_log_pending
+    ON security.interaction_error_log (status, created_at ASC)
+    WHERE status = 'PENDING';
+
+-- - Lookup per request_id (jejak satu interaksi).
+CREATE INDEX IF NOT EXISTS idx_interaction_error_log_request
+    ON security.interaction_error_log (request_id);
+
+-- - Review per user (riwayat kegagalan user).
+CREATE INDEX IF NOT EXISTS idx_interaction_error_log_user
+    ON security.interaction_error_log (user_id, created_at DESC);
+
+-- ============ TRANSAKSI — 5 entitas ============
+-- termin
+CREATE INDEX IF NOT EXISTS idx_termin_kode ON transaksi.termin(kode);
+CREATE INDEX IF NOT EXISTS idx_termin_hari ON transaksi.termin(hari);
+
+-- agen (kolom fisik = termin_hari)
+CREATE INDEX IF NOT EXISTS idx_agen_termin_hari ON transaksi.agen(termin_hari);
+CREATE INDEX IF NOT EXISTS idx_agen_nama        ON transaksi.agen(nama_agen);
+
+-- customer
+CREATE INDEX IF NOT EXISTS idx_customer_nama ON transaksi.customer(nama_customer);
+
+-- batch (kolom fisik baru: nama_agen, nama_customer, seq, total)
+CREATE INDEX IF NOT EXISTS idx_batch_termin_hari ON transaksi.batch(termin_hari);
+CREATE INDEX IF NOT EXISTS idx_batch_periode     ON transaksi.batch(tanggal_mulai, tanggal_selesai);
+CREATE INDEX IF NOT EXISTS idx_batch_agen        ON transaksi.batch(nama_agen);
+CREATE INDEX IF NOT EXISTS idx_batch_customer    ON transaksi.batch(nama_customer);
+CREATE INDEX IF NOT EXISTS idx_batch_seq         ON transaksi.batch(seq);
+
+-- staging_master
+CREATE INDEX IF NOT EXISTS idx_staging_master_tanggal   ON transaksi.staging_master(tanggal);
+CREATE INDEX IF NOT EXISTS idx_staging_master_agen      ON transaksi.staging_master(nama_agen);
+CREATE INDEX IF NOT EXISTS idx_staging_master_customer  ON transaksi.staging_master(nama_customer);
+-- [FOKUS A] Index kolom penghubung batch
+CREATE INDEX IF NOT EXISTS idx_staging_master_batch_id
+    ON transaksi.staging_master(batch_id);
+
+-- ============ OPERASIONAL ============
+CREATE INDEX IF NOT EXISTS idx_produksi_tanggal    ON operasional.produksi(tanggal);
+CREATE INDEX IF NOT EXISTS idx_produksi_shift      ON operasional.produksi(shift);
+CREATE INDEX IF NOT EXISTS idx_produksi_produk     ON operasional.produksi(nama_produk);
+CREATE INDEX IF NOT EXISTS idx_cctv_mobil          ON operasional.cctv(mobil);
+CREATE INDEX IF NOT EXISTS idx_cctv_produk         ON operasional.cctv(nama_produk);
+CREATE INDEX IF NOT EXISTS idx_pengiriman_tanggal  ON operasional.pengiriman(tanggal);
+CREATE INDEX IF NOT EXISTS idx_pengiriman_mobil    ON operasional.pengiriman(mobil);
+CREATE INDEX IF NOT EXISTS idx_pengiriman_produk   ON operasional.pengiriman(nama_produk);
+CREATE INDEX IF NOT EXISTS idx_riject_tanggal      ON operasional.riject(tanggal);
+CREATE INDEX IF NOT EXISTS idx_riject_mobil        ON operasional.riject(mobil);
+CREATE INDEX IF NOT EXISTS idx_riject_produk       ON operasional.riject(nama_produk);
+
+════════════════════════════════════════════════════════
+# /home/nitesane98/Documents/Sistadim-ERP/./scripts/db/006_sync_constraints.sql
+════════════════════════════════════════════════════════
+-- 006_sync_constraints.sql
+-- Revisi: constraint & kolom bantu sync hanya untuk 5 tabel
+-- (staging_master, termin, agen, customer, batch). Blok lama untuk
+-- penjualan/invoice/pembayaran/komisi/piutang/pendapatan dihapus
+-- karena tabel-tabelnya sudah di-DROP CASCADE di 003.
+
+-- ============ TRANSAKSI — 5 entitas ============
+-- Kolom bantu sinkronisasi hanya untuk tabel yang masih ada.
+ALTER TABLE transaksi.staging_master
+    ADD COLUMN IF NOT EXISTS _sync_updated_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS _sync_hash       TEXT;
+
+ALTER TABLE transaksi.termin
+    ADD COLUMN IF NOT EXISTS _sync_updated_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS _sync_hash       TEXT;
+
+ALTER TABLE transaksi.agen
+    ADD COLUMN IF NOT EXISTS _sync_updated_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS _sync_hash       TEXT;
+
+ALTER TABLE transaksi.customer
+    ADD COLUMN IF NOT EXISTS _sync_updated_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS _sync_hash       TEXT;
+
+ALTER TABLE transaksi.batch
+    ADD COLUMN IF NOT EXISTS _sync_updated_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS _sync_hash       TEXT;
+
+-- ============ OPERASIONAL ============
+-- Constraint lama (cctv/produksi/pengiriman/riject) tetap valid.
+ALTER TABLE operasional.cctv DROP CONSTRAINT IF EXISTS uq_cctv_key;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'uq_cctv_key'
+          AND conrelid = 'operasional.cctv'::regclass
+    ) THEN
+        ALTER TABLE operasional.cctv
+            ADD CONSTRAINT uq_cctv_key
+            UNIQUE (_source_sheet, mobil, supir_kenek, nama_produk);
+    END IF;
+END $$;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'uq_produksi_key'
+          AND conrelid = 'operasional.produksi'::regclass
+    ) THEN
+        ALTER TABLE operasional.produksi
+            ADD CONSTRAINT uq_produksi_key
+            UNIQUE (tanggal, shift, nama_produk);
+    END IF;
+END $$;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'uq_pengiriman_key'
+          AND conrelid = 'operasional.pengiriman'::regclass
+    ) THEN
+        ALTER TABLE operasional.pengiriman
+            ADD CONSTRAINT uq_pengiriman_key
+            UNIQUE (tanggal, shift, mobil, supir_kenek, nama_produk);
+    END IF;
+END $$;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'uq_riject_key'
+          AND conrelid = 'operasional.riject'::regclass
+    ) THEN
+        ALTER TABLE operasional.riject
+            ADD CONSTRAINT uq_riject_key
+            UNIQUE (tanggal, shift, mobil, keterangan, nama_produk);
+    END IF;
+END $$;
+
+ALTER TABLE operasional.produksi
+    ADD COLUMN IF NOT EXISTS _sync_updated_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS _sync_hash       TEXT;
+
+ALTER TABLE operasional.cctv
+    ADD COLUMN IF NOT EXISTS _sync_updated_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS _sync_hash       TEXT;
+
+ALTER TABLE operasional.pengiriman
+    ADD COLUMN IF NOT EXISTS _sync_updated_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS _sync_hash       TEXT;
+
+ALTER TABLE operasional.riject
+    ADD COLUMN IF NOT EXISTS _sync_updated_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS _sync_hash       TEXT;
+
+════════════════════════════════════════════════════════
+# /home/nitesane98/Documents/Sistadim-ERP/./scripts/db/007_sync_infrastructure.sql
+════════════════════════════════════════════════════════
+-- 007_sync_infrastructure.sql
+-- Infrastruktur sinkronisasi: outbox, processed_keys, conflict_log,
+-- sheet_state, table_keys, dan view monitoring.
+--
+-- [AUDIT-FIX SQL-10] Index tambahan pada sync.outbox(status) untuk
+-- mendukung view sync.metrics (yang melakukan count per status).
+-- Partial index lama hanya mencakup PENDING dan FAILED; status
+-- IN_FLIGHT dan DEAD sebelumnya menyebabkan full scan.
+
+CREATE SCHEMA IF NOT EXISTS sync;
+
+-- ============================================================
+-- sync.table_keys : peta kolom logical key per tabel
+-- ============================================================
+CREATE TABLE IF NOT EXISTS sync.table_keys (
+    schema_name   TEXT NOT NULL,
+    table_name    TEXT NOT NULL,
+    key_columns   TEXT[] NOT NULL,
+    sheet_name    TEXT NOT NULL,
+    source        TEXT NOT NULL,
+    read_only     BOOLEAN NOT NULL DEFAULT FALSE,
+    PRIMARY KEY (schema_name, table_name)
+);
+
+-- ============================================================
+-- sync.outbox : antrean perubahan PG → Sheets
+-- ============================================================
+CREATE TABLE IF NOT EXISTS sync.outbox (
+    id              BIGSERIAL PRIMARY KEY,
+    schema_name     TEXT NOT NULL,
+    table_name      TEXT NOT NULL,
+    op              TEXT NOT NULL CHECK (op IN ('INSERT','UPDATE','DELETE')),
+    key_json        JSONB NOT NULL,
+    payload         JSONB NOT NULL,
+    origin          TEXT NOT NULL DEFAULT 'PG',
+    status          TEXT NOT NULL DEFAULT 'PENDING'
+                    CHECK (status IN ('PENDING','IN_FLIGHT','DONE','FAILED','DEAD')),
+    tries           INTEGER NOT NULL DEFAULT 0,
+    next_try_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    last_error      TEXT,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    request_id      UUID NOT NULL DEFAULT gen_random_uuid()
+);
+
+CREATE INDEX IF NOT EXISTS idx_outbox_status_next_try
+    ON sync.outbox (status, next_try_at)
+    WHERE status IN ('PENDING','FAILED');
+
+CREATE INDEX IF NOT EXISTS idx_outbox_table
+    ON sync.outbox (schema_name, table_name);
+
+-- [AUDIT-FIX SQL-10] Index status-only untuk view metrics.
+CREATE INDEX IF NOT EXISTS idx_outbox_status_only
+    ON sync.outbox (status);
+
+-- ============================================================
+-- sync.processed_keys : idempotency dedup
+-- ============================================================
+CREATE TABLE IF NOT EXISTS sync.processed_keys (
+    key_hash    TEXT NOT NULL,
+    direction   TEXT NOT NULL CHECK (direction IN ('PULL','PUSH')),
+    revision    TEXT NOT NULL,
+    processed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (key_hash, direction, revision)
+);
+
+CREATE INDEX IF NOT EXISTS idx_processed_keys_age
+    ON sync.processed_keys (processed_at);
+
+-- ============================================================
+-- sync.sheet_state : tracking revisi & push terakhir
+-- ============================================================
+CREATE TABLE IF NOT EXISTS sync.sheet_state (
+    source          TEXT NOT NULL,
+    sheet_name      TEXT NOT NULL,
+    revision_token  TEXT,
+    last_pull_at    TIMESTAMPTZ,
+    last_push_at    TIMESTAMPTZ,
+    last_error      TEXT,
+    PRIMARY KEY (source, sheet_name)
+);
+
+-- ============================================================
+-- sync.conflict_log : jejak konflik LWW
+-- ============================================================
+CREATE TABLE IF NOT EXISTS sync.conflict_log (
+    id              BIGSERIAL PRIMARY KEY,
+    schema_name     TEXT NOT NULL,
+    table_name      TEXT NOT NULL,
+    key_json        JSONB NOT NULL,
+    winner          TEXT NOT NULL CHECK (winner IN ('PG','SHEETS')),
+    pg_updated_at   TIMESTAMPTZ,
+    sheets_updated_at TIMESTAMPTZ,
+    pg_hash         TEXT,
+    sheets_hash     TEXT,
+    decided_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_conflict_table_time
+    ON sync.conflict_log (schema_name, table_name, decided_at DESC);
+
+-- ============================================================
+-- sync.metrics (view)
+-- ============================================================
+CREATE OR REPLACE VIEW sync.metrics AS
+SELECT
+    (SELECT count(*) FROM sync.outbox WHERE status='PENDING')   AS outbox_pending,
+    (SELECT count(*) FROM sync.outbox WHERE status='IN_FLIGHT') AS outbox_inflight,
+    (SELECT count(*) FROM sync.outbox WHERE status='FAILED')    AS outbox_failed,
+    (SELECT count(*) FROM sync.outbox WHERE status='DEAD')      AS outbox_dead,
+    (SELECT count(*) FROM sync.conflict_log
+       WHERE decided_at > now() - interval '1 hour')            AS conflicts_last_hour,
+    (SELECT count(*) FROM sync.sheet_state)                     AS sheets_tracked,
+    (SELECT max(last_push_at) FROM sync.sheet_state)            AS last_push_at,
+    (SELECT max(last_pull_at) FROM sync.sheet_state)            AS last_pull_at,
+    now()                                                       AS sampled_at;
+
+════════════════════════════════════════════════════════
+# /home/nitesane98/Documents/Sistadim-ERP/./scripts/db/008_sync_triggers.sql
+════════════════════════════════════════════════════════
+-- 008_sync_triggers.sql
+-- Trigger generik: setiap INSERT/UPDATE/DELETE pada tabel yang
+-- terdaftar di sync.table_keys menulis baris ke sync.outbox.
+-- Anti-loop: trigger NO-OP bila current_setting('sync.origin') = 'SHEETS'.
+-- Tambahan: trigger NO-OP bila read_only = TRUE.
+--
+-- [AUDIT-FIX SQL-04] Tabel A yang ditulis API (users, user_role,
+-- audit_log, request, output, chat_log) di-set read_only=FALSE.
+-- Tabel dokumentasi/config tetap read_only=TRUE.
+--
+-- [FIX P0-7] `current_setting('sync.origin', true)` mengembalikan
+-- NULL bila variabel belum di-set pada transaksi (missing_ok=true).
+-- Perbaikan: bungkus dengan COALESCE(..., '') sehingga nilai kosong
+-- aman diperlakukan sebagai non-SHEETS.
+--
+-- [FIX-SYNC-KEY-01] Key sinkronisasi `security.intent_pattern`
+-- diubah dari PK surrogat `_pattern_id` menjadi business key
+-- (`phrase`, `intent`). Sheet `dB_intent_pattern` tidak memiliki
+-- kolom `_pattern_id`, sehingga PULL selalu di-skip.
+--
+-- [FIX-SYNC-REGISTER-ALL-A] Seluruh 20 tabel A pada A_SCHEMA
+-- (src/config/database_schema.py) kini terdaftar di sync.table_keys.
+--
+-- [FIX-XLSX] `transaksi.staging_master` memakai `master_id`.
+--
+-- [FOKUS A] Schema `transaksi` hanya memuat 5 entitas fisik:
+--   staging_master, termin, agen, customer, batch.
+--
+-- [FIX-LEXICON-LEARNING] Tabel baru dari `002_security_tables.sql`:
+--   - security.lexicon
+--   - security.lexicon_candidate
+--   - security.lexicon_batch
+-- SERTA kolom tambahan pada `security.chat_log`:
+--   - lexicon_processed_at
+--   - lexicon_batch_id
+--   - lexicon_skip_reason
+--
+-- Ketiga tabel TIDAK didaftarkan di `sync.table_keys` dengan
+-- pertimbangan:
+--   1. Bersifat PG-only (runtime learning); tidak ada sheet fisik
+--      `dB_lexicon*` di Spreadsheet A.
+--   2. `lexicon_processed_at` di `chat_log` berubah setiap batch
+--      distiller (cron harian), tetapi kolom tersebut TIDAK
+--      termasuk `columns_for('security','chat_log')` karena tidak
+--      ada di A_SCHEMA. Akibatnya `push_engine._row_values()`
+--      mengabaikannya saat PUSH. Trigger tetap fire (karena
+--      chat_log read_only=FALSE), namun payload yang dipush hanya
+--      kolom yang dikenal Sheet → aman, tidak menimbulkan loop.
+--   3. Bila di kemudian hari ingin disinkronkan (mis. ke sheet
+--      baru `dB_lexicon`), TAMBAHKAN entri di blok INSERT di bawah
+--      dan tambahkan sheet name-nya di A_SCHEMA.
+--
+-- Tidak ada perubahan body trigger — hanya dokumentasi eksplisit.
+
+CREATE OR REPLACE FUNCTION sync.enqueue_outbox()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_origin TEXT;
+    v_key_cols TEXT[];
+    v_read_only BOOLEAN;
+    v_key JSONB := '{}'::jsonb;
+    v_payload JSONB;
+    v_op TEXT;
+    v_row JSONB;
+    v_col TEXT;
+BEGIN
+    v_origin := COALESCE(current_setting('sync.origin', true), '');
+    IF v_origin = 'SHEETS' THEN
+        RETURN COALESCE(NEW, OLD);
+    END IF;
+
+    SELECT key_columns, read_only
+      INTO v_key_cols, v_read_only
+      FROM sync.table_keys
+     WHERE schema_name = TG_TABLE_SCHEMA AND table_name = TG_TABLE_NAME;
+
+    IF v_key_cols IS NULL THEN
+        RETURN COALESCE(NEW, OLD);
+    END IF;
+
+    IF v_read_only THEN
+        RETURN COALESCE(NEW, OLD);
+    END IF;
+
+    IF TG_OP = 'DELETE' THEN
+        v_op := 'DELETE';
+        v_row := to_jsonb(OLD);
+        v_payload := jsonb_build_object('old', v_row);
+    ELSIF TG_OP = 'UPDATE' THEN
+        v_op := 'UPDATE';
+        v_row := to_jsonb(NEW);
+        v_payload := jsonb_build_object('new', v_row, 'old', to_jsonb(OLD));
+    ELSE
+        v_op := 'INSERT';
+        v_row := to_jsonb(NEW);
+        v_payload := jsonb_build_object('new', v_row);
+    END IF;
+
+    FOREACH v_col IN ARRAY v_key_cols LOOP
+        v_key := v_key || jsonb_build_object(v_col, v_row -> v_col);
+    END LOOP;
+
+    INSERT INTO sync.outbox(schema_name, table_name, op, key_json, payload)
+    VALUES (TG_TABLE_SCHEMA, TG_TABLE_NAME, v_op, v_key, v_payload);
+
+    RETURN COALESCE(NEW, OLD);
+END;
+$$ LANGUAGE plpgsql;
+
+DO $$
+DECLARE
+    r RECORD;
+BEGIN
+    INSERT INTO sync.table_keys (schema_name, table_name, key_columns, sheet_name, source, read_only) VALUES
+        -- A — tabel yang ditulis API → read_only=FALSE
+        ('security',    'users',            ARRAY['user_id'],                                          'dB_users',      'A', FALSE),
+        ('security',    'user_role',        ARRAY['user_role_id'],                                     'dB_user_role',  'A', FALSE),
+        ('security',    'audit_log',        ARRAY['audit_id'],                                         'dB_audit_log',  'A', FALSE),
+        ('security',    'request',          ARRAY['request_id'],                                       'dB_request',    'A', FALSE),
+        ('security',    'output',           ARRAY['output_id'],                                        'dB_output',     'A', FALSE),
+        ('security',    'chat_log',         ARRAY['chat_log_id'],                                      'dB_chat_log',   'A', FALSE),
+
+        -- A — tabel master & dokumentasi/config → read_only=TRUE
+        ('security',    'role',             ARRAY['role_id'],                                          'dB_role',       'A', TRUE),
+        ('security',    'permission',       ARRAY['permission_id'],                                    'dB_permission', 'A', TRUE),
+        ('security',    'role_permission',  ARRAY['role_permission_id'],                               'dB_role_permission','A', TRUE),
+        ('security',    'user_scope',       ARRAY['scope_id'],                                         'dB_user_scope', 'A', TRUE),
+        ('security',    'setting',          ARRAY['setting_id'],                                       'dB_setting',    'A', TRUE),
+        ('security',    'reference',        ARRAY['reference_id'],                                     'dB_reference',  'A', TRUE),
+        ('security',    'action_matrix',    ARRAY['role_id','module','action','permission_id'],        'dB_action_matrix', 'A', TRUE),
+        ('security',    'api_action',       ARRAY['module','action'],                                  'dB_api_action', 'A', TRUE),
+        ('security',    'security_model',   ARRAY['component'],                                        'dB_security_model','A', TRUE),
+        ('security',    'import_mapping',   ARRAY['source_sheet','source_field','final_table','final_field'], 'dB_import_mapping','A', TRUE),
+        ('security',    'data_dictionary',  ARRAY['table','field'],                                    'dB_data_dictionary','A', TRUE),
+        ('security',    'constraint',       ARRAY['constraint_id'],                                    'dB_constraint', 'A', TRUE),
+        ('security',    'source_registry',  ARRAY['source_code'],                                      'dB_source_registry','A', TRUE),
+        ('security',    'intent_pattern',   ARRAY['phrase','intent'],                                  'dB_intent_pattern','A', TRUE),
+
+        -- [FIX-LEXICON-LEARNING] Tabel lexicon* TIDAK didaftarkan di sini
+        -- dengan sengaja. Lihat header docstring.
+
+        -- B — transaksi (FOKUS A: hanya 5 entitas fisik)
+        ('transaksi', 'termin',          ARRAY['termin_id'],      'Termin',       'B', TRUE),
+        ('transaksi', 'batch',           ARRAY['batch_id'],       'batch',        'B', TRUE),
+        ('transaksi', 'agen',            ARRAY['agen_id'],        'Agen',         'B', TRUE),
+        ('transaksi', 'customer',        ARRAY['customer_id'],    'Customer',     'B', TRUE),
+        ('transaksi', 'staging_master',  ARRAY['master_id'],      'Master',       'B', TRUE),
+
+        -- C — operasional (read_only = TRUE)
+        ('operasional', 'produksi',         ARRAY['tanggal','shift','nama_produk'],                    '__C_SHIFT__',   'C', TRUE),
+        ('operasional', 'cctv',             ARRAY['_source_sheet','mobil','supir_kenek','nama_produk'],'__C_SHIFT__',   'C', TRUE),
+        ('operasional', 'pengiriman',       ARRAY['tanggal','shift','mobil','supir_kenek','nama_produk'], '__C_SHIFT__', 'C', TRUE),
+        ('operasional', 'riject',           ARRAY['tanggal','shift','mobil','keterangan','nama_produk'], '__C_SHIFT__', 'C', TRUE)
+    ON CONFLICT (schema_name, table_name) DO UPDATE SET
+        key_columns = EXCLUDED.key_columns,
+        sheet_name  = EXCLUDED.sheet_name,
+        source      = EXCLUDED.source,
+        read_only   = EXCLUDED.read_only;
+
+    -- [FOKUS A] Hanya pasang trigger untuk tabel yang benar-benar ada.
+    FOR r IN
+        SELECT tk.schema_name, tk.table_name
+          FROM sync.table_keys tk
+          JOIN information_schema.tables t
+            ON t.table_schema = tk.schema_name
+           AND t.table_name   = tk.table_name
+           AND t.table_type   = 'BASE TABLE'
+    LOOP
+        EXECUTE format(
+            'DROP TRIGGER IF EXISTS trg_sync_outbox ON %I.%I',
+            r.schema_name, r.table_name
+        );
+        EXECUTE format(
+            'CREATE TRIGGER trg_sync_outbox '
+            'AFTER INSERT OR UPDATE OR DELETE ON %I.%I '
+            'FOR EACH ROW EXECUTE FUNCTION sync.enqueue_outbox()',
+            r.schema_name, r.table_name
+        );
+    END LOOP;
+END $$;
+
+════════════════════════════════════════════════════════
+# /home/nitesane98/Documents/Sistadim-ERP/./scripts/db/009_sync_columns.sql
+════════════════════════════════════════════════════════
+-- 009_sync_columns.sql
+-- Melengkapi kolom bantu sync (_sync_updated_at, _sync_hash, _sync_origin)
+-- untuk semua tabel target sync engine.
+--
+-- [AUDIT-FIX SQL-13] File ini REDUNDAN dengan 002_security_tables.sql
+-- yang sudah menambahkan ketiga kolom _sync_* ke seluruh tabel
+-- security.* sejak awal.
+--
+-- [FOKUS A] Schema `transaksi` hanya memuat 5 entitas fisik:
+--   staging_master, termin, agen, customer, batch.
+-- Tabel downstream lama (penjualan/invoice/pembayaran/komisi/piutang/
+-- pendapatan) sudah di-DROP CASCADE di 003 dan TIDAK lagi disentuh.
+
+-- ============================================================
+-- SECURITY (safety net; idempotent)
+-- ============================================================
+ALTER TABLE security.users
+    ADD COLUMN IF NOT EXISTS _sync_updated_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS _sync_hash       TEXT,
+    ADD COLUMN IF NOT EXISTS _sync_origin     TEXT;
+
+ALTER TABLE security.role
+    ADD COLUMN IF NOT EXISTS _sync_updated_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS _sync_hash       TEXT,
+    ADD COLUMN IF NOT EXISTS _sync_origin     TEXT;
+
+ALTER TABLE security.permission
+    ADD COLUMN IF NOT EXISTS _sync_updated_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS _sync_hash       TEXT,
+    ADD COLUMN IF NOT EXISTS _sync_origin     TEXT;
+
+ALTER TABLE security.role_permission
+    ADD COLUMN IF NOT EXISTS _sync_updated_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS _sync_hash       TEXT,
+    ADD COLUMN IF NOT EXISTS _sync_origin     TEXT;
+
+ALTER TABLE security.user_role
+    ADD COLUMN IF NOT EXISTS _sync_updated_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS _sync_hash       TEXT,
+    ADD COLUMN IF NOT EXISTS _sync_origin     TEXT;
+
+ALTER TABLE security.user_scope
+    ADD COLUMN IF NOT EXISTS _sync_updated_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS _sync_hash       TEXT,
+    ADD COLUMN IF NOT EXISTS _sync_origin     TEXT;
+
+ALTER TABLE security.audit_log
+    ADD COLUMN IF NOT EXISTS _sync_updated_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS _sync_hash       TEXT,
+    ADD COLUMN IF NOT EXISTS _sync_origin     TEXT;
+
+ALTER TABLE security.request
+    ADD COLUMN IF NOT EXISTS _sync_updated_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS _sync_hash       TEXT,
+    ADD COLUMN IF NOT EXISTS _sync_origin     TEXT;
+
+ALTER TABLE security.output
+    ADD COLUMN IF NOT EXISTS _sync_updated_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS _sync_hash       TEXT,
+    ADD COLUMN IF NOT EXISTS _sync_origin     TEXT;
+
+ALTER TABLE security.chat_log
+    ADD COLUMN IF NOT EXISTS _sync_updated_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS _sync_hash       TEXT,
+    ADD COLUMN IF NOT EXISTS _sync_origin     TEXT;
+
+ALTER TABLE security.setting
+    ADD COLUMN IF NOT EXISTS _sync_updated_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS _sync_hash       TEXT,
+    ADD COLUMN IF NOT EXISTS _sync_origin     TEXT;
+
+ALTER TABLE security.reference
+    ADD COLUMN IF NOT EXISTS _sync_updated_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS _sync_hash       TEXT,
+    ADD COLUMN IF NOT EXISTS _sync_origin     TEXT;
+
+-- ============================================================
+-- TRANSAKSI (FOKUS A — hanya 5 entitas fisik)
+-- ============================================================
+ALTER TABLE transaksi.termin
+    ADD COLUMN IF NOT EXISTS _sync_origin TEXT;
+
+ALTER TABLE transaksi.batch
+    ADD COLUMN IF NOT EXISTS _sync_origin TEXT;
+
+ALTER TABLE transaksi.agen
+    ADD COLUMN IF NOT EXISTS _sync_origin TEXT;
+
+ALTER TABLE transaksi.customer
+    ADD COLUMN IF NOT EXISTS _sync_origin TEXT;
+
+ALTER TABLE transaksi.staging_master
+    ADD COLUMN IF NOT EXISTS _sync_origin TEXT;
+
+-- ============================================================
+-- OPERASIONAL
+-- ============================================================
+ALTER TABLE operasional.produksi
+    ADD COLUMN IF NOT EXISTS _sync_origin TEXT;
+
+ALTER TABLE operasional.cctv
+    ADD COLUMN IF NOT EXISTS _sync_origin TEXT;
+
+ALTER TABLE operasional.pengiriman
+    ADD COLUMN IF NOT EXISTS _sync_origin TEXT;
+
+ALTER TABLE operasional.riject
+    ADD COLUMN IF NOT EXISTS _sync_origin TEXT;
+
+════════════════════════════════════════════════════════
+# /home/nitesane98/Documents/Sistadim-ERP/./scripts/db/010_widen_text_columns.sql
+════════════════════════════════════════════════════════
+-- 010_widen_text_columns.sql
+-- Perlebar kolom VARCHAR yang menyimpan WhatsApp JID / request_id
+-- agar tidak overflow saat sync dari Spreadsheet A.
+--
+-- ============================================================
+-- [FIX P2-IDEMPOTENT] Setiap ALTER COLUMN TYPE dibungkus DO block
+--   yang memeriksa character_maximum_length saat ini. Jika sudah
+--   >= 255, ALTER dilewati. Ini mencegah table rewrite yang tidak
+--   perlu pada database yang sudah termigrasi dan membuat file ini
+--   aman dijalankan berulang kali.
+--
+-- KONTEKS (verifikasi dari 002_security_tables.sql):
+--   - security.request.request_id    VARCHAR(255) sejak awal.
+--   - security.output.request_id     VARCHAR(255) sejak awal.
+--   - security.chat_log.request_id   VARCHAR(255) sejak awal.
+--   - security.chat_log.message_id   VARCHAR(255) sejak awal.
+--   - security.audit_log.request_id  VARCHAR(255) sejak awal.
+--   File ini dipertahankan sebagai SAFETY NET untuk database yang
+--   dibangun dari versi skema SEBELUM 002 diperbarui, dan sebagai
+--   template jika target lebar dinaikkan di masa depan.
+-- ============================================================
+
+SET search_path TO security, public;
+
+-- ---------------------------------------------------------------
+-- Helper: loop terpadu untuk 5 kolom yang ditargetkan.
+-- ---------------------------------------------------------------
+DO $$
+DECLARE
+    rec RECORD;
+    current_len INTEGER;
+    target_len  INTEGER := 255;
+BEGIN
+    FOR rec IN
+        SELECT * FROM (VALUES
+            ('request',   'request_id'),
+            ('output',    'request_id'),
+            ('chat_log',  'request_id'),
+            ('chat_log',  'message_id'),
+            ('audit_log', 'request_id')
+        ) AS t(table_name, column_name)
+    LOOP
+        SELECT character_maximum_length
+          INTO current_len
+          FROM information_schema.columns
+         WHERE table_schema = 'security'
+           AND table_name   = rec.table_name
+           AND column_name  = rec.column_name;
+
+        -- Jika kolom tidak ada (mis. skema sangat lama), skip dengan aman.
+        IF current_len IS NULL THEN
+            RAISE NOTICE
+                'Skip security.%.% (kolom tidak ditemukan)',
+                rec.table_name, rec.column_name;
+            CONTINUE;
+        END IF;
+
+        -- Jika sudah >= target, tidak perlu ALTER (hindari table rewrite).
+        IF current_len >= target_len THEN
+            RAISE NOTICE
+                'Skip security.%.% (sudah VARCHAR(%), target=%)',
+                rec.table_name, rec.column_name,
+                current_len, target_len;
+            CONTINUE;
+        END IF;
+
+        -- Perlebar kolom.
+        EXECUTE format(
+            'ALTER TABLE security.%I ALTER COLUMN %I TYPE VARCHAR(%s)',
+            rec.table_name, rec.column_name, target_len
+        );
+        RAISE NOTICE
+            'Widen security.%.% dari VARCHAR(%) ke VARCHAR(%)',
+            rec.table_name, rec.column_name,
+            current_len, target_len;
+    END LOOP;
+END$$;
+
+-- ---------------------------------------------------------------
+-- Catatan operasional:
+--   - ALTER COLUMN TYPE VARCHAR(255) memerlukan ACCESS EXCLUSIVE lock
+--     singkat; jalankan di jendela maintenance bila tabel besar.
+--   - Untuk aplikasi yang berjalan (FastAPI), gunakan
+--     `SET statement_timeout = '30s';` bila perlu membatasi durasi.
+-- ---------------------------------------------------------------
+

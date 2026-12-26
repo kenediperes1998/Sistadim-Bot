@@ -1,0 +1,4 @@
+-- 001_init_schema.sql
+CREATE SCHEMA IF NOT EXISTS security;
+CREATE SCHEMA IF NOT EXISTS transaksi;
+CREATE SCHEMA IF NOT EXISTS operasional;

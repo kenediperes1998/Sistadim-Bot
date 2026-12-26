@@ -1,0 +1,154 @@
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python -c "from src.whatsapp import klarifikasi; print('import klarifikasi OK')"
+python -c "from src.whatsapp.command_handler import WhatsAppCommandHandler; print('import command_handler OK')"
+import klarifikasi OK
+import command_handler OK
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python -c "
+from src.whatsapp.klarifikasi import detect_klarifikasi_labels as d
+assert d('faktur') == ['laporan invoice', 'laporan faktur'], d('faktur')
+assert d('invoice') == ['laporan invoice', 'laporan faktur', 'input invoice'], d('invoice')
+assert d('produksi') == ['laporan produksi', 'input produksi'], d('produksi')
+assert d('') == [], d('')
+assert d('laporan faktur') == [], d('laporan faktur (prefix guard)')
+assert d('invoice jatuh tempo') == [], d('invoice jatuh tempo (context guard)')
+assert d('piutang kamal') == [], d('piutang kamal (name guard)')
+assert d('piutang semua agen') == [], d('piutang semua (mode guard)')
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python -c "
+from src.whatsapp.command_handler import WhatsAppCommandHandler
+from src.whatsapp import klarifikasi as klr
+
+# Instansiasi minimal — repository tiruan
+class FakeRepo:
+    def all(self): return []
+
+h = WhatsAppCommandHandler(repository=FakeRepo())
+import types
+cmd = types.SimpleNamespace(
+    raw_text='faktur', command='faktur', user_id='TEST-USER', sender='628000',
+)
+
+# 1) Initial clarify should appear
+result = h.handle(cmd)
+assert result['status'] == 'CLARIFICATION', result['status']
+assert 'Apakah maksud Anda' in result['message']
+assert '0. kembali' in result['message'].lower() or '*0*' in result['message']
+print('PASS: initial clarify menu')
+
+# 2) User replies 0 -> back to main menu
+sender = '628000'
+ctx = h.context_manager.get(sender)
+assert ctx and ctx['action'] == klr.KLARIFIKASI_STATE
+assert ctx['attempts'] == 0
+back = h._handle_klarifikasi(sender, '0', ctx)
+assert back['status'] == 'MENU', back['status']
+assert h.context_manager.get(sender) is None
+print('PASS: reply 0 -> MENU')
+
+# 3) Invalid reply increments attempts
+#    Simulasi ulang state
+h.context_manager.set(sender, {
+    'action': klr.KLARIFIKASI_STATE,
+    'user_id': 'TEST-USER',
+    'labels': ['laporan invoice'],
+    'raw': 'faktur',
+    'attempts': 0,
+})
+ctx = h.context_manager.get(sender)
+bad = h._handle_klarifikasi(sender, 'xyz', ctx)
+assert bad['status'] == 'CLARIFICATION'
+assert 'percobaan 1/3' in bad['message'], bad['message']
+ctx = h.context_manager.get(sender)
+assert ctx['attempts'] == 1
+print('PASS: invalid reply increments attempts')
+
+# 4) Third invalid reply clears context + fallback
+h.context_manager.set(sender, {
+    'action': klr.KLARIFIKASI_STATE,
+    'user_id': 'TEST-USER',
+    'labels': ['laporan invoice'],
+    'raw': 'faktur',
+    'attempts': 2,
+})
+ctx = h.context_manager.get(sender)
+maxed = h._handle_klarifikasi(sender, 'xyz', ctx)
+assert maxed['status'] == 'INFO'
+assert 'Batas percobaan' in maxed['message']
+assert h.context_manager.get(sender) is None
+print('PASS: max attempts clears context')
+
+# 5) Valid reply executes the label
+h.context_manager.set(sender, {
+    'action': klr.KLARIFIKASI_STATE,
+    'user_id': 'TEST-USER',
+    'labels': ['laporan invoice', 'laporan faktur'],
+    'raw': 'faktur',
+    'attempts': 0,
+})
+ctx = h.context_manager.get(sender)
+done = h._handle_klarifikasi(sender, '1', ctx)
+# 'laporan invoice' akan mencoba resolve lewat NLU pipeline.
+# Accept any non-clarification status (klr sukses, atau laporan menu,
+# atau assisstant reply).
+assert done['status'] != 'CLARIFICATION', done['status']
+assert h.context_manager.get(sender) is None
+print('PASS: valid reply executes label ->', done['status'])
+"
+PASS: initial clarify menu
+PASS: reply 0 -> MENU
+PASS: invalid reply increments attempts
+PASS: max attempts clears context
+PASS: valid reply executes label -> ACCESS_DENIED
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python -c "
+# Skenario: NLU pipeline mengembalikan unknown untuk typo yang
+# tidak terdeteksi oleh rule-based triggers.
+from src.whatsapp import klarifikasi as klr
+
+class FakeUnknownNLU:
+    is_unknown = True
+    confidence = 0.0
+    intent = None
+    assistant_reply = None
+    layer = 'unknown'
+    slots = None
+    entity = None
+
+# Typo murni tanpa prefix -> smart suggestion dari token overlap
+labels = klr.detect_klarifikasi_labels_smart(
+    'faktru', nlu_result=FakeUnknownNLU(), use_claude=False,
+)
+assert labels, labels  # harus ada suggestion
+print('PASS: smart suggestion for typo ->', labels)
+
+# Input yang bukan apa-apa -> tidak ada suggestion
+labels2 = klr.detect_klarifikasi_labels_smart(
+    'asdfghjkl', nlu_result=FakeUnknownNLU(), use_claude=False,
+)
+assert labels2 == [], labels2
+print('PASS: no suggestion for garbage input')
+"
+PASS: smart suggestion for typo -> ['input pembayaran', 'input pengiriman', 'input penjualan', 'laporan pembayaran', 'laporan pengiriman']
+Traceback (most recent call last):
+  File "<string>", line 26, in <module>
+    assert labels2 == [], labels2
+           ^^^^^^^^^^^^^
+AssertionError: ['input invoice', 'input komisi', 'input pembayaran', 'input pengiriman', 'input penjualan']
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python -c "
+# Pastikan modul lain yang meng-import klarifikasi masih berjalan
+from src.whatsapp import entity_recommendations as er
+print('entity_recommendations OK:', len(er.format_input_menu()), 'chars')
+
+from src.whatsapp.command_handler import WhatsAppCommandHandler
+# Pastikan attribute publik handler tetap ada
+attrs = [
+    'handle', '_handle_klarifikasi', '_show_menu', '_show_laporan_menu',
+    '_dispatch_report_command', '_execute_nlu_result', '_handle_logout',
+]
+class FakeRepo:
+    def all(self): return []
+h = WhatsAppCommandHandler(repository=FakeRepo())
+for a in attrs:
+    assert hasattr(h, a), a
+print('PASS: handler public surface intact')
+"
+entity_recommendations OK: 701 chars
+PASS: handler public surface intact
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ 

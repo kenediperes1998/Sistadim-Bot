@@ -1,0 +1,248 @@
+================================================================
+FORMAT GREETING — CHATBOT-MPA ERP
+Fokus : teks sapaan yang tampil ke user (WhatsApp/OpenClaw)
+Update: 2026-09-23
+================================================================
+
+
+[DAFTAR ISI]
+
+1. Greeting Awal (Belum Ada Session)
+2. Greeting Setelah Session Aktif
+3. Greeting Setelah Login
+4. Greeting Setelah Logout
+5. Greeting Pagi / Siang / Sore / Malam
+6. Greeting Kembali ke Menu
+7. Greeting Setelah Registrasi
+8. Greeting Saat Session Expired
+9. Ringkasan
+
+
+================================================================
+1. GREETING AWAL (BELUM ADA SESSION)
+================================================================
+
+PERINTAH     : hallo / halo / hi / hello / hai / hei
+INTENT       : GREETING / ONBOARDING
+STATE        : ONBOARDING
+BUKTI        : src/whatsapp/ui.py:14-33;
+               src/chatbot/application.py:214-224
+
+TAMPILAN UI
+🤖 *CHATBOT-MPA*
+⭐ _Management Assistant_
+──────────
+
+👋 *Selamat datang!*
+
+Apakah Anda sudah memiliki akun?
+
+✅ *YA* — saya sudah punya akun
+📝 *TIDAK* — saya belum punya akun
+
+──────────
+💡 *Balas:*  YA  atau  TIDAK
+
+
+================================================================
+2. GREETING SETELAH SESSION AKTIF
+================================================================
+
+PERINTAH     : hallo / halo / hi (session sudah aktif)
+INTENT       : GREETING
+STATE        : AUTHENTICATED
+BUKTI        : src/whatsapp/command_handler.py:210-214
+
+TAMPILAN UI
+👋 Halo! Selamat datang di SISTADIM.
+
+──────────
+👤 USER: <nama lengkap>
+🆔 USER ID: <user_id>
+🛡️ ROLE: <role>
+📱 IDENTITAS: Nomor WhatsApp terverifikasi
+──────────
+
+Ketik *MENU* untuk melihat menu utama.
+
+
+================================================================
+3. GREETING SETELAH LOGIN
+================================================================
+
+PERINTAH     : kredensial valid
+INTENT       : AUTHENTICATED
+STATE        : SUCCESS
+BUKTI        : src/whatsapp/onboarding.py:582-607;
+               src/api/routes/core_live.py:49-59
+
+TAMPILAN UI
+✅ *Login berhasil!*
+──────────
+👤 USER: <nama lengkap>
+🆔 USER ID: <user_id>
+🛡️ ROLE: <role>
+📱 IDENTITAS: Nomor WhatsApp terverifikasi
+──────────
+
+🤖 *CHATBOT-MPA*
+──────────
+*MENU UTAMA*
+──────────
+
+1️⃣ 📥 Input Data Operasional
+2️⃣ 📊 Lihat Laporan
+3️⃣ ✏️ Kelola Data
+4️⃣ 🗑️ Hapus Data
+5️⃣ ❓ Bantuan
+
+──────────
+🚪 Ketik *LOGOUT* untuk keluar
+💡 *Balas:* nomor 1–5 atau nama menu
+
+
+================================================================
+4. GREETING SETELAH LOGOUT
+================================================================
+
+PERINTAH     : logout / keluar
+INTENT       : LOGOUT
+STATE        : SUCCESS
+BUKTI        : src/whatsapp/command_handler.py:1145-1150;
+               src/api/routes/core_live.py:62-69
+
+TAMPILAN UI
+✅ Logout berhasil. Ketik *menu* untuk kembali.
+
+Variasi session tidak aktif:
+Tidak ada session aktif.
+
+
+================================================================
+5. GREETING PAGI / SIANG / SORE / MALAM
+================================================================
+
+PERINTAH     : hallo / halo / hi / pagi / siang / sore / malam
+INTENT       : GREETING (time-based)
+STATE        : ONBOARDING / AUTHENTICATED
+BUKTI        : src/whatsapp/natural_language/intent_parser.py:27
+               [BELUM ADA DI CODEBASE] variasi teks per waktu
+
+TAMPILAN UI
+Pagi:
+🌅 Selamat pagi! Selamat datang di SISTADIM.
+
+Siang:
+☀️ Selamat siang! Selamat datang di SISTADIM.
+
+Sore:
+🌇 Selamat sore! Selamat datang di SISTADIM.
+
+Malam:
+🌙 Selamat malam! Selamat datang di SISTADIM.
+
+Ketik *MENU* untuk melihat menu utama.
+
+CATATAN
+Saat ini parser mengenali pagi/siang/sore/malam sebagai GREETING
+(intent_parser.py:27), tapi variasi teks per waktu belum ada di UI.
+Perlu verifikasi.
+
+
+================================================================
+6. GREETING KEMBALI KE MENU
+================================================================
+
+PERINTAH     : menu / kembali / kembali ke menu
+INTENT       : MENU
+STATE        : AUTHENTICATED
+BUKTI        : src/whatsapp/natural_language/intent_parser.py:46
+
+TAMPILAN UI
+🤖 *CHATBOT-MPA*
+──────────
+*MENU UTAMA*
+──────────
+
+1️⃣ 📥 Input Data Operasional
+2️⃣ 📊 Lihat Laporan
+3️⃣ ✏️ Kelola Data
+4️⃣ 🗑️ Hapus Data
+5️⃣ ❓ Bantuan
+
+──────────
+🚪 Ketik *LOGOUT* untuk keluar
+💡 *Balas:* nomor 1–5 atau nama menu
+
+
+================================================================
+7. GREETING SETELAH REGISTRASI
+================================================================
+
+PERINTAH     : register / daftar
+INTENT       : REGISTER_USER
+STATE        : SUCCESS
+BUKTI        : [BELUM ADA DI CODEBASE] handler UI final
+
+TAMPILAN UI
+✅ *Registrasi berhasil.*
+──────────
+🆔 User ID      : <user_id>
+👤 Nama         : <nama_lengkap>
+🆔 Username     : <username>
+🛡️ Role         : <role_name>
+📱 Nomor WA     : <nomor_whatsapp>
+──────────
+
+Silakan login atau ketik *MENU*.
+
+
+================================================================
+8. GREETING SAAT SESSION EXPIRED
+================================================================
+
+PERINTAH     : pesan apa pun saat session tidak valid
+INTENT       : SESSION_INVALID
+STATE        : FAILED
+BUKTI        : src/whatsapp/command_handler.py:441-445
+
+TAMPILAN UI
+❌ Session tidak valid. Silakan login ulang.
+
+Atau:
+❌ Session tidak valid. Ketik *menu* untuk memulai ulang.
+
+
+================================================================
+9. RINGKASAN
+================================================================
+
+| Kondisi                | Trigger                        | Emoji       |
+|------------------------|--------------------------------|-------------|
+| Awal / onboarding      | hallo, halo, hi                | 👋          |
+| Session aktif          | hallo (sudah login)            | 👋          |
+| Setelah login          | kredensial valid               | ✅          |
+| Setelah logout         | logout, keluar                 | ✅          |
+| Waktu (pagi/siang/...) | pagi, siang, sore, malam       | 🌅 ☀️ 🌇 🌙 |
+| Kembali ke menu        | menu, kembali                  | 🤖          |
+| Setelah registrasi     | register selesai               | ✅          |
+| Session expired        | pesan tanpa session valid      | ❌          |
+
+ATURAN UMUM
+1. Bold hanya untuk judul dan nama menu.
+2. Emoji hanya penanda kategori.
+3. Pemisah tunggal: ──────────
+4. Baris "Ketik *MENU*..." selalu di akhir greeting.
+5. Greeting onboarding selalu tanya status akun YA/TIDAK.
+
+YANG PERLU DIVERIFIKASI
+1. Apakah greeting perlu variasi waktu (pagi/siang/sore/malam)?
+2. Apakah greeting onboarding perlu ditampilkan ulang setiap
+   user baru chat, atau cukup sekali?
+3. Apakah greeting perlu menyebut nama user jika sudah dikenal?
+4. Apakah setelah registrasi langsung auto-login atau harus
+   login manual?
+
+================================================================
+SELESAI
+================================================================

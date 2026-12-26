@@ -1,0 +1,232 @@
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ # V1 — find_parameter untuk 20 skenario 06_laporan_pembayaran.txt
+python -c "
+from src.services import query_filter as qf
+cases = [
+ 'laporan pembayaran kamal','pembayaran kamal','detail pembayaran kamal',
+ 'riwayat pembayaran kamal','pembayaran citra','laporan pembayaran hari ini',
+ 'pembayaran hari ini','berapa jumlah pembayaran yang masuk hari ini',
+ 'berapa pembayaran masuk hari ini','pembayaran bulan ini',
+ 'rekap pembayaran oktober','pembayaran terbesar hari ini',
+ 'siapa agen yang belum bayar','agen belum bayar','total pembayaran per agen',
+ 'ringkasan pembayaran','laporan pembayaran semua agen','daftar pembayaran',
+ 'pembayaran invoice INV/KAMAL/040','rekap pembayaran per tanggal',
+ 'pembayaran 01-10-2026 s/d 16-10-2026','pembayaran agen XXX',
+]
+expected = {
+ 'laporan pembayaran kamal': ('kamal','name'),
+ 'pembayaran kamal': ('kamal','name'),
+ 'detail pembayaran kamal': ('kamal','detail'),
+ 'riwayat pembayaran kamal': ('kamal','detail'),
+ 'pembayaran citra': ('citra','name'),
+ 'laporan pembayaran hari ini': ('hari ini','today'),
+ 'pembayaran hari ini': ('hari ini','today'),
+ 'berapa jumlah pembayaran yang masuk hari ini': (None,'today_total'),
+ 'berapa pembayaran masuk hari ini': (None,'today_total'),
+ 'pembayaran bulan ini': (None,'month_total'),
+ 'rekap pembayaran oktober': (None if False else qf.find_parameter('rekap pembayaran oktober')[0], 'month_total'),
+ 'pembayaran terbesar hari ini': (None,'top'),
+ 'siapa agen yang belum bayar': (None,'unpaid_agents'),
+ 'agen belum bayar': (None,'unpaid_agents'),
+ 'total pembayaran per agen': (None,'per_agent'),
+ 'ringkasan pembayaran': (None,'summary'),
+ 'laporan pembayaran semua agen': (None,'compact'),
+ 'daftar pembayaran': (None,'compact'),
+ 'pembayaran invoice INV/KAMAL/040': ('INV/KAMAL/040','invoice'),
+ 'rekap pembayaran per tanggal': (None,'rekap_tanggal'),
+ 'pembayaran 01-10-2026 s/d 16-10-2026': (None if False else qf.find_parameter('pembayaran 01-10-2026 s/d 16-10-2026')[0], 'rekap_tanggal'),
+ 'pembayaran agen XXX': ('xxx','name'),
+}
+fail=0
+for c in cases:
+    p,t = qf.find_parameter(c)
+    exp_p, exp_t = expected[c]
+    ok = (exp_t==t) and (exp_p is None or str(p).lower().replace('inv/','INV/')==exp_p or p==exp_p)
+    print(f'{\"OK \" if ok else \"FAIL\"} {c!r:55s} -> ({p!r},{t!r}) exp=({exp_p!r},{exp_t!r})')
+    if not ok: fail+=1
+print('FAIL =',fail)
+"
+
+# V2 — klarifikasi: 'pembayaran <agen>' tidak memicu
+python -c "
+from src.whatsapp import klarifikasi as klr
+neg = ['pembayaran kamal','laporan pembayaran kamal','detail pembayaran kamal',
+       'riwayat pembayaran kamal','pembayaran citra','pembayaran hari ini',
+       'ringkasan pembayaran','total pembayaran per agen','daftar pembayaran',
+       'rekap pembayaran oktober','pembayaran terbesar hari ini',
+       'agen belum bayar','pembayaran invoice INV/KAMAL/040']
+pos = ['pembayaran','faktur','komisi','pengiriman']
+for t in neg:
+    r = klr.detect_klarifikasi_labels(t)
+    print(f'{\"OK \" if not r else \"FAIL\"} tidak-memicu {t!r:45s} -> {r}')
+for t in pos:
+    r = klr.detect_klarifikasi_labels(t)
+    print(f'{\"OK \" if r else \"FAIL\"} memicu      {t!r:45s} -> {r}')
+"
+
+# V3 — render semua mode (smoke test)
+python -c "
+from src.reports.pembayaran_report import PembayaranReport
+r = PembayaranReport()
+for ptype,param in [(None,None),('today',None),('summary',None),('compact',None),
+                    ('today_total',None),('month_total',None),('top',None),
+                    ('unpaid_agents',None),('per_agent',None),
+                    ('rekap_tanggal',None),('name','kamal'),('detail','kamal'),
+                    ('invoice','INV/KAMAL/040')]:
+    try:
+        out = r.generate(param,ptype)
+        print(f'{\"OK \" if out.get(\"status\")==\"SUCCESS\" else \"FAIL\"} {ptype or \"default\":14s} len={len(out[\"message\"])}')
+    except Exception as e:
+        print(f'FAIL {ptype or \"default\":14s} {type(e).__name__}: {e}')
+"
+
+# V4 — try_handle_chat routing
+python -c "
+from src.reports.pembayaran_report import PembayaranReport
+r = PembayaranReport()
+for t in ['pembayaran kamal','laporan pembayaran hari ini','ringkasan pembayaran',
+          'pembayaran terbesar hari ini','agen belum bayar','rekap pembayaran oktober',
+          'pembayaran invoice INV/KAMAL/040','pembayaran']:
+    h = r.try_handle_chat(t)
+    print(f'{\"HANDLE\" if h else \"skip  \"} {t!r:45s} -> ' + (h.get('status') if h else '-'))
+"
+
+# V5 — E2E via command_handler
+python -c "
+from types import SimpleNamespace
+from src.whatsapp.command_handler import WhatsAppCommandHandler
+class FR:
+    def all(self): return []
+class FS:
+    class _S: user_id='USR0001'; session_id='S1'
+    def get_by_sender(self,s): return self._S()
+    def revoke(self,s): return True
+class PA:
+    def __init__(self): self.authorization=PAz()
+class PAz:
+    def check(self,*a,**kw): return None
+    def can(self,*a,**kw): return True
+    def permission_codes(self,*a): return ['pembayaran.read']
+    def roles(self,*a): return ['admin']
+    def invalidate(self,*a,**kw): return None
+h=WhatsAppCommandHandler(repository=FR(),session_manager=FS(),access_manager=PA())
+for t in ['pembayaran kamal','laporan pembayaran hari ini','ringkasan pembayaran',
+          'pembayaran terbesar hari ini','agen belum bayar']:
+    try:
+        out=h.handle(SimpleNamespace(raw_text=t,command=t,user_id='USR0001',sender='6281234567890'))
+        print(f'{t!r:42s} -> status={out.get(\"status\")}')
+    except Exception as e:
+        print(f'{t!r:42s} -> ERROR {type(e).__name__}: {e}')
+"
+
+# V6 — compile check
+python -m py_compile src/services/query_filter.py src/whatsapp/klarifikasi.py src/whatsapp/command_handler.py && echo COMPILE_OK
+OK  'laporan pembayaran kamal'                              -> ('kamal','name') exp=('kamal','name')
+OK  'pembayaran kamal'                                      -> ('kamal','name') exp=('kamal','name')
+OK  'detail pembayaran kamal'                               -> ('kamal','detail') exp=('kamal','detail')
+OK  'riwayat pembayaran kamal'                              -> ('kamal','detail') exp=('kamal','detail')
+OK  'pembayaran citra'                                      -> ('citra','name') exp=('citra','name')
+OK  'laporan pembayaran hari ini'                           -> ('hari ini','today') exp=('hari ini','today')
+OK  'pembayaran hari ini'                                   -> ('hari ini','today') exp=('hari ini','today')
+OK  'berapa jumlah pembayaran yang masuk hari ini'          -> (None,'today_total') exp=(None,'today_total')
+OK  'berapa pembayaran masuk hari ini'                      -> (None,'today_total') exp=(None,'today_total')
+OK  'pembayaran bulan ini'                                  -> (None,'month_total') exp=(None,'month_total')
+OK  'rekap pembayaran oktober'                              -> ('10-2026','month_total') exp=('10-2026','month_total')
+OK  'pembayaran terbesar hari ini'                          -> (None,'top') exp=(None,'top')
+OK  'siapa agen yang belum bayar'                           -> (None,'unpaid_agents') exp=(None,'unpaid_agents')
+OK  'agen belum bayar'                                      -> (None,'unpaid_agents') exp=(None,'unpaid_agents')
+OK  'total pembayaran per agen'                             -> (None,'per_agent') exp=(None,'per_agent')
+OK  'ringkasan pembayaran'                                  -> (None,'summary') exp=(None,'summary')
+OK  'laporan pembayaran semua agen'                         -> (None,'compact') exp=(None,'compact')
+OK  'daftar pembayaran'                                     -> (None,'compact') exp=(None,'compact')
+OK  'pembayaran invoice INV/KAMAL/040'                      -> ('INV/KAMAL/040','invoice') exp=('INV/KAMAL/040','invoice')
+OK  'rekap pembayaran per tanggal'                          -> (None,'rekap_tanggal') exp=(None,'rekap_tanggal')
+OK  'pembayaran 01-10-2026 s/d 16-10-2026'                  -> ('pembayaran 01-10-2026 s/d 16-10-2026','rekap_tanggal') exp=('pembayaran 01-10-2026 s/d 16-10-2026','rekap_tanggal')
+OK  'pembayaran agen XXX'                                   -> ('xxx','name') exp=('xxx','name')
+FAIL = 0
+OK  tidak-memicu 'pembayaran kamal'                            -> []
+OK  tidak-memicu 'laporan pembayaran kamal'                    -> []
+OK  tidak-memicu 'detail pembayaran kamal'                     -> []
+OK  tidak-memicu 'riwayat pembayaran kamal'                    -> []
+OK  tidak-memicu 'pembayaran citra'                            -> []
+OK  tidak-memicu 'pembayaran hari ini'                         -> []
+OK  tidak-memicu 'ringkasan pembayaran'                        -> []
+OK  tidak-memicu 'total pembayaran per agen'                   -> []
+OK  tidak-memicu 'daftar pembayaran'                           -> []
+OK  tidak-memicu 'rekap pembayaran oktober'                    -> []
+OK  tidak-memicu 'pembayaran terbesar hari ini'                -> []
+FAIL tidak-memicu 'agen belum bayar'                            -> ['laporan agen', 'input agen']
+OK  tidak-memicu 'pembayaran invoice INV/KAMAL/040'            -> []
+OK  memicu      'pembayaran'                                  -> ['laporan pembayaran', 'input pembayaran']
+OK  memicu      'faktur'                                      -> ['laporan invoice', 'laporan faktur']
+OK  memicu      'komisi'                                      -> ['laporan komisi', 'input komisi']
+OK  memicu      'pengiriman'                                  -> ['laporan pengiriman', 'input pengiriman', 'validasi cctv']
+OK  default        len=1987
+OK  today          len=1987
+OK  summary        len=201
+OK  compact        len=722
+OK  today_total    len=178
+OK  month_total    len=511
+OK  top            len=608
+OK  unpaid_agents  len=681
+OK  per_agent      len=539
+OK  rekap_tanggal  len=465
+OK  name           len=661
+OK  detail         len=769
+OK  invoice        len=261
+HANDLE 'pembayaran kamal'                            -> SUCCESS
+HANDLE 'laporan pembayaran hari ini'                 -> SUCCESS
+HANDLE 'ringkasan pembayaran'                        -> SUCCESS
+HANDLE 'pembayaran terbesar hari ini'                -> SUCCESS
+HANDLE 'agen belum bayar'                            -> SUCCESS
+HANDLE 'rekap pembayaran oktober'                    -> SUCCESS
+HANDLE 'pembayaran invoice INV/KAMAL/040'            -> SUCCESS
+skip   'pembayaran'                                  -> -
+'pembayaran kamal'                         -> status=SUCCESS
+'laporan pembayaran hari ini'              -> status=SUCCESS
+'ringkasan pembayaran'                     -> status=SUCCESS
+'pembayaran terbesar hari ini'             -> status=SUCCESS
+'agen belum bayar'                         -> status=SUCCESS
+COMPILE_OK
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ 
+
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ # Rerun V2 (klarifikasi) — perhatikan baris 'agen belum bayar'
+python -c "
+from src.whatsapp import klarifikasi as klr
+neg = ['pembayaran kamal','laporan pembayaran kamal','detail pembayaran kamal',
+       'riwayat pembayaran kamal','pembayaran citra','pembayaran hari ini',
+       'ringkasan pembayaran','total pembayaran per agen','daftar pembayaran',
+       'rekap pembayaran oktober','pembayaran terbesar hari ini',
+       'agen belum bayar','pembayaran invoice INV/KAMAL/040']
+pos = ['pembayaran','faktur','komisi','pengiriman']
+fail = 0
+for t in neg:
+    r = klr.detect_klarifikasi_labels(t)
+    ok = (not r)
+    print(f'{\"OK \" if ok else \"FAIL\"} tidak-memicu {t!r:45s} -> {r}')
+    if not ok: fail += 1
+for t in pos:
+    r = klr.detect_klarifikasi_labels(t)
+    ok = bool(r)
+    print(f'{\"OK \" if ok else \"FAIL\"} memicu      {t!r:45s} -> {r}')
+    if not ok: fail += 1
+print('FAIL =', fail)
+"
+OK  tidak-memicu 'pembayaran kamal'                            -> []
+OK  tidak-memicu 'laporan pembayaran kamal'                    -> []
+OK  tidak-memicu 'detail pembayaran kamal'                     -> []
+OK  tidak-memicu 'riwayat pembayaran kamal'                    -> []
+OK  tidak-memicu 'pembayaran citra'                            -> []
+OK  tidak-memicu 'pembayaran hari ini'                         -> []
+OK  tidak-memicu 'ringkasan pembayaran'                        -> []
+OK  tidak-memicu 'total pembayaran per agen'                   -> []
+OK  tidak-memicu 'daftar pembayaran'                           -> []
+OK  tidak-memicu 'rekap pembayaran oktober'                    -> []
+OK  tidak-memicu 'pembayaran terbesar hari ini'                -> []
+OK  tidak-memicu 'agen belum bayar'                            -> []
+OK  tidak-memicu 'pembayaran invoice INV/KAMAL/040'            -> []
+OK  memicu      'pembayaran'                                  -> ['laporan pembayaran', 'input pembayaran']
+OK  memicu      'faktur'                                      -> ['laporan invoice', 'laporan faktur']
+OK  memicu      'komisi'                                      -> ['laporan komisi', 'input komisi']
+OK  memicu      'pengiriman'                                  -> ['laporan pengiriman', 'input pengiriman', 'validasi cctv']
+FAIL = 0
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ 

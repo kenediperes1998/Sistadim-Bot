@@ -1,0 +1,22 @@
+[Unit]
+Description=ChatBot MPA FastAPI Uvicorn
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/nitesane98/Documents/Sistadim-ERP
+EnvironmentFile=/home/nitesane98/Documents/Sistadim-ERP/.env
+
+ExecStart=/home/nitesane98/Documents/Sistadim-ERP/.venv/bin/python -m uvicorn src.main:app --host 127.0.0.1 --port 8000
+
+Restart=always
+RestartSec=5
+
+Environment=PYTHONUNBUFFERED=1
+
+TimeoutStartSec=30
+TimeoutStopSec=30
+
+[Install]
+WantedBy=default.target

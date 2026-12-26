@@ -1,0 +1,581 @@
+# 11_laporan_permission.txt
+# ============================================================
+# Format output respon WhatsApp — LAPORAN PERMISSION (IZIN AKSES)
+# ============================================================
+# Sumber data:
+#   - security.role              : role_id, role_code, role_name,
+#                                  description, status, full_access
+#   - security.permission        : permission_id, module, action,
+#                                  permission_code, description, status
+#   - security.role_permission   : role_permission_id, role_id,
+#                                  permission_id, status, created_at
+#   - security.user_role         : user_role_id, user_id, role_id,
+#                                  is_primary, status, start_date,
+#                                  end_date
+#   - security.users             : user_id, username, nama, jabatan,
+#                                  nomor_whatsapp, role_id, status
+#   - security.user_scope        : scope_id, user_id, scope_type,
+#                                  scope_key, scope_value, status
+#   - security.action_matrix     : role_id, role_name, module,
+#                                  action, permission_id
+#   - security.api_action        : module, action, command_whatsapp,
+#                                  permission_code, audit_required
+#
+# Tujuan laporan:
+#   Menampilkan daftar IZIN AKSES (permission) yang dimiliki oleh
+#   suatu ROLE, MODULE, atau USER beserta relasinya.
+#
+# Dimensi query:
+#   1. Per ROLE      : role → daftar permission
+#   2. Per MODULE    : module → daftar permission + role yang punya
+#   3. Per USER      : user → role → permission
+#   4. Per ACTION    : action → role yang boleh
+#   5. Per SCOPE     : user_scope (batasan data per user)
+#
+# Format header:
+#   🔐 *<JUDUL>*
+#   👤/<📋> <subject>
+#   📊 Total: <n> permission
+#   ──────────
+#
+# ============================================================
+
+
+# ============================================================
+# BAGIAN I — SKENARIO YANG SUDAH DIDUKUNG
+# ============================================================
+
+
+# ----------------------------------------------------------------------------
+# 6.1 PER ROLE
+# User: "permission role ADMIN_FINANCE" / "hak akses admin finance"
+# Command: PermissionReport.by_role("ADMIN_FINANCE")
+# ----------------------------------------------------------------------------
+
+	🔐 *LAPORAN PERMISSION*
+	👤 Role: ADMIN_FINANCE
+
+	📊 Total: 22 permission
+
+	📋 penjualan
+	• create  · penjualan.create
+	• read    · penjualan.read
+	• update  · penjualan.update
+	• approve · penjualan.approve
+	──────────
+
+	📋 invoice
+	• create  · invoice.create
+	• read    · invoice.read
+	• update  · invoice.update
+	• void    · invoice.void
+	• approve · invoice.approve
+	──────────
+
+	📋 pembayaran
+	• create  · pembayaran.create
+	• read    · pembayaran.read
+	• update  · pembayaran.update
+	──────────
+
+	📋 laporan
+	• read    · laporan.read
+	• export  · laporan.export
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 6.2 PER MODULE
+# User: "permission module invoice" / "siapa saja yang bisa akses invoice"
+# Command: PermissionReport.by_module("invoice")
+# ----------------------------------------------------------------------------
+
+	🔐 *LAPORAN PERMISSION*
+	📋 Module: invoice
+
+	📊 Total: 5 permission · 3 role
+
+	• create  · invoice.create
+	  Role: ADMIN_FINANCE, ADMIN_OPERASIONAL
+	• read    · invoice.read
+	  Role: ADMIN_FINANCE, ADMIN_OPERASIONAL, VIEWER
+	• update  · invoice.update
+	  Role: ADMIN_FINANCE
+	• void    · invoice.void
+	  Role: ADMIN_FINANCE
+	• approve · invoice.approve
+	  Role: ADMIN_FINANCE
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 6.3 PER USER
+# User: "permission user budi" / "hak akses user budi"
+# Command: PermissionReport.by_user("budi") atau by_user("U001")
+# ----------------------------------------------------------------------------
+
+	🔐 *LAPORAN PERMISSION*
+	👤 User: Budi Santoso (U001)
+	🛡️ Role: ADMIN_FINANCE
+
+	📊 Total: 22 permission
+
+	📋 penjualan
+	• create
+	• read
+	• update
+	• approve
+	──────────
+
+	📋 invoice
+	• create
+	• read
+	• update
+	• void
+	• approve
+	──────────
+
+	📋 pembayaran
+	• create
+	• read
+	• update
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 6.4 CONTOH TERISI — PER ROLE (ADMIN_FINANCE)
+# (identik dengan 6.1, dipakai sebagai referensi format)
+# ----------------------------------------------------------------------------
+
+	🔐 *LAPORAN PERMISSION*
+	👤 Role: ADMIN_FINANCE
+
+	📊 Total: 22 permission
+
+	📋 penjualan
+	• create  · penjualan.create
+	• read    · penjualan.read
+	• update  · penjualan.update
+	• approve · penjualan.approve
+	──────────
+
+	📋 invoice
+	• create  · invoice.create
+	• read    · invoice.read
+	• update  · invoice.update
+	• void    · invoice.void
+	• approve · invoice.approve
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 6.5 KOSONG
+# User: "permission role XXXX" (role tidak punya permission)
+# Command: PermissionReport.by_role("XXXX")
+# ----------------------------------------------------------------------------
+
+	📭 Role XXXX belum memiliki permission aktif.
+
+   Jika user tidak punya permission:
+
+	📭 User Budi Santoso tidak memiliki permission aktif.
+
+
+# ----------------------------------------------------------------------------
+# 6.6 DAFTAR ROLE
+# User: "daftar role" / "list role"
+# Command: PermissionReport.list_roles()
+# ----------------------------------------------------------------------------
+
+	🔐 *DAFTAR ROLE*
+	📊 Total: 6 role
+	──────────
+	1. ADMIN_FINANCE · 22 permission · AKTIF
+	2. ADMIN_OPERASIONAL · 18 permission · AKTIF
+	3. ADMIN_SECURITY · 15 permission · AKTIF
+	4. SUPERVISOR · 12 permission · AKTIF
+	5. VIEWER · 5 permission · AKTIF
+	6. GUEST · 2 permission · NONAKTIF
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 6.7 DAFTAR MODULE
+# User: "daftar module" / "list module"
+# Command: PermissionReport.list_modules()
+# ----------------------------------------------------------------------------
+
+	🔐 *DAFTAR MODULE*
+	📊 Total: 8 module
+	──────────
+	1. penjualan · 4 permission
+	2. invoice · 5 permission
+	3. pembayaran · 3 permission
+	4. piutang · 3 permission
+	5. komisi · 3 permission
+	6. laporan · 2 permission
+	7. user · 5 permission
+	8. setting · 4 permission
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 6.8 DAFTAR PERMISSION
+# User: "daftar permission" / "list permission"
+# Command: PermissionReport.list_permissions()
+# ----------------------------------------------------------------------------
+
+	🔐 *DAFTAR PERMISSION*
+	📊 Total: 29 permission
+	──────────
+	1. penjualan.create · AKTIF
+	2. penjualan.read · AKTIF
+	3. penjualan.update · AKTIF
+	4. penjualan.approve · AKTIF
+	5. invoice.create · AKTIF
+	… dan 24 permission lain.
+	──────────
+
+
+# ============================================================
+# BAGIAN II — REKOMENDASI SKENARIO TAMBAHAN
+# ============================================================
+
+
+# ----------------------------------------------------------------------------
+# R1. Ringkasan permission
+# User: "ringkasan permission" / "total permission"
+# Command: PermissionReport.summary()
+# ----------------------------------------------------------------------------
+
+	🔐 *RINGKASAN PERMISSION*
+	📅 Snapshot: 16-10-2026
+	──────────
+	👤 Total Role       : 6
+	📋 Total Module     : 8
+	🔑 Total Permission : 29
+	👥 Total User       : 27
+	──────────
+	✅ Role Aktif       : 5
+	✅ Permission Aktif : 27
+	──────────
+	📊 Top 3 Role:
+	   1. *ADMIN_FINANCE* · 22 permission
+	   2. *ADMIN_OPERASIONAL* · 18 permission
+	   3. *ADMIN_SECURITY* · 15 permission
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R2. Role dengan full_access
+# User: "role full access" / "role akses penuh"
+# Command: PermissionReport.full_access_roles()
+# ----------------------------------------------------------------------------
+
+	🔐 *ROLE DENGAN FULL ACCESS*
+	📊 Total: 1 role
+	──────────
+	📎 *SUPER_ADMIN*
+	🔑 Full Access     : YA
+	📊 Total Permission: SEMUA
+	🛡️ Status          : AKTIF
+	──────────
+	⚠️ Role ini memiliki akses penuh ke seluruh module.
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R3. Role dengan permission terbanyak
+# User: "role terbanyak" / "top role permission"
+# Command: PermissionReport.top_roles(limit=5)
+# ----------------------------------------------------------------------------
+
+	🔐 *TOP ROLE PERMISSION*
+	📅 Snapshot: 16-10-2026
+	──────────
+	1. *ADMIN_FINANCE* · 22 permission
+	2. *ADMIN_OPERASIONAL* · 18 permission
+	3. *ADMIN_SECURITY* · 15 permission
+	4. *SUPERVISOR* · 12 permission
+	5. *VIEWER* · 5 permission
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R4. Permission per action
+# User: "siapa yang bisa approve invoice"
+# Command: PermissionReport.by_action("invoice", "approve")
+# ----------------------------------------------------------------------------
+
+	🔐 *PERMISSION ACTION*
+	📋 Module : invoice
+	🔧 Action : approve
+	──────────
+	🔑 Permission Code : invoice.approve
+	👥 Role yang punya :
+	   1. ADMIN_FINANCE
+	   2. ADMIN_OPERASIONAL
+	──────────
+	📊 Total Role: 2
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R5. User dengan role tertentu
+# User: "user admin finance" / "siapa saja admin finance"
+# Command: PermissionReport.users_by_role("ADMIN_FINANCE")
+# ----------------------------------------------------------------------------
+
+	🔐 *USER DENGAN ROLE ADMIN_FINANCE*
+	📊 Total: 4 user
+	──────────
+	1. Budi Santoso (U001) · AKTIF
+	2. Siti Aminah (U002) · AKTIF
+	3. Rudi Hartono (U003) · AKTIF
+	4. Dewi Lestari (U004) · AKTIF
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R6. User dengan multi-role
+# User: "user multi role" / "user punya banyak role"
+# Command: PermissionReport.multi_role_users()
+# ----------------------------------------------------------------------------
+
+	🔐 *USER DENGAN MULTI-ROLE*
+	📊 Total: 3 user
+	──────────
+	1. *Budi Santoso* (U001) · 2 role
+	   • ADMIN_FINANCE
+	   • SUPERVISOR
+	──────────
+	2. *Siti Aminah* (U002) · 2 role
+	   • ADMIN_FINANCE
+	   • ADMIN_SECURITY
+	──────────
+	3. *Rudi Hartono* (U003) · 3 role
+	   • ADMIN_OPERASIONAL
+	   • SUPERVISOR
+	   • VIEWER
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R7. Module dengan permission terbanyak
+# User: "module terbanyak" / "top module permission"
+# Command: PermissionReport.top_modules(limit=5)
+# ----------------------------------------------------------------------------
+
+	🔐 *TOP MODULE PERMISSION*
+	📅 Snapshot: 16-10-2026
+	──────────
+	1. *invoice* · 5 permission · 3 role
+	2. *user* · 5 permission · 1 role
+	3. *penjualan* · 4 permission · 3 role
+	4. *setting* · 4 permission · 1 role
+	5. *pembayaran* · 3 permission · 3 role
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R8. Role permission (matriks role × module)
+# User: "matriks permission" / "matrix role"
+# Command: PermissionReport.matrix()
+# ----------------------------------------------------------------------------
+
+	🔐 *MATRIKS PERMISSION*
+	📅 Snapshot: 16-10-2026
+	──────────
+	Module         | ADF | ADO | ADS | SUP | VWR
+	───────────────┼─────┼─────┼─────┼─────┼────
+	penjualan      |  C  |  C  |  -  |  R  |  R
+	               |  R  |  R  |     |     |
+	               |  U  |  U  |     |     |
+	               |  A  |     |     |     |
+	───────────────┼─────┼─────┼─────┼─────┼────
+	invoice        |  C  |  C  |  -  |  R  |  R
+	               |  R  |  R  |     |     |
+	               |  U  |     |     |     |
+	               |  V  |     |     |     |
+	               |  A  |     |     |     |
+	───────────────┼─────┼─────┼─────┼─────┼────
+	pembayaran     |  C  |  C  |  -  |  R  |  -
+	               |  R  |  R  |     |     |
+	               |  U  |     |     |     |
+	──────────────
+
+	📌 Keterangan:
+	C = Create · R = Read · U = Update
+	D = Delete · V = Void · A = Approve
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R9. Permission aktif vs nonaktif
+# User: "permission nonaktif" / "permission tidak aktif"
+# Command: PermissionReport.by_status("NONAKTIF")
+# ----------------------------------------------------------------------------
+
+	🔐 *PERMISSION NONAKTIF*
+	📊 Total: 2 permission
+	──────────
+	1. setting.delete · setting.delete
+	2. user.delete · user.delete
+	──────────
+	ℹ️ Permission di atas tidak dapat dipakai oleh role manapun.
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R10. Role nonaktif
+# User: "role nonaktif" / "role tidak aktif"
+# Command: PermissionReport.inactive_roles()
+# ----------------------------------------------------------------------------
+
+	🔐 *ROLE NONAKTIF*
+	📊 Total: 1 role
+	──────────
+	📎 *GUEST*
+	🆔 Role ID    : R006
+	🔑 Permission : 2
+	📊 Status     : NONAKTIF
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R11. User tanpa role
+# User: "user tanpa role" / "user belum punya role"
+# Command: PermissionReport.orphan_users()
+# ----------------------------------------------------------------------------
+
+	🔐 *USER TANPA ROLE*
+	📊 Total: 2 user
+	──────────
+	1. *Ani Wijaya* (U025) · AKTIF
+	2. *Joko Susilo* (U026) · AKTIF
+	──────────
+	ℹ️ Segera assign role untuk user di atas.
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R12. User scope (batasan data)
+# User: "scope user budi" / "batasan data user budi"
+# Command: PermissionReport.user_scopes("U001")
+# ----------------------------------------------------------------------------
+
+	🔐 *USER SCOPE*
+	👤 User: Budi Santoso (U001)
+	🛡️ Role: ADMIN_FINANCE
+	──────────
+	📊 Total Scope: 2
+	──────────
+	1. *AGEN*
+	   Key   : KAMAL
+	   Value : Full
+	   Status: AKTIF
+	──────────
+	2. *CUSTOMER*
+	   Key   : TOKO JAYA
+	   Value : Read
+	   Status: AKTIF
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R13. Role permission kosong
+# User: "role tanpa permission" / "role kosong"
+# Command: PermissionReport.empty_roles()
+# ----------------------------------------------------------------------------
+
+	🔐 *ROLE TANPA PERMISSION*
+	📊 Total: 1 role
+	──────────
+	1. *GUEST*
+	──────────
+	ℹ️ Role di atas belum memiliki permission aktif.
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R14. Audit permission user (perubahan terakhir)
+# User: "audit permission budi" / "riwayat permission budi"
+# Command: PermissionReport.audit_user("U001")
+# ----------------------------------------------------------------------------
+
+	🔐 *AUDIT PERMISSION USER*
+	👤 User: Budi Santoso (U001)
+	📅 Periode: s/d 16-10-2026
+	──────────
+	📝 Riwayat Perubahan:
+	   1. 15-10-2026 · Role SUPERVISOR ditambahkan
+	   2. 10-10-2026 · Role ADMIN_FINANCE ditambahkan
+	   3. 01-10-2026 · User dibuat
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R15. Export Excel / CSV permission
+# User: "download excel permission" / "export csv permission"
+# Command: PermissionReport.export_excel() / export_csv()
+# ----------------------------------------------------------------------------
+
+	📥 *DOWNLOAD EXCEL PERMISSION*
+	📅 Periode : Semua
+	🧾 Jumlah  : 29 permission
+	──────────
+	🔗 Link    : http://localhost:8000/permission/xlsx
+	──────────
+	ℹ️ Kolom: module, action, permission_code, role_terkait, status
+
+
+# ----------------------------------------------------------------------------
+# R16. Kirim rekap permission
+# User: "kirim rekap permission" / "reminder permission"
+# Command: PermissionReport.send_recap()
+# ----------------------------------------------------------------------------
+
+	✅ Rekap permission dikirim ke admin security (628131228751).
+
+	Jika tidak ada data:
+
+	🔐 *REKAP PERMISSION*
+	📅 16-10-2026
+	──────────
+	📭 Tidak ada data permission untuk dikirim.
+	──────────
+
+
+# ============================================================
+# CATATAN IMPLEMENTASI
+# ============================================================
+# Sumber data utama (security schema):
+#   - role, permission, role_permission, user_role
+#   - users, user_scope
+#   - action_matrix, api_action (untuk cross-check)
+#
+# Dimensi query:
+#   - by_role(role_code)          → daftar permission per role
+#   - by_module(module)           → daftar permission + role
+#   - by_user(user_id/nama)       → role → permission
+#   - by_action(module, action)   → role yang boleh
+#   - user_scopes(user_id)        → batasan data per user
+#
+# Aturan tampilan:
+#   - Kelompokkan permission per module untuk by_role/by_user.
+#   - Untuk by_module, tampilkan Role di baris indent di bawah action.
+#   - Alignment action kiri 8 karakter.
+#   - Simbol · sebagai separator action dan permission_code.
+#   - Bila permission_code == "module.action", maka tampilkan
+#     action dulu baru permission_code (mis. "create · invoice.create").
+#   - Bila kosong, tampilkan pesan 6.5.
+#
+# Method rekomendasi (R1–R16) perlu ditambahkan di service:
+#   summary(), full_access_roles(), top_roles(), by_action(),
+#   users_by_role(), multi_role_users(), top_modules(), matrix(),
+#   by_status(), inactive_roles(), orphan_users(), user_scopes(),
+#   empty_roles(), audit_user(), export_excel/csv(), send_recap().
+#
+# Semua nilai jumlah dan role adalah ilustrasi;
+# ganti dengan hasil query aktual dari tabel security.*.
+# ============================================================

@@ -1,0 +1,698 @@
+================================================================================
+KONSEP PUSH KOLOM PEMBAYARAN (J) — DATABASE → SPREADSHEET B
+================================================================================
+Nama dokumen : konsep_push_pembayaran_kolom_J.txt
+Cakupan      : Sinkronisasi nilai pembayaran dari PostgreSQL
+               (transaksi.staging_master.pembayaran) ke Spreadsheet B
+               kolom J (PEMBAYARAN) TANPA menimpa formula dan TANPA
+               kehilangan input pengguna.
+Prinsip      : Single-cell · typed-value · identity (TANGGAL + AGEN) ·
+               idempotent · ordered.
+Referensi    : src/services/tunneling_service.py,
+               src/services/pembayaran_service.py,
+--------------------------------------------------------------------------------
+
+
+================================================================================
+BAGIAN 1 — RINGKASAN EKSEKUTIF
+================================================================================
+
+Spreadsheet B adalah "ledger" operasional yang sebagian besar kolomnya
+menggunakan formula (kolom G, I, K, L, M, N, O). Satu-satunya kolom yang
+memang untuk input manual adalah:
+
+    Kolom J — PEMBAYARAN
+
+Oleh karena itu, proses push pembayaran dari PostgreSQL ke Spreadsheet B
+HARUS:
+
+  1. Menulis HANYA ke sel J<row>            → Single-cell
+  2. Mengirim nilai sebagai angka (int/float), bukan string
+                                             → Typed-value
+  3. Mencari baris via identitas (TANGGAL, AGEN) yang stabil,
+     bukan nomor baris yang tidak stabil     → Identity
+  4. Membaca dulu, baru menulis             → Idempotent
+  5. Push dijalankan SEBELUM pull, dan pull ditunda bila push masih
+     tertunda                                 → Ordered
+
+Tiga pantangan yang TIDAK BOLEH dilanggar:
+
+  ✗ Tidak menulis baris utuh (values.append / update_row / batchUpdate
+    dengan range lebar)  →  akan menimpa formula.
+  ✗ Tidak menimpa kolom formula G, I, K, L, M, N, O.
+  ✗ Tidak menjalankan pull saat outbox push kolom J masih
+    PENDING / FAILED / IN_FLIGHT.
+
+
+================================================================================
+BAGIAN 2 — PRINSIP UTAMA (FORMAL)
+================================================================================
+
+Kalimat kunci:
+
+    "Single-cell, typed-value, identity (TANGGAL + AGEN), idempotent, ordered.
+     Tidak menulis baris utuh, tidak menimpa formula, tidak pull saat push
+     tertunda."
+
+Rincian masing-masing pilar:
+
+  (1) SINGLE-CELL
+      Push hanya menyentuh satu sel: kolom J pada satu baris tertentu.
+      Operasi tulis yang dipakai adalah spreadsheets.values.update dengan
+      range "'<sheet>'!J<row>".
+
+  (2) TYPED-VALUE
+      Nilai yang ditulis harus bertipe numerik (int/float). Nilai string
+      yang dikirim ke valueInputOption="RAW" akan disimpan sebagai teks dan
+      merusak perhitungan formula di kolom lain.
+
+  (3) IDENTITY (TANGGAL + AGEN)
+      Baris target diidentifikasi oleh pasangan (TANGGAL, AGEN), bukan oleh
+      nomor baris. Nomor baris tidak stabil karena pengguna bisa menyisipkan
+      atau menghapus baris kapan saja.
+
+  (4) IDEMPOTENT
+      Proses push boleh diulang kapan saja tanpa efek samping. Sebelum
+      menulis, sistem membaca nilai sel J saat ini dan hanya menulis bila
+      nilainya benar-benar berbeda.
+
+  (5) ORDERED
+      Urutan operasi per tick worker:
+        push kolom J  →  cek outbox  →  pull
+      Jika masih ada push tertunda (PENDING/FAILED/IN_FLIGHT), pull TIDAK
+      dijalankan agar nilai pembayaran tidak saling menimpa.
+
+
+================================================================================
+BAGIAN 3 — BATASAN WRITE SCOPE (SINGLE-CELL)
+================================================================================
+
+3.1 Peta kolom Spreadsheet B
+
+    ----------------------------------------------------------------------------
+    Kolom | Nama Header              | Sifat
+    ----------------------------------------------------------------------------
+    A     | TANGGAL                  | input manual
+    B     | AGEN                     | input manual
+    C     | KRISTAL                  | input manual
+    D     | SERUT                    | input manual
+    E     | HARGA                    | input manual
+    F     | JUMLAH                   | input manual
+    G     | PENERBITAN INVOICE       | FORMULA
+    H     | CATATAN JATUH TEMPO      | input manual
+    I     | PIUTANG PER INVOICE      | FORMULA
+    J     | PEMBAYARAN               | INPUT MANUAL  ← TARGET PUSH
+    K     | PIUTANG BERJALAN         | FORMULA
+    L     | SALDO / KOMISI           | FORMULA
+    M     | Komisi                   | FORMULA
+    N     | Komisi Nominal           | FORMULA
+    O     | Komisi Cair              | FORMULA
+    ----------------------------------------------------------------------------
+
+3.2 Aturan tulis
+
+    ✓ WAJIB    : update_cell(sheet, row, "J", nilai_numerik)
+    ✓ WAJIB    : gunakan valueInputOption = "RAW" dengan nilai numerik
+                 (int/float), atau "USER_ENTERED" HANYA bila nilai sudah
+                 divalidasi numerik.
+    ✗ DILARANG : values.append
+    ✗ DILARANG : values.batchUpdate dengan range > 1 sel
+    ✗ DILARANG : write_row / update_row yang menulis A..O
+    ✗ DILARANG : insertDimension / deleteDimension (menggeser baris &
+                 merusak referensi formula)
+
+3.3 Validasi header
+
+    Sebelum menulis, sistem WAJIB memastikan header PEMBAYARAN benar-benar
+    ada di baris 1 tab target. Jika tidak ditemukan:
+
+        → abort seluruh entri outbox
+        → tandai entri sebagai DEAD
+        → TIDAK menebak posisi kolom
+
+    Ini mencegah salah tulis ke kolom lain saat struktur sheet berubah.
+
+
+================================================================================
+BAGIAN 4 — TYPED-VALUE (TIPE NILAI)
+================================================================================
+
+4.1 Matriks perilaku valueInputOption
+
+    ----------------------------------------------------------------------------
+    Payload Python            | "RAW"         | "USER_ENTERED"
+    ----------------------------------------------------------------------------
+    5000        (int)         | number  ✅    | number  ✅
+    5000.0      (float)       | number  ✅    | number  ✅
+    "5000"      (str)         | TEXT    ❌    | number  ✅
+    "Rp5.000"   (str)         | TEXT    ❌    | number  ✅ (bila valid)
+    "=5+5"      (str)         | TEXT    (aman)| formula ⚠️
+    ----------------------------------------------------------------------------
+
+4.2 Aturan
+
+    (a) Nilai pembayaran dari PostgreSQL (staging_master.pembayaran,
+        tipenya TEXT) HARUS dikonversi terlebih dahulu ke float/int
+        menggunakan parser numerik kanonik:
+
+            from src.services.derivasi import parse_number
+            nilai = parse_number(pembayaran_text)   # -> float | None
+
+        Jika hasilnya None → tandai DEAD, JANGAN menulis "0".
+
+    (b) Kirim nilai numerik ke update_cell. JANGAN kirim str(...).
+
+    (c) valueInputOption = "RAW" adalah pilihan default yang paling aman,
+        karena mencegah nilai string berawalan "=", "+", "-", "@" berubah
+        menjadi formula (formula injection).
+
+    (d) Verifikasi setelah tulis: baca ulang sel J dan bandingkan secara
+        numerik dengan nilai yang dikirim. Bila tidak cocok (mis. sel
+        menjadi TEXT), tandai entri sebagai DEAD + error "TYPE_MISMATCH".
+
+4.3 Catatan implementasi
+
+    Pada src/services/tunneling_service.py::_process_pembayaran_entry
+    saat ini nilai dikirim sebagai:
+
+        new_pembayaran = str(new_data.get("pembayaran") or "").strip()
+
+    Ini BERISIKO menyimpan angka sebagai TEXT. Perbaikan yang disarankan:
+
+        raw = new_data.get("pembayaran")
+        parsed = parse_number(raw)
+        if parsed is None:
+            raise ValueError("pembayaran bukan angka valid: %r" % (raw,))
+        nilai = int(parsed) if float(parsed).is_integer() else float(parsed)
+        sheets_client.update_cell(agen, row_number, "J", nilai)
+
+
+================================================================================
+BAGIAN 5 — IDENTITY (TANGGAL + AGEN)
+================================================================================
+
+5.1 Definisi identitas
+
+    Satu baris pada tab agen tertentu diidentifikasi oleh pasangan:
+
+        ( TANGGAL_norm , AGEN_norm )
+
+    Keterangan:
+      - TANGGAL_norm = hasil parse_date_loose(...)  → objek date
+      - AGEN_norm    = str(...).strip()             → string apa adanya
+
+5.2 Mengapa bukan row_number
+
+    Nomor baris TIDAK STABIL karena:
+      - pengguna dapat menyisipkan baris di tengah,
+      - pengguna dapat menghapus baris kosong,
+      - pull ulang dapat menggeser seluruh blok.
+
+    Identitas berbasis (TANGGAL, AGEN) tetap valid walaupun posisi baris
+    berpindah.
+
+5.3 Algoritma pencarian baris
+
+    read_tab(sheet)  →  header (baris 1)  →  kolom TANGGAL, AGEN
+    loop setiap baris data (i = 2..N):
+        if parse_date_loose(cell_TANGGAL[i]) == target_tanggal
+           and str(cell_AGEN[i]).strip()   == target_agen:
+                matches.append(i)
+
+    keputusan:
+        - len(matches) == 0  →  DEAD, error "ROW_NOT_FOUND"
+        - len(matches) == 1  →  lanjut ke tahap idempotent
+        - len(matches) > 1   →  DEAD, error "IDENTITY_AMBIGUOUS"
+                                (JANGAN memilih yang "terakhir"
+                                 secara diam-diam)
+
+5.4 Format payload outbox
+
+    row_identity pada sync.outbox.payload disederhanakan menjadi:
+
+        {
+          "row_identity": {
+            "tanggal": "2026-01-15",
+            "agen":    "ACONG KIRIM"
+          }
+        }
+
+    Field tambahan (kristal, serut, harga, jumlah) DIHAPUS dari payload
+    karena tidak lagi dipakai untuk pencocokan.
+
+5.5 Catatan implementasi
+
+    Fungsi _find_spreadsheet_row saat ini mencocokkan 6 field. Ubah
+    menjadi 2 field (TANGGAL, AGEN) sesuai spesifikasi di 5.3. Fungsi
+    harus MENGEMBALIKAN exception (bukan None / max()) saat matches > 1
+    agar entri outbox otomatis menjadi DEAD.
+
+
+================================================================================
+BAGIAN 6 — IDEMPOTENT
+================================================================================
+
+6.1 Kontrak
+
+    Proses push HARUS boleh dijalankan berkali-kali pada entri outbox yang
+    sama tanpa efek samping (tidak menulis berulang, tidak mengubah hasil).
+
+6.2 Langkah per entri outbox
+
+    1. read_tab(sheet)              → snapshot terkini
+    2. cari baris via (TANGGAL, AGEN)
+    3. baca sel J<row> saat ini
+    4. parsed_current = parse_number(cell_J)
+       parsed_new     = parse_number(nilai_baru_dari_pg)
+    5. jika abs(parsed_current - parsed_new) < 0.01
+           → skip tulis
+           → mark_done(entry)
+    6. jika beda
+           → update_cell(sheet, row, "J", parsed_new)   [RAW, numerik]
+           → baca ulang sel J → verifikasi numerik cocok
+           → mark_done(entry)
+
+6.3 Idempotency key
+
+    sync.outbox.request_id (UUID) di-generate sekali saat entri dibuat.
+    Jika proses crash antara "tulis sukses" dan "mark_done", retry akan
+    membaca J lagi dan menemukan nilainya sudah benar → langsung DONE.
+
+    Tidak diperlukan tabel idempotency tambahan; nilai J sendiri berfungsi
+    sebagai sumber kebenaran.
+
+6.4 Manfaat
+
+    - Tidak membanjiri audit log Sheets dengan tulis berulang.
+    - Mengurangi race condition dengan pengguna yang sedang mengedit.
+    - Retry aman tanpa operator.
+
+
+================================================================================
+BAGIAN 7 — ORDERED (URUTAN OPERASI)
+================================================================================
+
+7.1 Diagram tick worker
+
+    +-------------------------------------------------------------+
+    |  SETIAP TICK (default: interval 60 detik)                    |
+    +-------------------------------------------------------------+
+    |                                                              |
+    |  1. push_pembayaran()                                        |
+    |     └ drain sync.outbox (target='pembayaran_column_J')       |
+    |                                                              |
+    |  2. hitung jumlah push yang masih aktif:                     |
+    |     SELECT count(*) FROM sync.outbox                         |
+    |      WHERE status IN ('PENDING','FAILED','IN_FLIGHT')        |
+    |        AND payload->>'_push_target' = 'pembayaran_column_J'  |
+    |                                                              |
+    |  3. jika jumlah > 0  → SKIP pull (log INFO)                  |
+    |     jika jumlah = 0  → pull_once()                           |
+    |                        (SET LOCAL sync.origin = 'SHEETS')    |
+    |                                                              |
+    |  4. sleep(interval)                                          |
+    |                                                              |
+    +-------------------------------------------------------------+
+
+7.2 Alasan
+
+    Jika pull dijalankan SEBELUM semua push selesai:
+
+      - pull akan menulis nilai lama dari Sheet ke staging_master
+        (karena pull melakukan REPLACE staging_master per agen),
+      - nilai pembayaran yang baru diinput user hilang,
+      - push berikutnya lalu menulis nilai "baru" ke Sheet yang
+        sudah berisi "nilai lama" → tidak konsisten.
+
+    Dengan menunda pull selama push masih aktif, nilai pembayaran
+    user aman sampai benar-benar tertulis ke Sheet.
+
+7.3 Perilaku saat ada DEAD
+
+    Baris DEAD (tries >= 5) TIDAK menghalangi pull. Worker tetap boleh
+    pull, dengan catatan:
+
+      - log WARN setiap tick: "N pembayaran push DEAD — perlu rekonsiliasi".
+      - nilai pembayaran yang DEAD tetap ada di PostgreSQL
+        (staging_master.pembayaran) dan hanya Sheet yang belum sinkron.
+      - operator harus menindaklanjuti DEAD secara manual (lihat Bagian 9).
+
+7.4 Variabel pengaturan
+
+    TUNNELING_PULL_INTERVAL_SECONDS   (default 60)
+    TUNNELING_STARTUP_DELAY_SECONDS   (default 5)
+    (lihat src/services/tunneling_service.py)
+
+
+================================================================================
+BAGIAN 8 — ANTI-LOOP (sync.origin)
+================================================================================
+
+8.1 Mekanisme
+
+    Tabel security.*, transaksi.*, dan operasional.* memiliki trigger
+    sync.enqueue_outbox() yang menulis ke sync.outbox setiap kali ada
+    INSERT/UPDATE/DELETE.
+
+    Untuk mencegah loop (Pull → outbox → Push balik), trigger NO-OP bila
+    current_setting('sync.origin', true) = 'SHEETS'.
+
+8.2 Aturan penerapan
+
+    (a) Saat PULL menulis ke staging_master:
+            SET LOCAL sync.origin = 'SHEETS'
+        → mencegah baris yang baru di-pull masuk ke outbox.
+
+    (b) Saat PUSH menulis ke Sheet:
+        JANGAN menyentuh sync.origin
+        → push adalah aliran PG → Sheets, bukan sebaliknya.
+
+    (c) Saat derive_worker menulis turunan (batch, batch_summary):
+            SET LOCAL sync.origin = 'DERIVE'
+        → mencegah entri outbox untuk baris turunan.
+
+8.3 Verifikasi
+
+    Trigger sync.enqueue_outbox() di
+    src/sync/../008_sync_triggers.sql sudah menerapkan aturan NO-OP
+    saat origin = 'SHEETS'. Pertahankan tanpa perubahan.
+
+
+================================================================================
+BAGIAN 9 — PENANGANAN KEGAGALAN
+================================================================================
+
+9.1 Matriks error & tindakan
+
+    ----------------------------------------------------------------------------
+    Error                            | Klasifikasi | Tindakan
+    ----------------------------------------------------------------------------
+    Row tidak ditemukan              | PERMANENT   | DEAD (tidak retry)
+    Identitas ambigu (>1 baris)      | PERMANENT   | DEAD (tidak retry)
+    Header PEMBAYARAN tidak ada      | PERMANENT   | DEAD (tidak retry)
+    Nilai bukan numerik valid        | PERMANENT   | DEAD (tidak retry)
+    TYPE_MISMATCH setelah tulis      | PERMANENT   | DEAD (tidak retry)
+    HTTP 5xx dari Sheets API         | TRANSIENT   | retry + backoff
+    HTTP 429 rate limit              | TRANSIENT   | retry + backoff
+    Timeout / koneksi error          | TRANSIENT   | retry + backoff
+    ----------------------------------------------------------------------------
+
+9.2 Backoff eksponensial
+
+    Penundaan retry untuk error TRANSIENT:
+        try=1 → 30s
+        try=2 → 60s
+        try=3 → 120s
+        try=4 → 240s
+        try=5 → DEAD
+
+    Nilai dapat dikonfigurasi via konstanta di kode
+    (lihat WORKER_BACKOFF_BASE / WORKER_BACKOFF_MAX).
+
+9.3 Status outbox
+
+    PENDING     : baru dibuat, siap diproses
+    IN_FLIGHT   : sedang diproses (dikunci via FOR UPDATE SKIP LOCKED)
+    DONE        : berhasil (dibersihkan oleh housekeeping setelah N hari)
+    FAILED      : gagal sementara, akan diretry
+    DEAD        : gagal permanen, butuh tindakan operator
+
+9.4 Query rekonsiliasi DEAD
+
+    -- Daftar entri DEAD untuk pembayaran
+    SELECT id,
+           key_json,
+           payload,
+           tries,
+           last_error,
+           updated_at
+      FROM sync.outbox
+     WHERE status = 'DEAD'
+       AND payload->>'_push_target' = 'pembayaran_column_J'
+     ORDER BY updated_at DESC;
+
+    -- Rekonsiliasi manual setelah masalah diperbaiki:
+    UPDATE sync.outbox
+       SET status      = 'PENDING',
+           tries       = 0,
+           next_try_at = now(),
+           last_error  = NULL
+     WHERE id = :entry_id
+       AND status = 'DEAD';
+
+    -- Kosongkan DEAD yang sudah tidak relevan:
+    UPDATE sync.outbox
+       SET status = 'DONE'
+     WHERE id = :entry_id
+       AND status = 'DEAD';
+
+
+================================================================================
+BAGIAN 10 — DIAGRAM ALUR LENGKAP
+================================================================================
+
+    [User WhatsApp]
+          |
+          | ketik jumlah pembayaran
+          v
+    +-----------------------------------------------------------+
+    | PaymentService.record_payment()                           |
+    |   1. UPDATE transaksi.staging_master                      |
+    |          SET pembayaran = :value                          |
+    |   2. DeriveWorker.derive_agen(sheet)                      |
+    |          (refresh batch_summary, FIFO, jatuh_tempo)       |
+    |   3. INSERT sync.outbox                                   |
+    |          payload = {                                      |
+    |            '_push_target'  : 'pembayaran_column_J',       |
+    |            'agen'          : 'ACONG KIRIM',               |
+    |            'row_identity'  : {                            |
+    |                'tanggal': '2026-01-15',                   |
+    |                'agen'   : 'ACONG KIRIM'                   |
+    |            },                                             |
+    |            'new'           : { 'pembayaran': '500000' }   |
+    |          }                                                |
+    +-----------------------------------------------------------+
+          |
+          v
+    +-----------------------------------------------------------+
+    | TunnelingService tick (interval 60s)                      |
+    |                                                           |
+    |   STEP A — push_pembayaran()                              |
+    |     claim_batch(WORKER_BATCH_SIZE, WORKER_MAX_TRIES)      |
+    |        FOR UPDATE SKIP LOCKED → status='IN_FLIGHT'        |
+    |     untuk setiap entri:                                   |
+    |       1. read_tab(sheet)               (cache per tick)   |
+    |       2. cari baris via (TANGGAL, AGEN)                   |
+    |            0 match   → DEAD, next                          |
+    |            >1 match  → DEAD, next                          |
+    |       3. parsed_new = parse_number(new.pembayaran)        |
+    |            None      → DEAD, next                          |
+    |       4. parsed_cur = parse_number(cell_J)                |
+    |       5. if abs(cur-new) < 0.01  → mark_done, next        |
+    |       6. update_cell(sheet,row,'J', parsed_new) [RAW]     |
+    |       7. baca ulang J → verifikasi numerik                |
+    |            mismatch  → DEAD, next                          |
+    |            match     → mark_done                          |
+    |                                                           |
+    |   STEP B — hitung push aktif                              |
+    |     SELECT count(*) FROM sync.outbox                      |
+    |      WHERE status IN ('PENDING','FAILED','IN_FLIGHT')     |
+    |        AND payload->>'_push_target' = 'pembayaran_column_J'|
+    |                                                           |
+    |   STEP C — pull atau skip                                 |
+    |     if count > 0  → SKIP pull (log INFO)                  |
+    |     else          → UpsertEngine.pull_source('B')         |
+    |                     SET LOCAL sync.origin = 'SHEETS'      |
+    +-----------------------------------------------------------+
+          |
+          v
+    [Spreadsheet B]
+       kolom J          : nilai baru (numerik)
+       kolom G,I,K,L,M,N,O : formula menghitung ulang otomatis
+       kolom lain       : TIDAK tersentuh
+
+
+================================================================================
+BAGIAN 11 — CATATAN IMPLEMENTASI KODE
+================================================================================
+
+11.1 Kondisi saat ini (codebase_python.txt)
+
+    +------------------------------------------------+-----------+------------+
+    | Lokasi                                         | Status    | Catatan    |
+    +------------------------------------------------+-----------+------------+
+    | tunneling_service._loop()                      | OK        | push dulu, |
+    |   push → hitung outbox → pull                  |           | pull tunda |
+    |                                                |           |            |
+    | tunneling_service._count_pembayaran_pushes()   | OK        | pertahankan|
+    |                                                |           |            |
+    | _find_spreadsheet_row (6-field match)          | UBAH      | 2-field:   |
+    |                                                |           | TANGGAL +  |
+    |                                                |           | AGEN       |
+    |                                                |           |            |
+    | _find_spreadsheet_row (>1 match diabaikan)     | UBAH      | raise →    |
+    |                                                |           | DEAD       |
+    |                                                |           |            |
+    | _process_pembayaran_entry (str(...))           | UBAH      | parse ke   |
+    |                                                |           | numerik    |
+    |                                                |           |            |
+    | SheetsClient.update_cell (RAW)                 | OK        | pertahankan|
+    |                                                |           |            |
+    | _PGBridge._update_row (staging + derive)       | OK        | pertahankan|
+    |                                                |           |            |
+    | trigger sync.enqueue_outbox (NO-OP bila        | OK        | pertahankan|
+    |   origin = 'SHEETS')                           |           |            |
+    +------------------------------------------------+-----------+------------+
+
+11.2 Rekomendasi diff minimal
+
+    (a) src/services/tunneling_service.py
+        _process_pembayaran_entry:
+            - new_pembayaran = str(...)
+            + from src.services.derivasi import parse_number
+            + raw = new_data.get("pembayaran")
+            + parsed = parse_number(raw)
+            + if parsed is None:
+            +     raise ValueError("pembayaran bukan angka: %r" % (raw,))
+            + nilai = int(parsed) if float(parsed).is_integer() else float(parsed)
+            ...
+            - sheets_client.update_cell(agen, row_number, "J", new_pembayaran)
+            + sheets_client.update_cell(agen, row_number, "J", nilai)
+
+        _find_spreadsheet_row:
+            - required = ("TANGGAL","AGEN","KRISTAL","SERUT","HARGA","JUMLAH")
+            + required = ("TANGGAL","AGEN")
+            ...
+            - return i + 1        # match pertama
+            + matches.append(i + 1)
+            + if not matches:
+            +     raise ValueError("row_not_found")
+            + if len(matches) > 1:
+            +     raise ValueError("identity_ambiguous")
+            + return matches[0]
+
+    (b) src/services/pembayaran_service.py
+        _enqueue_pembayaran_push:
+            - "row_identity": {"tanggal": ..., "nama_customer": ...,
+            -                  "kristal": ..., "serut": ...,
+            -                  "harga": ..., "jumlah": ...}
+            + "row_identity": {"tanggal": ..., "agen": ...}
+
+    (c) Skema: TIDAK ada perubahan DDL.
+        Semua yang diperlukan sudah tersedia:
+            transaksi.staging_master.pembayaran (TEXT)
+            sync.outbox (payload JSONB)
+            sync.sheet_state (revision_token)
+
+
+================================================================================
+BAGIAN 12 — CHECKLIST IMPLEMENTASI
+================================================================================
+
+Legenda:  [ ] belum   [x] selesai
+
+SINGLE-CELL
+  [ ] update_cell dipanggil dengan col_letter = "J"
+  [ ] JANGAN memakai values.append / batchUpdate / update_row
+  [ ] Header PEMBAYARAN diverifikasi sebelum menulis
+  [ ] Jika header tidak ada → DEAD (fail-closed)
+
+TYPED-VALUE
+  [ ] Nilai baru dari staging_master di-parse via parse_number(...)
+  [ ] Hasil parse dikirim sebagai int/float, BUKAN str
+  [ ] valueInputOption = "RAW"
+  [ ] Verifikasi numerik setelah tulis (baca ulang sel J)
+
+IDENTITY (TANGGAL + AGEN)
+  [ ] _find_spreadsheet_row hanya mencocokkan (TANGGAL, AGEN)
+  [ ] TANGGAL di-parse via parse_date_loose(...)
+  [ ] AGEN di-strip(), konsisten antara payload & pembacaan
+  [ ] matches == 0 → DEAD "ROW_NOT_FOUND"
+  [ ] matches > 1 → DEAD "IDENTITY_AMBIGUOUS"
+  [ ] payload.row_identity hanya berisi {tanggal, agen}
+
+IDEMPOTENT
+  [ ] Sebelum tulis: baca sel J saat ini
+  [ ] abs(current - new) < 0.01 → skip tulis
+  [ ] Setelah tulis: baca ulang sel J untuk verifikasi
+  [ ] Setelah sukses: mark_done(entry_id)
+  [ ] Retry tidak menulis berulang (mekanisme di atas cukup)
+
+ORDERED
+  [ ] push_pembayaran() dipanggil SEBELUM pull
+  [ ] _count_pembayaran_pushes() menghitung PENDING/FAILED/IN_FLIGHT
+  [ ] Jika count > 0 → SKIP pull (log INFO)
+  [ ] Jika count = 0 → pull_once()
+  [ ] Baris DEAD TIDAK menghalangi pull (cukup log WARN)
+
+ANTI-LOOP
+  [ ] Saat pull menulis staging_master: SET LOCAL sync.origin = 'SHEETS'
+  [ ] Saat derive_worker menulis turunan: SET LOCAL sync.origin = 'DERIVE'
+  [ ] Saat push ke Sheet: TIDAK menyentuh sync.origin
+
+PENANGANAN KEGAGALAN
+  [ ] Error PERMANENT langsung DEAD (tidak retry)
+  [ ] Error TRANSIENT diretry dengan backoff eksponensial
+  [ ] Setelah tries >= WORKER_MAX_TRIES → DEAD
+  [ ] Query rekonsiliasi DEAD didokumentasikan untuk operator
+
+
+================================================================================
+BAGIAN 13 — CONTOH PESAN ERROR (REFERENSI OPERATOR)
+================================================================================
+
+ROW_NOT_FOUND
+    Baris dengan (TANGGAL=<tanggal>, AGEN=<agen>) tidak ditemukan di tab
+    <sheet>. Kemungkinan baris sudah dihapus, atau tanggal/agen di
+    staging_master berbeda dari Sheet. Rekonsiliasi manual diperlukan.
+
+IDENTITY_AMBIGUOUS
+    Ditemukan >1 baris dengan (TANGGAL=<tanggal>, AGEN=<agen>) di tab
+    <sheet>. Sheet memiliki duplikasi identitas. Perbaiki sheet
+    (gabungkan atau beri pembeda) sebelum re-queue.
+
+HEADER_PEMBAYARAN_MISSING
+    Header "PEMBAYARAN" tidak ditemukan di baris 1 tab <sheet>.
+    Struktur sheet berubah. Perbaiki header sebelum re-queue.
+
+NON_NUMERIC_PAYMENT
+    Nilai pembayaran di staging_master bukan angka valid:
+    master_id=<id>, raw=<repr>. Perbaiki input pembayaran di sisi
+    PostgreSQL (endpoint /payment/) atau melalui WhatsApp ulang.
+
+TYPE_MISMATCH
+    Setelah tulis, sel J<row> pada tab <sheet> dibaca kembali dan
+    hasilnya bukan numerik. Sheet mungkin memiliki format sel khusus
+    atau perlindungan formula. Periksa format sel.
+
+
+================================================================================
+BAGIAN 14 — RINGKASAN SATU HALAMAN
+================================================================================
+
+    Prinsip   : Single-cell · typed-value · identity (TANGGAL+AGEN) ·
+                idempotent · ordered.
+
+    Tulis     : HANYA sel J<row> via values.update.
+                Nilai numerik (int/float). valueInputOption = "RAW".
+
+    Cari baris: (TANGGAL, AGEN) — exact match setelah normalisasi.
+                0 / >1 match → DEAD.
+
+    Idempoten : baca dulu → tulis jika beda → baca ulang → mark_done.
+
+    Urutan    : tick = push → cek outbox → pull (skip bila push aktif).
+
+    Anti-loop : pull SET LOCAL sync.origin = 'SHEETS'.
+
+    Kegagalan : PERMANENT → DEAD langsung.
+                TRANSIENT → retry + backoff (max 5).
+
+    TIDAK     : menulis baris utuh (append/batchUpdate/update_row).
+    TIDAK     : menimpa kolom formula G, I, K, L, M, N, O.
+    TIDAK     : pull saat push kolom J masih PENDING/FAILED/IN_FLIGHT.
+
+
+================================================================================
+AKHIR DOKUMEN
+================================================================================

@@ -1,0 +1,55 @@
+[Unit]
+Description=SISTADIM Tunneling Service — PULL Spreadsheet B → staging_master + PUSH kolom J
+Documentation=file:///home/server001/Sistadim-ERP/scripts/run_tunneling_service.py
+After=network-online.target
+Wants=network-online.target
+After=postgresql.service
+Wants=postgresql.service
+
+# Anti thundering-herd saat reboot: maks 3 start per 5 menit
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+WorkingDirectory=/home/server001/Sistadim-ERP
+
+# ── Environment: SUMBER OPTIMASI UTAMA ──────────────────────────
+EnvironmentFile=/home/server001/Sistadim-ERP/.env
+Environment=PYTHONUNBUFFERED=1
+Environment=LOG_LEVEL=INFO
+Environment=TUNNELING_PULL_INTERVAL_SECONDS=300
+Environment=TUNNELING_STARTUP_DELAY_SECONDS=60
+Environment=MALLOC_ARENA_MAX=2
+
+ExecStart=/home/server001/Sistadim-ERP/.venv/bin/python -m scripts.run_tunneling_service
+
+# ── Priority: background job, jangan rebutan CPU/disk dg chatbot-api ─
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+
+# ── Resource limits: cegah OOM cascade ──────────────────────────
+MemoryHigh=256M
+MemoryMax=512M
+CPUQuota=50%
+
+# ── Restart policy ──────────────────────────────────────────────
+Restart=on-failure
+RestartSec=30
+RestartPreventExitStatus=78
+
+# ── Graceful shutdown: pull mid-flight butuh ~76 s + outbox ─────
+KillSignal=SIGTERM
+TimeoutStopSec=90
+
+# ── Logging ─────────────────────────────────────────────────────
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=sistadim-tunneling
+
+# ── Hardening ringan (tidak menghalangi tulis .pyc / tmp) ───────
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,217 @@
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ grep -n "keterangan_agen" src/reports/__init__.py 2>/dev/null || echo "no __init__ reexport"
+no __init__ reexport
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python - <<'PY'
+import pathlib, re
+root = pathlib.Path("src") / "reports"
+hits = []
+for p in root.rglob("*.py"):
+    txt = p.read_text(encoding="utf-8", errors="ignore")
+    if "keterangan_agen_report" in txt:
+        hits.append(str(p))
+print("Residual references:", hits or "none (OK)")
+PY
+Residual references: ['src/reports/agen_report.py']
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ test ! -f src/reports/keterangan_agen_report.py \
+> && echo "File deleted: OK" \
+> || echo "MASIH ADA — hapus dulu!"
+File deleted: OK
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.db.seed_intent_registry
+2026-10-19 19:50:41,026 [INFO] seed_intent_registry: Sumber statis:
+2026-10-19 19:50:41,026 [INFO] seed_intent_registry:   intents             : 31
+2026-10-19 19:50:41,027 [INFO] seed_intent_registry:   commands (baseline) : 10
+2026-10-19 19:50:41,027 [INFO] seed_intent_registry:   triggers            : 12
+2026-10-19 19:50:41,027 [INFO] seed_intent_registry:   commands (scenario) : 53
+2026-10-19 19:50:41,027 [INFO] seed_intent_registry:   parameter_grammar   : 37
+2026-10-19 19:50:41,034 [INFO] seed_intent_registry: Perluas CHECK handler_method...
+2026-10-19 19:50:41,046 [INFO] seed_intent_registry: Seed intent baseline...
+2026-10-19 19:50:41,053 [INFO] seed_intent_registry: Seed intent_command baseline...
+2026-10-19 19:50:41,056 [INFO] seed_intent_registry: Seed intent_trigger...
+2026-10-19 19:50:41,060 [INFO] seed_intent_registry: Seed skenario (intent_command + parameter_grammar)...
+2026-10-19 19:50:41,105 [INFO] seed_intent_registry: IntentRegistry cache di-reset.
+2026-10-19 19:50:41,105 [INFO] seed_intent_registry: Seed selesai — 31 intent, 10 command baseline, 12 trigger, 53 command skenario, 37 parameter_grammar.
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.db.seed_intent_synonym
+2026-10-19 19:50:51,641 [INFO] seed_intent_synonym: Sumber: 49 sinonim
+2026-10-19 19:50:51,664 [INFO] seed_intent_synonym: Seed selesai: 49 baris. Reload cache TTL 300s (atau panggil SynonymRegistry().reload()).
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m Testing.verify_intent_registry
+=== Health ===
+  db_ok      : True
+  last_error : None
+  counts     : {'intents': 84, 'commands': 63, 'parameter_grammar': 39, 'filter_grammar': 2, 'triggers': 12, 'registry': 0}
+
+=== Verifikasi 61 skenario ===
+  [OK  ] 01-1     | src=STATIC | exp=today                        act=today                        | 'laporan produksi hari ini'
+  [OK  ] 01-2     | src=STATIC | exp=yesterday                    act=yesterday                    | 'laporan produksi kemarin'
+  [OK  ] 01-3     | src=STATIC | exp=date                         act=date                         | 'produksi 15-10-2026'
+  [OK  ] 01-4     | src=STATIC | exp=day                          act=day                          | 'produksi tanggal 15'
+  [OK  ] 01-5     | src=STATIC | exp=last_days                    act=last_days                    | 'produksi 7 hari terakhir'
+  [OK  ] 01-7     | src=STATIC | exp=today_shift                  act=today_shift                  | 'produksi hari ini per shift'
+  [OK  ] 01-9     | src=STATIC | exp=today_product                act=today_product                | 'produksi hari ini per produk'
+  [OK  ] 02-1     | src=STATIC | exp=today                        act=today                        | 'laporan pengiriman hari ini'
+  [OK  ] 02-7     | src=STATIC | exp=today                        act=today                        | 'pengiriman hari ini shift 1'
+  [OK  ] 03-1     | src=STATIC | exp=today                        act=today                        | 'laporan penjualan hari ini'
+  [OK  ] 03-9     | src=STATIC | exp=top                          act=top                          | 'penjualan terbesar hari ini'
+  [OK  ] 03-10    | src=STATIC | exp=rekap_agen                   act=rekap_agen                   | 'rekap penjualan per agen'
+  [OK  ] 03-11    | src=STATIC | exp=rekap_tanggal                act=rekap_tanggal                | 'rekap penjualan per tanggal'
+  [OK  ] 03-16    | src=STATIC | exp=daftar_agen                  act=daftar_agen                  | 'daftar agen penjualan'
+  [OK  ] 03-17    | src=STATIC | exp=agen_kosong                  act=agen_kosong                  | 'agen yang belum ada penjualan hari ini'
+  [OK  ] 03-18    | src=STATIC | exp=compare                      act=compare                      | 'bandingkan penjualan hari ini vs kemarin'
+  [OK  ] 04-1     | src=STATIC | exp=due_soon                     act=due_soon                     | 'invoice jatuh tempo'
+  [OK  ] 04-2     | src=STATIC | exp=outstanding                  act=outstanding                  | 'invoice outstanding'
+  [OK  ] 04-3     | src=STATIC | exp=due_today                    act=due_today                    | 'invoice jatuh tempo hari ini'
+  [OK  ] 04-6     | src=DB     | exp=invoice_overdue              act=invoice_overdue              | 'invoice overdue'
+        → InvoiceReport::overdue_only
+  [OK  ] 04-11    | src=DB     | exp=invoice_no_due               act=invoice_no_due               | 'invoice belum ada jatuh tempo'
+        → InvoiceReport::no_due_date
+  [OK  ] 05-1     | src=STATIC | exp=drill_down                   act=drill_down                   | 'piutang KAMAL'
+  [OK  ] 05-9     | src=STATIC | exp=summary                      act=summary                      | 'total piutang semua agen'
+  [OK  ] 05-10    | src=STATIC | exp=compact                      act=compact                      | 'laporan piutang semua agen'
+  [OK  ] 06-1     | src=STATIC | exp=name                         act=name                         | 'laporan pembayaran KAMAL'
+  [OK  ] 06-11    | src=STATIC | exp=today_total                  act=today_total                  | 'berapa jumlah pembayaran yang masuk hari ini'
+  [OK  ] 06-13    | src=STATIC | exp=month_total                  act=month_total                  | 'pembayaran bulan ini'
+  [OK  ] 06-15    | src=STATIC | exp=unpaid_agents                act=unpaid_agents                | 'siapa agen yang belum bayar'
+  [OK  ] 07-9     | src=DB     | exp=invoice_summary              act=invoice_summary              | 'ringkasan invoice'
+        → InvoiceReport::summary
+  [OK  ] 07-R1    | src=DB     | exp=invoice_top                  act=invoice_top                  | 'invoice terbesar'
+        → InvoiceReport::top_invoices
+  [OK  ] 07-R4    | src=DB     | exp=invoice_by_batch             act=invoice_by_batch             | 'invoice batch 001'
+        → InvoiceReport::by_batch
+  [OK  ] 07-R6    | src=DB     | exp=invoice_overdue              act=invoice_overdue              | 'invoice overdue'
+        → InvoiceReport::overdue_only
+  [OK  ] 07-R7    | src=DB     | exp=invoice_no_due               act=invoice_no_due               | 'invoice tanpa jatuh tempo'
+        → InvoiceReport::no_due_date
+  [OK  ] 07-R8    | src=DB     | exp=invoice_with_note            act=invoice_with_note            | 'invoice ada catatan'
+        → InvoiceReport::with_note
+  [OK  ] 07-R13   | src=DB     | exp=invoice_due_month            act=invoice_due_month            | 'invoice jatuh tempo bulan ini'
+        → InvoiceReport::due_this_month
+  [OK  ] 07-R14   | src=DB     | exp=invoice_paid                 act=invoice_paid                 | 'invoice yang sudah dibayar'
+        → InvoiceReport::paid_invoices
+  [OK  ] 07-R19   | src=DB     | exp=invoice_latest               act=invoice_latest               | 'invoice terbaru'
+        → InvoiceReport::latest_invoices
+  [OK  ] 07-R20   | src=DB     | exp=invoice_compare              act=invoice_compare              | 'bandingkan invoice bulan ini vs bulan lalu'
+        → InvoiceReport::compare_periods
+  [OK  ] 08-1     | src=NONE   | exp=—                            act=—                            | 'laporan komisi'
+  [OK  ] 08-R1    | src=STATIC | exp=komisi_summary               act=komisi_summary               | 'ringkasan komisi'
+  [OK  ] 08-R2    | src=STATIC | exp=komisi_by_agent              act=komisi_by_agent              | 'rekap komisi per agen'
+  [OK  ] 08-R5    | src=STATIC | exp=komisi_unpaid_compact        act=komisi_unpaid_compact        | 'komisi belum cair'
+  [OK  ] 08-R20   | src=STATIC | exp=komisi_validate              act=komisi_validate              | 'validasi saldo komisi'
+  [OK  ] 09-1     | src=NONE   | exp=—                            act=—                            | 'laporan penagihan'
+  [OK  ] 09-4     | src=DB     | exp=penagihan_overdue            act=penagihan_overdue            | 'penagihan overdue'
+        → PenagihanReport::overdue_only
+  [OK  ] 09-5     | src=DB     | exp=penagihan_due_today          act=penagihan_due_today          | 'penagihan hari ini'
+        → PenagihanReport::due_today
+  [OK  ] 09-6     | src=DB     | exp=penagihan_due_soon           act=penagihan_due_soon           | 'penagihan 7 hari ke depan'
+        → PenagihanReport::due_soon
+  [OK  ] 09-9     | src=DB     | exp=penagihan_this_month         act=penagihan_this_month         | 'penagihan bulan ini'
+        → PenagihanReport::this_month
+  [OK  ] 09-13    | src=DB     | exp=penagihan_detail_invoice     act=penagihan_detail_invoice     | 'detail penagihan INV/KAMAL/037'
+        → PenagihanReport::detail_invoice
+  [OK  ] 09-15    | src=DB     | exp=penagihan_send_reminder      act=penagihan_send_reminder      | 'kirim reminder penagihan'
+        → PenagihanReport::send_reminder
+  [OK  ] 09-R1    | src=DB     | exp=penagihan_summary            act=penagihan_summary            | 'ringkasan penagihan'
+        → PenagihanReport::summary
+  [OK  ] 09-R2    | src=DB     | exp=penagihan_by_agent           act=penagihan_by_agent           | 'rekap penagihan per agen'
+        → PenagihanReport::by_agent
+  [OK  ] 09-R3    | src=DB     | exp=penagihan_by_customer        act=penagihan_by_customer        | 'rekap penagihan per customer'
+        → PenagihanReport::by_customer
+  [OK  ] 09-R5    | src=DB     | exp=penagihan_priority           act=penagihan_priority           | 'penagihan prioritas'
+        → PenagihanReport::priority
+  [OK  ] 09-R10   | src=DB     | exp=penagihan_reminded           act=penagihan_reminded           | 'penagihan sudah diingatkan'
+        → PenagihanReport::reminded
+  [OK  ] 09-R11   | src=DB     | exp=penagihan_not_reminded       act=penagihan_not_reminded       | 'penagihan belum diingatkan'
+        → PenagihanReport::not_reminded
+  [OK  ] 09-R14   | src=DB     | exp=penagihan_partial            act=penagihan_partial            | 'penagihan sudah dibayar sebagian'
+        → PenagihanReport::partially_paid
+  [OK  ] 09-R15   | src=DB     | exp=penagihan_unpaid_no_payment  act=penagihan_unpaid_no_payment  | 'penagihan belum dibayar'
+        → PenagihanReport::unpaid_no_payment
+  [OK  ] 09-R17   | src=DB     | exp=penagihan_paid               act=penagihan_paid               | 'penagihan sudah lunas'
+        → PenagihanReport::paid_invoices
+  [OK  ] 09-R18   | src=DB     | exp=penagihan_validate_sisa      act=penagihan_validate_sisa      | 'validasi sisa tagihan'
+        → PenagihanReport::validate_sisa
+  [OK  ] 09-R19   | src=DB     | exp=penagihan_send_recap         act=penagihan_send_recap         | 'kirim rekap penagihan'
+        → PenagihanReport::send_recap
+
+Ringkasan: OK=61, FAIL=0
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python - <<'PY'
+from src.services.intent_registry import get_registry
+r = get_registry()
+for phrase in (
+    "laporan keterangan", "agen peringatan", "agen lancar",
+    "agen cash cpb", "agen tunggakan", "ringkasan keterangan",
+    "rekap keterangan", "top tunggakan agen", "agen tanpa tunggakan",
+):
+    parsed = r.get_parameter(phrase)
+    if not parsed:
+        print(f"[NO_MATCH] {phrase!r}"); continue
+    spec = r.get_command(parsed[1])
+    if not spec:
+        print(f"[NO_CMD]   {phrase!r} ptype={parsed[1]}"); continue
+    out = spec.invoke(raw_text=phrase, parameter=parsed[0],
+                      parameter_type=None, filters={})
+    if out is None:
+        print(f"[NONE]     {phrase!r} {parsed[1]}"); continue
+    status = (out or {}).get("status") or "?"
+    msg = ((out or {}).get("message") or "")[:80].replace("\n", " ")
+    print(f"[{status}] {phrase!r} -> {msg}")
+PY
+[NO_MATCH] 'laporan keterangan'
+[NO_MATCH] 'agen peringatan'
+[NO_MATCH] 'agen lancar'
+[NO_MATCH] 'agen cash cpb'
+[NO_MATCH] 'agen tunggakan'
+[NO_MATCH] 'ringkasan keterangan'
+[NO_MATCH] 'rekap keterangan'
+[NO_MATCH] 'top tunggakan agen'
+[NO_MATCH] 'agen tanpa tunggakan'
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m Testing.live_test_chats
+^CTraceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/nitesane98/Documents/Sistadim-ERP/Testing/live_test_chats.py", line 177, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/home/nitesane98/Documents/Sistadim-ERP/Testing/live_test_chats.py", line 150, in main
+    results = [_run_one(label, text, registry) for label, text in phrases]
+               ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/nitesane98/Documents/Sistadim-ERP/Testing/live_test_chats.py", line 109, in _run_one
+    out = spec.invoke(
+        raw_text=text, parameter=parsed[0], parameter_type=None,
+        filters={},
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/intent_registry.py", line 215, in invoke
+    return method(**kwargs)
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/reports/penagihan_report.py", line 923, in unpaid_no_payment
+    p = self.service.get_unpaid_no_payment()
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/penagihan_service.py", line 1030, in get_unpaid_no_payment
+    rows = self._outstanding_rows(today)
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/penagihan_service.py", line 204, in _outstanding_rows
+    r for r in self._all_rows(today)
+               ~~~~~~~~~~~~~~^^^^^^^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/penagihan_service.py", line 197, in _all_rows
+    out.extend(self.service.business_rows(sheet, today=today))
+               ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/invoice_service.py", line 562, in business_rows
+    b["tanggal_akhir"] = self._row_date(b["rows"][-1].data)
+                         ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/invoice_service.py", line 295, in _row_date
+    return parse_date(pick(record, "date"))
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/validation.py", line 141, in parse_date
+    return datetime.strptime(s, fmt)
+           ~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "/usr/lib64/python3.14/_strptime.py", line 815, in _strptime_datetime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.14/_strptime.py", line 529, in _strptime
+    if (_getlang() != locale_time.lang or
+        ~~~~~~~~^^
+  File "/usr/lib64/python3.14/_strptime.py", line 31, in _getlang
+    return locale.getlocale(locale.LC_TIME)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.14/locale.py", line 597, in getlocale
+    return _parse_localename(localename)
+  File "/usr/lib64/python3.14/locale.py", line 483, in _parse_localename
+    code = normalize(localename)
+  File "/usr/lib64/python3.14/locale.py", line 426, in normalize
+    code = locale_alias.get(lookup_name, None)
+KeyboardInterrupt
+
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ 

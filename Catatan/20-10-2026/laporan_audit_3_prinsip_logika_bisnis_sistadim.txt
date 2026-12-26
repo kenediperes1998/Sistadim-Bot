@@ -1,0 +1,876 @@
+================================================================================
+LAPORAN AUDIT TERHADAP 3 PRINSIP LOGIKA BISNIS
+SISTADIM-ERP BACKEND
+================================================================================
+Sumber acuan prinsip (dari pemilik sistem):
+  R1. Logika bisnis TIDAK BOLEH di file SQL; WAJIB di src/services/*.
+
+  R2. Jumlah transaksi per batch invoice DITENTUKAN oleh
+      transaksi.agen.termin_hari (count-based). Contoh: termin_hari=3
+      berarti 3 baris transaksi dalam 1 batch invoice. Data
+      transaksi.agen.termin_hari SUDAH TERISI dan SIAP DIPAKAI
+      (ACONG GROUP=7, GRAHA=10, dst).
+
+  R2.1. [KOREKSI AKHIR BULAN] Jika termin_hari=n, idealnya n transaksi
+      per batch. Contoh termin_hari=7 -> 4 batch per bulan
+      (7x4=28). Karena tanggal akhir bulan tidak selalu sama
+      (28/29/30/31), batch TERAKHIR dalam setiap bulan WAJIB
+      diperpanjang sampai tanggal terakhir bulan berjalan,
+      meskipun jumlah baris melebihi termin_hari. Batch normal
+      (bukan terakhir bulan) tetap tutup di termin_hari.
+      Contoh termin_hari=7:
+        Januari (31 hari): 1-7, 8-14, 15-21, 22-31 (10 baris)
+        Februari (28 hari): 1-7, 8-14, 15-21, 22-28 (7 baris)
+        April (30 hari): 1-7, 8-14, 15-21, 22-30 (9 baris)
+      Contoh termin_hari=10:
+        Januari (31 hari): 1-10, 11-20, 21-31 (11 baris)
+      R2.1 berlaku untuk SEMUA agen dengan termin_hari berapa pun.
+
+  R3. Logika reset invoice (penentu batas batch/cycle) WAJIB
+      dievaluasi per (nama_agen, nama_customer). Jika
+      piutang_berjalan per customer kembali ke nol (toleransi
+      ±0,001) akibat pembayaran masuk, batch LANGSUNG ditutup di
+      baris tersebut (baris penyebab reset INKLUSIF masuk ke batch
+      yang ditutup), meskipun count belum mencapai termin_hari dan
+      meskipun belum akhir bulan. R3 DIEVALUASI LEBIH DULU daripada
+      R2.1 dan R2.
+
+URUTAN PRIORITAS PENUTUP BATCH (per baris):
+  (1) R3  : pb_customer = 0  -> tutup SEGERA (override R2.1, R2).
+  (2) R2.1: akhir bulan berjalan -> tutup di tanggal terakhir bulan.
+  (3) R2  : jumlah baris mencapai termin_hari -> tutup normal.
+
+Sumber data backend:
+  Sistadim-ERP HANYA membaca transaksi.staging_master (PostgreSQL).
+  TIDAK membaca Google Spreadsheet secara langsung.
+  Kolom "PIUTANG PER INVOICE" Spreadsheet B TIDAK DI-SYNC ke
+  staging_master. Nilai total_invoice per batch WAJIB dihitung
+  ulang sebagai SUM(jumlah) baris-baris batch.
+
+Klarifikasi data agen:
+  - transaksi.agen.termin_hari SUDAH TERISI dan SIAP DIPAKAI.
+  - transaksi.agen.duedate SUDAH TERISI dan SIAP DIPAKAI sebagai
+    komponen JATUH TEMPO.
+  - Seed termin_hari BUKAN gap.
+
+Metode: pembacaan statis kode + verifikasi empiris data Spreadsheet.
+Tanggal audit: 2026-10-25
+Tanggal update v2: 2026-10-26 (R3 GANDA — DIBATALKAN)
+Tanggal update v3: 2026-10-26 (R2.1 ditambahkan, R3 payment-driven)
+Tanggal update v4: 2026-10-26 (sumber data difokuskan ke staging_master,
+                                PIUTANG PER INVOICE tidak di-sync,
+                                R2.1 untuk semua agen,
+                                urutan prioritas R3 > R2.1 > R2)
+
+================================================================================
+0. KLARIFIKASI SUMBER DATA (REVISI v4)
+================================================================================
+Sistadim-ERP TIDAK membaca Google Spreadsheet secara langsung.
+Seluruh logika bisnis backend berjalan DI ATAS PostgreSQL, dengan
+transaksi.staging_master sebagai mirror dari Spreadsheet B.
+
+Alur data:
+  Google Spreadsheet B
+      -> src/sync/* -> transaksi.staging_master
+      -> src/services/derive_worker.py + src/services/derivasi.py
+      -> transaksi.batch + transaksi.batch_summary
+      -> transaksi.v_ledger_b
+      -> invoice_status_service.py
+      -> laporan
+
+Pemetaan kolom Spreadsheet B -> staging_master (YANG DI-SYNC):
+
+  TANGGAL                    -> tanggal
+  (nama sheet)               -> nama_agen
+  AGEN                       -> nama_customer
+  KRISTAL                    -> kristal
+  SERUT                      -> serut
+  HARGA                      -> harga
+  JUMLAH                     -> jumlah
+  CATATAN JATUH TEMPO        -> jatuh_tempo
+  PEMBAYARAN                 -> pembayaran
+  PIUTANG BERJALAN           -> piutang_berjalan
+  PENERBITAN INVOICE         -> status_invoice
+  AMBIL/KIRIM                -> pengiriman
+  Komisi                     -> komisi
+  Komisi Nominal             -> debit
+  Saldo Komisi               -> saldo
+  Komisi Cair                -> kredit
+  (kolom R/S tanpa header)   -> catatan
+
+KOLOM YANG TIDAK DI-SYNC (HANYA ADA DI SPREADSHEET):
+  PIUTANG PER INVOICE        -> TIDAK ADA di staging_master.
+                                Backend WAJIB menghitung
+                                total_invoice = SUM(jumlah) per batch.
+
+CATATAN KRITIS:
+  - staging_master TIDAK memuat kolom total_invoice. Nilai total
+    invoice per batch WAJIB dihitung ulang dari SUM(jumlah).
+  - Jangan pernah bergantung pada kolom H Spreadsheet sebagai sumber
+    total_invoice.
+  - Kolom yang BOLEH dipakai untuk menentukan batch boundary (R2,
+    R2.1, R3): nama_agen, nama_customer, tanggal, master_id, jumlah,
+    pembayaran, piutang_berjalan (untuk audit saja).
+
+Istilah:
+  - "AGEN" kolom B Spreadsheet = nama_customer di PostgreSQL.
+  - Nama sheet = nama_agen di PostgreSQL.
+  - "PIUTANG BERJALAN" Spreadsheet = staging_master.piutang_berjalan.
+  - "PIUTANG PER INVOICE" Spreadsheet TIDAK punya padanan di
+    staging_master.
+  - transaksi.agen.termin_hari dan transaksi.agen.duedate = master
+    data agen yang SUDAH TERISI dan SIAP DIPAKAI.
+
+================================================================================
+A. RINGKASAN EKSEKUTIF
+================================================================================
+Status per prinsip:
+
+R1. Business logic di services:
+    SEBAGIAN BESAR SESUAI, ADA 1 VIOLASI DI SCRIPT.
+    scripts/db/apply_v_ledger_b.py dilaporkan sudah dihapus; perlu
+    verifikasi pg_views.definition.
+
+R2. Batch size = agen.termin_hari (count-based) + R2.1 akhir bulan:
+    KODE + DATA SUDAH SIAP.
+    Data termin_hari terisi (ACONG GROUP=7, GRAHA=10, dst).
+    Kode saat ini memakai termin_hari_eff sebagai chunk size.
+    GAP: (a) R2.1 (koreksi akhir bulan) BELUM diimplementasikan;
+         (b) verifikasi derive_worker membaca DB (bukan fallback).
+
+R3. Reset invoice per customer (payment-driven):
+    BELUM SESUAI.
+    Definisi: jika pb_customer = 0 di baris mana pun, batch
+    LANGSUNG ditutup di situ, override R2.1 dan R2.
+    Kode derive_batch_records masih memakai:
+      if len(current) >= termin_hari_eff or _reset(pb_customer):
+    Ini MELANGGAR R3 karena:
+      (a) count-based masih menutup batch (tidak boleh, kecuali
+          memang belum pb=0 dan bukan akhir bulan);
+      (b) _reset() belum ter-trigger di GRAHA pada verifikasi
+          sebelumnya.
+    _reset() juga harus DIPERIKSA dulu sebelum R2.1/R2 dievaluasi.
+
+Koreksi JATUH TEMPO:
+    due_date = tanggal_akhir_batch
+               + agen.termin_hari
+               + agen.duedate
+    dengan agen.termin_hari dan agen.duedate sebagai offset hari.
+    NULL pada agen.duedate diperlakukan sebagai 0.
+    Data agen.duedate SUDAH ADA.
+
+FIFO Strict:
+    SUDAH DIIMPLEMENTASIKAN.
+    InvoiceService._settle_batches_fifo(strict=True) mempool
+    pembayaran per (nama_agen, nama_customer).
+    verify_fifo_strict.py: 128 grup diperiksa, 119 PASS, 9 FAIL
+    tersisa (edge case total_invoice=0).
+
+Gap P0:
+  GAP-P0-1. derive_batch_records masih memakai kondisi count-based
+            yang menutup batch saat count tercapai. R3 WAJIB
+            dievaluasi lebih dulu; count-based hanya menutup batch
+            bila pb != 0 dan bukan akhir bulan.
+  GAP-P0-2. apply_v_ledger_b.py: verifikasi view kanonik.
+  GAP-P0-3. (DICABUT) termin_hari=7/10 belum di-seed.
+  GAP-P0-4. Perhitungan JATUH TEMPO belum konsisten (3.921 mismatch).
+  GAP-P0-5. piutang_berjalan global per sheet tidak valid untuk
+            multi-customer ACONG GROUP.
+  GAP-P0-6. _reset(pb_customer) belum ter-trigger di produksi.
+  GAP-P0-7. Status invoice belum memisahkan BUKAN_INVOICE,
+            JATUH_TEMPO, PERINGATAN_3_HARI, CASH_CPB, LEBIH_BAYAR,
+            source_conflict.
+  GAP-P0-8. [v4] R2.1 (koreksi akhir bulan) BELUM diimplementasikan
+            di derive_batch_records. Batch terakhir bulan belum
+            diperpanjang ke tanggal terakhir bulan berjalan.
+
+Gap P1:
+  GAP-P1-1. v_ledger_b.piutang_berjalan dihitung per nama_agen.
+  GAP-P1-2. v_ledger_b.piutang_per_invoice = running sum per baris.
+  GAP-P1-3. Batch total_invoice=0 berisiko dianggap LUNAS.
+  GAP-P1-4. DITUTUP. FIFO strict sudah diimplementasikan.
+  GAP-P1-5. Kolom G "LUNAS" Spreadsheet sumber status tunggal.
+  GAP-P1-6. Sebagian tertutup (baca DB lebih dulu);
+            sisa: warning fallback.
+  GAP-P1-7. H kosong/0 berisiko LUNAS.
+  GAP-P1-8. 9 grup FIFO strict masih FAIL.
+  GAP-P1-9. [v3] penjelasan_invoice_acong_graha.txt §1B/§1C masih
+            menyebut MOD(K,n) sebagai penentu. Perlu direvisi.
+
+================================================================================
+B. R1 — LOGIKA BISNIS TIDAK BOLEH DI FILE SQL
+================================================================================
+B1. BUKTI KEPATUHAN
+003_transaksi_tables.sql tidak memuat CASE __status/__catatan/__warning.
+Logika status ada di invoice_status_service.py.
+Logika batching/FIFO ada di derivasi.py dan derive_worker.py.
+
+B2. VIOLASI R1
+scripts/db/apply_v_ledger_b.py dilaporkan sudah dihapus. Perlu
+verifikasi ulang bahwa pg_views.definition untuk transaksi.v_ledger_b
+tidak memuat CASE bisnis.
+
+B3. TINDAKAN
+- Verifikasi view transaksi.v_ledger_b bersih.
+- Pastikan invoice_status_service.py satu-satunya sumber status.
+
+================================================================================
+C. R2 — BATCH SIZE = termin_hari (COUNT-BASED) + R2.1 AKHIR BULAN
+================================================================================
+C1. DEFINISI R2 (restored)
+Jumlah transaksi per batch invoice DITENTUKAN oleh
+transaksi.agen.termin_hari (count-based). Contoh: termin_hari=3
+berarti 3 baris transaksi dalam 1 batch invoice.
+
+C2. DEFINISI R2.1 (KOREKSI AKHIR BULAN) — WAJIB
+Nilai batch invoice dikoreksi. Jika termin_hari=7, idealnya 7
+transaksi per batch (4 batch per bulan: 7x4=28). Karena tanggal
+akhir bulan tidak selalu sama (28/29/30/31), batch TERAKHIR dalam
+setiap bulan WAJIB diperpanjang sampai tanggal terakhir bulan
+berjalan, meskipun jumlah baris melebihi termin_hari.
+
+Contoh penerapan R2.1 (semua agen):
+  termin_hari=7:
+    Januari (31 hari): 1-7, 8-14, 15-21, 22-31 (10 baris).
+    Februari (28 hari): 1-7, 8-14, 15-21, 22-28 (7 baris).
+    April (30 hari): 1-7, 8-14, 15-21, 22-30 (9 baris).
+  termin_hari=10:
+    Januari (31 hari): 1-10, 11-20, 21-31 (11 baris).
+    Februari (28 hari): 1-10, 11-20, 21-28 (8 baris).
+  termin_hari=15:
+    Januari (31 hari): 1-15, 16-31 (16 baris).
+  termin_hari=30:
+    Januari (31 hari): 1-31 (31 baris).
+    Februari (28 hari): 1-28 (28 baris).
+
+Prinsip R2.1:
+  - Batch normal (bukan terakhir bulan): tutup di termin_hari.
+  - Batch terakhir bulan: tutup di tanggal terakhir bulan, meski
+    jumlah baris melebihi termin_hari.
+  - R2.1 berlaku untuk SEMUA agen (termin_hari berapa pun).
+  - R2.1 dievaluasi SETELAH R3 (jika pb=0 lebih dulu, R3 menang).
+
+C3. DATA AGEN — SUDAH SIAP
+transaksi.agen.termin_hari SUDAH TERISI (ACONG GROUP=7, GRAHA=10,
+dst). transaksi.agen.duedate SUDAH TERISI. Seed bukan gap.
+
+C4. KOREKSI JATUH TEMPO
+Rumus due_date:
+  due_date = tanggal_akhir_batch
+             + agen.termin_hari
+             + COALESCE(agen.duedate, 0)
+Jika agen.duedate bertipe tanggal absolut:
+  due_date = COALESCE(agen.duedate,
+                      tanggal_akhir_batch + agen.termin_hari)
+
+C5. GAP R2 YANG TERSISA
+  GAP-P0-4. Due date belum konsisten (3.921 mismatch H1-H5).
+  GAP-P0-8. R2.1 belum diimplementasikan.
+  GAP-P1-6. Warning fallback termin_hari.
+  GAP-P1-9. Dokumentasi penjelasan_invoice_acong_graha.txt perlu
+            direvisi: MOD(K,n) adalah nominal; tetapi R2.1
+            (perpanjangan akhir bulan) WAJIB ditambahkan sebagai
+            klausa eksplisit.
+
+================================================================================
+D. R3 — RESET INVOICE PER CUSTOMER (PAYMENT-DRIVEN, PRIORITAS UTAMA)
+================================================================================
+D1. DEFINISI R3
+Logika reset invoice WAJIB dievaluasi per (nama_agen, nama_customer).
+Jika piutang_berjalan per customer kembali ke nol (toleransi ±0,001)
+akibat pembayaran masuk, batch LANGSUNG ditutup di baris tersebut
+(baris penyebab reset INKLUSIF masuk ke batch yang ditutup),
+meskipun:
+  - count belum mencapai termin_hari, DAN
+  - belum akhir bulan.
+R3 DIEVALUASI LEBIH DULU daripada R2.1 dan R2.
+
+piutang_berjalan per customer dihitung running dari kolom yang ADA
+di staging_master:
+  pb_customer(n) = pb_customer(n-1) + jumlah(n) - pembayaran(n)
+dengan urutan (tanggal, master_id).
+
+staging_master.piutang_berjalan (nilai global per sheet) HANYA
+dipakai untuk audit/validasi. Untuk sheet multi-customer (ACONG
+GROUP), nilai global TIDAK valid sebagai penentu batch; WAJIB
+dihitung ulang per (nama_agen, nama_customer).
+
+staging_master TIDAK memuat kolom "PIUTANG PER INVOICE" /
+total_invoice. Nilai total_invoice per batch SELALU dihitung dari
+SUM(jumlah) baris-baris batch.
+
+D2. URUTAN PRIORITAS PENUTUP BATCH
+Per baris, evaluasi berurutan:
+  (1) R3  : pb_customer = 0 -> tutup SEGERA.
+  (2) R2.1: tanggal baris = tanggal terakhir bulan berjalan
+            (dan batch belum ditutup) -> tutup.
+  (3) R2  : jumlah baris mencapai termin_hari DAN bukan akan
+            menjadi batch terakhir bulan -> tutup normal.
+
+Catatan: Jika di suatu titik pb_customer=0, R3 menang meski count
+belum penuh dan meski belum akhir bulan.
+
+D3. STATUS KODE SAAT INI
+derive_batch_records masih memakai:
+  if len(current) >= termin_hari_eff or _reset(pb_customer):
+    chunks.append(current)
+    current, pb_customer = [], 0.0
+
+Masalah:
+  (a) kondisi count-based menutup batch tanpa memperhatikan apakah
+      ini batch terakhir bulan (melanggar R2.1);
+  (b) _reset() belum ter-trigger di GRAHA (bukti verifikasi
+      sebelumnya);
+  (c) urutan evaluasi belum eksplisit (R3 harus lebih dulu).
+
+D4. ALGORITMA R3 + R2.1 + R2 (SETELAH PATCH)
+def _reset(value) -> bool:
+    try:
+        return abs(float(value or 0.0)) <= 0.001
+    except (TypeError, ValueError):
+        return False
+
+def _is_last_day_of_month(dt) -> bool:
+    nxt = dt + timedelta(days=1)
+    return nxt.month != dt.month
+
+def _is_last_batch_of_month(current, remaining_items, termin_hari_eff):
+    # True jika current + remaining_items akan habis di bulan yang
+    # sama dan total baris tidak mencapai 2x termin_hari_eff
+    # (indikasi sisa kecil di akhir bulan).
+    if not remaining_items:
+        return True
+    if remaining_items[0].tanggal.month != current[-1].tanggal.month:
+        return True
+    same_month = [it for it in remaining_items
+                  if it.tanggal.month == current[-1].tanggal.month]
+    return len(same_month) < termin_hari_eff
+
+def derive_batch_records(staging_by_agen, agen_records):
+    ...
+    for cust in sorted(per_cust.keys()):
+        items = per_cust[cust]
+        items.sort(key=lambda x: (x[0], x[1]))
+        chunks, current, pb_customer = [], [], 0.0
+        for idx, item in enumerate(items):
+            _, _, row = item
+            jumlah = to_num(row.raw.get("jumlah"))
+            pembayaran = to_num(row.raw.get("pembayaran"))
+            pb_customer = jumlah + pb_customer - pembayaran
+            current.append(item)
+            remaining = items[idx+1:]
+
+            # (1) R3: pembayaran melunasi piutang
+            if _reset(pb_customer):
+                chunks.append(current)
+                current, pb_customer = [], 0.0
+                continue
+
+            # (2) R2.1: akhir bulan
+            if _is_last_day_of_month(row.tanggal):
+                chunks.append(current)
+                current, pb_customer = [], 0.0
+                continue
+
+            # (3) R2: count-based normal (bukan batch terakhir bulan)
+            if len(current) >= termin_hari_eff:
+                if not _is_last_batch_of_month(current, remaining,
+                                               termin_hari_eff):
+                    chunks.append(current)
+                    current, pb_customer = [], 0.0
+                # else: tunggu akhir bulan (R2.1)
+
+        if current:
+            chunks.append(current)
+
+D5. UNIT TEST WAJIB
+- R3 menang lebih dulu: pb=0 di tengah bulan, batch tutup di situ.
+- R2.1: termin_hari=7, Januari -> batch 4 = 22-31 (10 baris).
+- R2.1: termin_hari=7, Februari -> batch 4 = 22-28 (7 baris).
+- R2.1: termin_hari=10, Januari -> batch 3 = 21-31 (11 baris).
+- R2 normal: termin_hari=7, bulan dengan banyak transaksi ->
+  batch 1 = 1-7 (7 baris).
+- Multi-customer ACONG GROUP: reset per customer.
+- total_invoice dihitung dari SUM(jumlah), bukan kolom manapun.
+- G=LUNAS tetapi FIFO outstanding > 0 -> source_conflict.
+- due_date = tanggal_akhir_batch + termin_hari + duedate.
+- FIFO strict: pool pembayaran per customer.
+
+D6. STATUS INVOICE YANG HARUS DIHASILKAN
+  BUKAN_INVOICE        : SUM(jumlah) <= toleransi.
+  LUNAS                : SUM(jumlah) > 0 dan outstanding <= toleransi.
+  LEBIH_BAYAR          : allocated_payment > total_invoice + toleransi.
+  JATUH_TEMPO          : outstanding > toleransi dan today > due_date.
+  PERINGATAN_3_HARI    : outstanding > toleransi dan
+                         0 <= (due_date - today) <= 3.
+  CASH_CPB             : flag jika pb_customer > 0 dan wajib CASH+CPB.
+  BELUM_LUNAS          : selain di atas.
+
+Urutan prioritas:
+  BUKAN_INVOICE > LUNAS/LEBIH_BAYAR > JATUH_TEMPO
+                > PERINGATAN_3_HARI > CASH_CPB > BELUM_LUNAS
+
+D7. SUMBER KEBENARAN STATUS
+1. Batch: derive_batch_records dengan urutan prioritas
+   R3 > R2.1 > R2.
+2. total_invoice: SUM(jumlah) baris-baris batch. TIDAK ADA kolom
+   total_invoice di staging_master.
+3. Payment: FIFO strict per (nama_agen, nama_customer).
+4. outstanding = max(total_invoice - allocated_payment, 0).
+5. due_date = tanggal_akhir_batch + agen.termin_hari + agen.duedate.
+6. Kolom G "LUNAS" hanya sinyal bantu.
+7. v_ledger_b.piutang_berjalan BUKAN sumber reset R3. Sumber reset
+   = pb_customer running yang dihitung dari staging_master.jumlah
+   dan staging_master.pembayaran.
+
+================================================================================
+E. GAP TAMBAHAN SETELAH REVISI v4
+================================================================================
+GAP-P0-1. derive_batch_records masih memakai count-based tanpa
+          memperhatikan prioritas R3 > R2.1 > R2.
+GAP-P0-2. apply_v_ledger_b.py: verifikasi view kanonik.
+GAP-P0-4. Due date belum konsisten (3.921 mismatch H1-H5).
+GAP-P0-5. piutang_berjalan global tidak valid untuk multi-customer.
+GAP-P0-6. _reset(pb_customer) belum ter-trigger di produksi.
+GAP-P0-7. Status invoice belum lengkap.
+GAP-P0-8. [v4] R2.1 (koreksi akhir bulan) BELUM diimplementasikan.
+GAP-P1-1. v_ledger_b.piutang_berjalan per nama_agen.
+GAP-P1-2. v_ledger_b.piutang_per_invoice running sum.
+GAP-P1-3. total_invoice=0 berisiko LUNAS.
+GAP-P1-4. DITUTUP. FIFO strict sudah diimplementasi.
+GAP-P1-5. Kolom G "LUNAS" sumber status tunggal.
+GAP-P1-6. Warning fallback termin_hari.
+GAP-P1-7. H kosong/0 berisiko LUNAS.
+GAP-P1-8. 9 grup FIFO strict masih FAIL.
+GAP-P1-9. penjelasan_invoice_acong_graha.txt §1B/§1C perlu direvisi
+          agar mencantumkan R2.1 (perpanjangan akhir bulan) dan
+          R3 (payment-driven override).
+
+================================================================================
+F. DAFTAR PERBAIKAN BERSYARAT (REVISI v4)
+================================================================================
+F1. (R3, P0) _reset() harus TER-TRIGGER di derive_batch_records.
+    Diagnostik G2-rev dulu.
+F2. (R3, P0) Urutan evaluasi wajib: R3 (pb=0) -> R2.1 (akhir
+    bulan) -> R2 (count normal). HAPUS kombinasi OR count-based
+    yang menutup batch tanpa memperhatikan R2.1.
+F3. (R3, P0) Normalisasi pb_customer per customer untuk sheet
+    multi-customer.
+F4. (R1, P0) Verifikasi view transaksi.v_ledger_b bersih dari CASE.
+F5. (R2, P0-VERIFIKASI) derive_worker membaca DB lebih dulu;
+    tambahkan warning eksplisit saat fallback.
+F6. (Due date, P0) Re-derive seluruh agen agar due_date memakai
+    tanggal_selesai + agen.termin + agen.duedate. Target 0 mismatch.
+F7. (R2, P0) Re-derive semua agen.
+F8. (Status, P0) Tambah status dan flag invoice.
+F9. (Status, P0) DONE. FIFO strict sudah diimplementasikan.
+F10.(Verifikasi, P1) Bandingkan due_date hasil hitung dengan
+    batch_summary.
+F11.(Verifikasi, P0) Perbaiki 9 grup FAIL FIFO strict.
+F12.(Dokumentasi, P1) Revisi penjelasan_invoice_acong_graha.txt
+    agar mencantumkan R2.1 (akhir bulan) dan R3 (payment-driven).
+F13.(R2, P0) [v4] Implementasikan R2.1 di derive_batch_records.
+    Batch terakhir bulan wajib diperpanjang ke tanggal terakhir
+    bulan berjalan.
+F14.(Verifikasi, P0) [v4] Bandingkan ukuran batch hasil derive
+    dengan pola R2.1: batch terakhir bulan = (akhir_bulan -
+    awal_batch + 1) baris.
+F15.(Data Quality, P1) [v4] Catat bahwa data historis Spreadsheet
+    memiliki anomali (mis. GRAHA batch 3 = 26 baris) yang
+    KEMUNGKINAN besar adalah DATA ERROR, bukan pola valid.
+
+================================================================================
+G. QUERY VERIFIKASI
+================================================================================
+G1-rev. Konfirmasi data agen:
+SELECT nama_agen, termin_hari, duedate
+  FROM transaksi.agen ORDER BY nama_agen;
+
+G2-rev. Diagnostik pb_customer GRAHA 28-09 s/d 07-10:
+WITH pb AS (
+  SELECT master_id, tanggal, nama_customer,
+         transaksi._to_num(jumlah)     AS f,
+         transaksi._to_num(pembayaran) AS j,
+         SUM(transaksi._to_num(jumlah)
+             - transaksi._to_num(pembayaran))
+           OVER (PARTITION BY nama_agen, nama_customer
+                 ORDER BY tanggal, master_id) AS pb_customer
+    FROM transaksi.staging_master
+   WHERE nama_agen = 'GRAHA'
+     AND tanggal BETWEEN '2026-09-28' AND '2026-10-07'
+)
+SELECT * FROM pb ORDER BY tanggal, master_id;
+
+G3-rev. Cek batch berakhir karena reset per customer:
+WITH pb AS (
+  SELECT sm.*,
+         SUM(transaksi._to_num(sm.jumlah)
+             - transaksi._to_num(sm.pembayaran))
+           OVER (PARTITION BY sm.nama_agen, sm.nama_customer
+                 ORDER BY sm.tanggal, sm.master_id) AS pb_customer
+    FROM transaksi.staging_master sm
+)
+SELECT nama_agen, nama_customer, batch_id,
+       MAX(pb_customer) AS max_pb, MIN(pb_customer) AS min_pb
+  FROM pb WHERE batch_id IS NOT NULL
+ GROUP BY nama_agen, nama_customer, batch_id
+ ORDER BY nama_agen, nama_customer, batch_id;
+
+G11. Cek tidak ada invoice total_invoice<=0 berstatus LUNAS:
+SELECT batch_id,
+       SUM(transaksi._to_num(sm.jumlah)) AS total_invoice,
+       outstanding, status_invoice
+  FROM transaksi.batch_summary bs
+  JOIN transaksi.staging_master sm ON sm.batch_id = bs.batch_id
+ WHERE status_invoice = 'LUNAS'
+ GROUP BY bs.batch_id, outstanding, status_invoice
+HAVING SUM(transaksi._to_num(sm.jumlah)) <= 1;
+
+G12. Cek source_conflict:
+SELECT batch_id, raw_source_marks_lunas, outstanding, status_invoice
+  FROM transaksi.batch_summary
+ WHERE raw_source_marks_lunas = TRUE AND outstanding > 1;
+
+G13. Cek status jatuh tempo / peringatan:
+SELECT bs.batch_id, bs.due_date,
+       CURRENT_DATE AS today,
+       (bs.due_date - CURRENT_DATE) AS selisih_hari,
+       bs.outstanding, bs.status_invoice
+  FROM transaksi.batch_summary bs
+ WHERE bs.outstanding > 1
+ ORDER BY bs.due_date;
+
+G14. Cek due_date memakai termin_hari + duedate:
+SELECT bs.batch_id, bs.tanggal_akhir_batch,
+       a.termin_hari, COALESCE(a.duedate,0) AS duedate,
+       bs.due_date,
+       (bs.tanggal_akhir_batch + a.termin_hari
+        + COALESCE(a.duedate,0)) AS due_date_expected
+  FROM transaksi.batch_summary bs
+  JOIN transaksi.agen a ON a.nama_agen = bs.nama_agen
+ WHERE bs.due_date IS DISTINCT FROM
+       (bs.tanggal_akhir_batch + a.termin_hari
+        + COALESCE(a.duedate,0));
+
+G15. Cek agen tanpa termin_hari valid:
+SELECT nama_agen, termin_hari, duedate
+  FROM transaksi.agen
+ WHERE termin_hari IS NULL OR termin_hari <= 0;
+
+G16. FIFO strict per (nama_agen, nama_customer):
+-- dijalankan sebagai: python -m scripts.verify_fifo_strict
+
+G18. [v4] Verifikasi ukuran batch per agen:
+SELECT b.nama_agen, a.termin_hari,
+       COUNT(*) AS jumlah_batch,
+       MAX(bs_count) AS max_baris_per_batch
+  FROM (
+    SELECT b.batch_id, b.nama_agen,
+           COUNT(sm.master_id) AS bs_count
+      FROM transaksi.batch b
+      JOIN transaksi.staging_master sm
+        ON sm.batch_id = b.batch_id
+     GROUP BY b.batch_id, b.nama_agen
+  ) b
+  JOIN transaksi.agen a ON a.nama_agen = b.nama_agen
+ GROUP BY b.nama_agen, a.termin_hari
+ ORDER BY b.nama_agen;
+
+G19. [v4] Verifikasi R2.1: batch terakhir bulan =
+(akhir bulan - awal batch + 1) baris:
+SELECT b.batch_id, b.nama_agen, a.termin_hari,
+       b.tanggal_mulai, b.tanggal_selesai,
+       (b.tanggal_selesai - b.tanggal_mulai + 1) AS span_hari,
+       COUNT(sm.master_id) AS jumlah_baris,
+       (b.tanggal_selesai
+        = (date_trunc('month', b.tanggal_selesai)
+           + interval '1 month' - interval '1 day')::date)
+         AS is_akhir_bulan
+  FROM transaksi.batch b
+  JOIN transaksi.agen a ON a.nama_agen = b.nama_agen
+  JOIN transaksi.staging_master sm ON sm.batch_id = b.batch_id
+ GROUP BY b.batch_id, b.nama_agen, a.termin_hari,
+          b.tanggal_mulai, b.tanggal_selesai
+ ORDER BY b.nama_agen, b.tanggal_mulai;
+
+G20. [v4] Verifikasi total_invoice = SUM(jumlah) (bukan kolom):
+SELECT b.batch_id,
+       SUM(transaksi._to_num(sm.jumlah)) AS total_dari_staging,
+       (SELECT SUM(transaksi._to_num(sm2.jumlah))
+          FROM transaksi.staging_master sm2
+         WHERE sm2.batch_id = b.batch_id) AS cross_check
+  FROM transaksi.batch b
+  JOIN transaksi.staging_master sm ON sm.batch_id = b.batch_id
+ GROUP BY b.batch_id
+ HAVING SUM(transaksi._to_num(sm.jumlah)) IS DISTINCT FROM
+        (SELECT SUM(transaksi._to_num(sm2.jumlah))
+           FROM transaksi.staging_master sm2
+          WHERE sm2.batch_id = b.batch_id);
+
+================================================================================
+H. CHECKLIST PENERAPAN
+================================================================================
+[ ] Verifikasi G1-rev: termin_hari dan duedate terisi.
+[ ] F1  - Diagnostik G2-rev + patch _reset().
+[ ] F2  - Ubah urutan prioritas: R3 -> R2.1 -> R2.
+[ ] F3  - Normalisasi pb_customer per customer.
+[ ] F4  - Verifikasi view kanonik.
+[ ] F5  - Warning fallback termin_hari.
+[ ] F6  - Re-derive due_date. Target 0 mismatch.
+[ ] F7  - Re-derive semua agen.
+[ ] F8  - Tambah status dan flag invoice.
+[x] F9  - FIFO strict DIIMPLEMENTASIKAN.
+[ ] F10 - Bandingkan due_date.
+[ ] F11 - Perbaiki 9 grup FAIL FIFO strict.
+[ ] F12 - Revisi penjelasan_invoice_acong_graha.txt.
+[ ] F13 - Implementasikan R2.1 di derive_batch_records.
+[ ] F14 - Bandingkan ukuran batch dengan pola R2.1 (G19).
+[ ] F15 - Catat anomali historis (GRAHA batch 3 = 26 baris
+          kemungkinan DATA ERROR).
+[ ] Dokumentasikan sumber data (staging_master, bukan spreadsheet).
+
+================================================================================
+I. KESIMPULAN PER PRINSIP (v4)
+================================================================================
+R1. SEBAGIAN BESAR SESUAI; tinggal verifikasi view.
+R2. KODE + DATA SIAP untuk count-based. R2.1 (akhir bulan) BELUM
+    diimplementasikan — GAP baru.
+R3. BELUM SESUAI PENUH. Definisi R3 = payment-driven per customer,
+    override R2.1 dan R2 jika pb=0 lebih dulu. Kode masih memakai
+    kombinasi OR; urutan prioritas belum eksplisit.
+FIFO Strict: SUDAH DIIMPLEMENTASIKAN. 119/128 grup PASS.
+
+================================================================================
+J. RENCANA PERBAIKAN (PLANNING) — v4
+================================================================================
+J1. PRINSIP UMUM
+- Urutan fase: verifikasi baseline -> R1 -> R2 + R2.1 + due date ->
+  R3 -> status invoice -> verifikasi -> deploy.
+- Setiap fase: implementasi -> unit test -> dry-run -> re-derive ->
+  perbandingan -> dokumentasi & sign-off.
+- Tidak ada deployment produksi sebelum Fase 5 lulus.
+- Semua perubahan additive/reversible.
+
+J2. FASE 0 — VERIFIKASI BASELINE
+Langkah:
+  0.1 Dump transaksi.agen, transaksi.batch, transaksi.batch_summary,
+      transaksi.staging_master.
+  0.2 Jalankan G1-rev, G15, G11, G12, G13, G14, G18, G19, G20.
+  0.3 Baseline metrik: jumlah batch, ukuran batch, batch akhir bulan,
+      due_date mismatch, distribusi status.
+  0.4 Backup tabel.
+Estimasi: 0.5 hari.
+
+J3. FASE 1 — R1 COMPLIANCE
+Langkah:
+  1.1 Verifikasi pg_views.definition untuk v_ledger_b.
+  1.2 invoice_status_service.py satu-satunya sumber status.
+Estimasi: 0.5 hari.
+
+J4. FASE 2 — R2 + R2.1 + DUE DATE
+Langkah:
+  2.1 Audit derive_worker._run_derivation (baca DB lebih dulu,
+      warning fallback).
+  2.2 Pastikan _materialize_batch_summary menghitung due_date =
+      tanggal_selesai + agen.termin + agen.duedate.
+  2.3 [v4] Implementasikan R2.1 di derive_batch_records:
+      perpanjang batch terakhir bulan ke tanggal terakhir bulan.
+  2.4 Unit test due_date dan R2.1.
+  2.5 Jalankan G14 (0 mismatch) + G19 (batch akhir bulan sesuai
+      pola).
+Acceptance:
+  - G14 kosong.
+  - G19: batch terakhir Januari termin_hari=7 = 22-31.
+Estimasi: 1.5 hari.
+
+J5. FASE 3 — R3 RESET BOUNDARY PER CUSTOMER
+Langkah:
+  3.1 Diagnostik G2-rev.
+  3.2 Ubah derive_batch_records: urutan R3 -> R2.1 -> R2.
+  3.3 Hapus kombinasi `len(current) >= termin_hari_eff OR _reset`.
+  3.4 Unit test: pb=0 di tengah bulan -> batch tutup di situ
+      (override R2.1 dan R2).
+  3.5 Dry-run re-derive; bandingkan G18, G19, G20 vs baseline.
+Acceptance:
+  - R3 override R2.1 dan R2.
+  - R2.1 bekerja untuk batch terakhir bulan semua agen.
+  - GRAHA batch 3 = 26 baris teridentifikasi sebagai DATA ERROR
+    (bukan pola valid).
+Estimasi: 2.5 hari.
+
+J6. FASE 4 — STATUS INVOICE
+Langkah:
+  4.1 Refactor invoice_status_service.py (enum + flag).
+  4.2 Logika CASH_CPB dan source_conflict.
+  4.3 total_invoice = SUM(jumlah) — bukan kolom manapun.
+  4.4 Unit test status + flag.
+Estimasi: 2.0 hari.
+
+J7. FASE 5 — VERIFIKASI & RE-DERIVE
+Langkah:
+  5.1 Re-derive seluruh agen.
+  5.2 Jalankan G1-rev s/d G20.
+  5.3 Bandingkan baseline vs hasil baru.
+  5.4 Sampel regresi manual:
+      - R3: GRAHA 28-09 s/d 30-09 (3 baris).
+      - R2.1: GRAHA Januari batch terakhir = 21-31 (11 baris).
+      - R2: GRAHA Februari batch 1 = 1-10.
+      - R3 override: ACONG KIRIM saat bayar di posisi tidak
+        kelipatan 7.
+  5.5 Sign-off.
+Estimasi: 1.5 hari.
+
+J8. FASE 6 — DEPLOYMENT & MONITORING
+Langkah:
+  6.1 Backup produksi.
+  6.2 Deploy off-peak. Urutan: deploy kode -> re-derive GRAHA ->
+      ACONG GROUP -> lainnya.
+  6.3 Monitoring 48 jam G11-G20.
+Estimasi: 0.5 hari + 2 hari monitoring.
+
+J9. DEPENDENCY MATRIX
+  Fase 0 -> wajib sebelum semua fase lain.
+  Fase 1 -> independen.
+  Fase 2 -> setelah Fase 0.
+  Fase 3 -> setelah Fase 2 (butuh R2.1 stabil).
+  Fase 4 -> setelah Fase 3.
+  Fase 5 -> setelah Fase 1-4.
+  Fase 6 -> setelah Fase 5 sign-off.
+
+J10. ESTIMASI EFFORT
+  Fase 0: 0.5
+  Fase 1: 0.5
+  Fase 2: 1.5
+  Fase 3: 2.5
+  Fase 4: 2.0
+  Fase 5: 1.5
+  Fase 6: 0.5 + 2 (monitoring)
+  Total: ~9 hari engineering + 2 hari monitoring.
+
+J11. RISIKO & MITIGASI
+  Risiko 1: Perubahan batch R3/R2.1 mengubah batch_id banyak
+    invoice. Mitigasi: dry-run, backup, sign-off.
+  Risiko 2: piutang_berjalan global dipakai untuk boundary
+    multi-customer. Mitigasi: unit test multi-customer.
+  Risiko 3: Due date berubah -> JATUH_TEMPO massal. Mitigasi:
+    dry-run, grace period jika perlu.
+  Risiko 4: Status baru belum di UI. Mitigasi: sinkronkan tim UI.
+  Risiko 5: Data historis Spreadsheet memiliki anomali (GRAHA
+    batch 3 = 26 baris). Mitigasi: catat sebagai data error;
+    jangan jadikan acuan implementasi.
+  Risiko 6: 9 grup FIFO strict FAIL. Mitigasi: perbaiki
+    _settle_batches_fifo untuk total_invoice=0 -> BUKAN_INVOICE.
+
+J12. ROLLBACK PLAN
+  - Kode: revert commit.
+  - Data: restore batch dan batch_summary.
+  - Jika R2.1 bermasalah: feature flag R2.1=false (kembali ke
+    count-based tanpa akhir bulan).
+  - Jika R3 bermasalah: feature flag R3=false (kembali ke
+    count-based murni).
+  - Jika FIFO strict bermasalah: FIFO_STRICT=false.
+
+J13. DEFINITION OF DONE PER FASE
+  Fase 0: baseline + backup.
+  Fase 1: v_ledger_b bersih.
+  Fase 2: G14 kosong; G19 sesuai pola R2.1.
+  Fase 3: unit test R3 + R2.1 lulus; batch stabil.
+  Fase 4: matriks status lulus.
+  Fase 5: baseline vs baru disepakati; sampel manual sesuai.
+  Fase 6: 48 jam monitoring tanpa alert.
+
+J14. DELIVERABLE
+  - Kode service + unit test.
+  - Laporan baseline vs sesudah.
+  - Log query G11-G20.
+  - Dokumentasi final:
+      R2: count-based + R2.1 (akhir bulan).
+      R3: payment-driven per customer, override R2.1 dan R2.
+      FIFO: strict=True.
+      Due date = tanggal_akhir_batch + termin_hari + duedate.
+      total_invoice = SUM(jumlah), bukan kolom.
+  - Revisi penjelasan_invoice_acong_graha.txt.
+
+================================================================================
+K. REKONSILIASI DENGAN penjelasan_invoice_acong_graha.txt
+================================================================================
+Dokumen bisnis §1B/§1C menyatakan batch terbentuk count-based
+MOD(K,n)=0. Ini BENAR sebagai kerangka umum R2, tetapi BELUM
+mencantumkan dua aturan tambahan:
+  (a) R2.1: batch terakhir bulan diperpanjang ke tanggal terakhir
+      bulan berjalan.
+  (b) R3: jika pembayaran masuk sehingga piutang berjalan per
+      customer = 0, batch langsung tutup di baris tersebut
+      (override R2.1 dan R2).
+
+Selain itu, §3 menegaskan piutang_berjalan global bukan status per
+invoice — ini mendukung R3: pb_customer harus dihitung ulang per
+(nama_agen, nama_customer).
+
+Sumber kebenaran = R2 + R2.1 + R3 di Bagian C dan D.
+
+Tindakan:
+  - Tambahkan klausa R2.1 dan R3 ke §1B/§1C.
+  - Tegaskan bahwa total_invoice = SUM(jumlah); kolom H Spreadsheet
+    hanya referensi.
+  - Tegaskan bahwa backend HANYA membaca staging_master.
+
+Acceptance:
+  - penjelasan_invoice_acong_graha.txt direvisi dan disepakati.
+
+================================================================================
+L. BUKTI EMPIRIS DATA SPREADSHEET (v4)
+================================================================================
+Sumber: Data_GRAHA.xlsx, Data_ACONG GROUP.xlsx (2026-10-26).
+
+L0. DISCLAIMER
+  Bagian ini adalah observasi data Spreadsheet B. Backend
+  Sistadim-ERP TIDAK membaca kolom H (PIUTANG PER INVOICE) atau
+  spreadsheet secara langsung. Bukti ini HANYA untuk memahami
+  perilaku bisnis aktual. Implementasi WAJIB:
+    - membaca transaksi.staging_master,
+    - menghitung total_invoice = SUM(jumlah),
+    - menghitung pb_customer dari jumlah dan pembayaran.
+
+L1. GRAHA — Batch yang Sesuai R2.1 (akhir bulan)
+  termin_hari=10.
+  Januari (31 hari):
+    - batch 1 = 1-10 (10 baris)
+    - batch 2 = 11-20 (10 baris)
+    - batch 3 = 21-31 (11 baris) <- R2.1 akhir bulan
+  Februari (28 hari):
+    - batch 4 = 1-10 (10 baris)
+    - batch 5 = 11-20 (10 baris)
+    - batch 6 = 21-28 (8 baris) <- R2.1 akhir bulan
+  Pola di atas KONSISTEN dengan R2.1.
+
+L2. GRAHA — Anomali Histori
+  Pada verifikasi sebelumnya terdapat batch GRAHA dengan
+  rentang 21-01 s/d 15-02 (26 baris). Pemilik sistem
+  mengonfirmasi ini adalah DATA ERROR, bukan pola valid.
+  Batch tersebut TIDAK menjadi acuan implementasi.
+
+L3. ACONG KIRIM — R3 override count dan akhir bulan
+  termin_hari=7.
+  Batch 1-3 = 7 baris (kebetulan bayar tiap 7 hari).
+  Batch 4 (22-01 s/d 31-01):
+    - Awal: K=22..28 (7 baris).
+    - R2 count-based akan menutup di K=28 (baris 29).
+    - Tapi H29 dan J29 kosong -> baris 29 belum melunasi piutang.
+    - Pembayaran baru masuk di baris 32 (31-01): J=4.071.000.
+    - Karena R3 (pb_customer=0) belum tercapai di baris 29,
+      batch 4 terus berjalan sampai baris 32 (akhir bulan).
+  Kesimpulan: batch 4 = 10 baris konsisten dengan
+  R3 (pembayaran di akhir bulan) + R2.1 (akhir bulan).
+
+L4. Kesimpulan
+  - R2 count-based BENAR untuk batch normal.
+  - R2.1 (akhir bulan) BENAR dan terlihat pada data GRAHA.
+  - R3 payment-driven terlihat pada ACONG KIRIM batch 4.
+  - Urutan prioritas R3 > R2.1 > R2 sesuai data.
+  - Data historis memiliki anomali (GRAHA 26 baris); dilaporkan
+    ke pemilik sistem sebagai data error.
+
+================================================================================
+END OF REPORT
+================================================================================

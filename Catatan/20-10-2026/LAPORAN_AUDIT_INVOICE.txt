@@ -1,0 +1,409 @@
+================================================================================
+LAPORAN AUDIT & ANALISIS
+INVOICE_SERVICE.PY & INVOICE_REPORT.PY
+================================================================================
+Tanggal Audit    : 2026-10-26
+Ruang Lingkup    : invoice_service.py, invoice_report.py
+File Referensi   : derivasi.py, derive_worker.py
+Fokus Audit      : (1) Duplikasi fungsi
+                   (2) Integrasi dengan layer derivasi
+================================================================================
+
+
+--------------------------------------------------------------------------------
+BAGIAN A — DUPLIKASI FUNGSI
+--------------------------------------------------------------------------------
+
+A.1 [HIGH] Duplikasi due_today(), due_soon(), unpaid_list()
+--------------------------------------------
+Lokasi 1 : invoice_service.py :: InvoiceService.due_today/due_soon/unpaid_list
+           → delegasi ke _render_list_from_view()
+           → return {"status", "rows", "label"} (raw rows)
+
+Lokasi 2 : invoice_report.py :: InvoiceReport.due_today/due_soon/unpaid_list
+           → manual loop business_rows + filter outstanding/jatuh_tempo
+           → return {"status", "message"} (rendered)
+
+Dampak  : Dua implementasi berbeda semantik:
+          - InvoiceService.due_soon  : cutoff = today + 30 hari (hard-coded)
+          - InvoiceReport.due_soon   : cutoff = today + lookahead_days
+          - InvoiceService.due_today : filter jatuh_tempo <= today
+          - InvoiceReport.due_today  : filter jatuh_tempo <= today
+                                       (cenderung sama, tapi ada risiko drift)
+
+Bukti   : InvoiceReport.generate() memanggil self.due_today() milik
+          InvoiceReport — bukan milik service.
+
+Rekomendasi : HAPUS InvoiceService.due_today / due_soon / unpaid_list
+              dan _render_list_from_view (placeholder yang mengakui
+              dirinya sendiri sebagai placeholder).
+
+
+A.2 [HIGH] Empat Implementasi Parser Tanggal Berbeda
+--------------------------------------------
+Helper 1 : derivasi.parse_date_loose         (Excel serial + multi-format)
+Helper 2 : validation.parse_date             (dipakai _row_date)
+Helper 3 : query_filter.parse_date           (dipakai _safe_iso_to_date)
+Helper 4 : src.ui.parse_date                 (dipakai InvoiceReport
+                                              belasan kali)
+
+Risiko  : Format "46120" (Excel serial) bisa dianggap None oleh helper
+          yang tidak handle serial. Hasil parse bisa berbeda untuk
+          input identik → filter, sort, group, dan FIFO mismatch.
+
+Rekomendasi : Standardisasi ke derivasi.parse_date_loose (sudah paling
+              lengkap). Bungkus di satu modul util, hapus duplikasi.
+
+
+A.3 [MEDIUM] Duplikasi Formatter Tanggal di invoice_report.py
+--------------------------------------------
+_format_due()         → delegasi ke ui.format_date
+_format_due_slash()   → DD/MM/YYYY
+_format_date_dash()   → DD-MM-YYYY
+
+Status  : BUKAN bug (komentar sudah menjelaskan format per skenario).
+          Namun tiga pembungkus parse_date bisa digabung menjadi
+          satu helper dengan parameter `fmt`.
+
+
+A.4 [LOW] Legacy Utility Tidak Terpakai di invoice_service.py
+--------------------------------------------
+Fungsi yang diekspor di __all__ tetapi tidak dipanggil oleh file
+manapun dalam lingkup audit:
+  - detect_cycle_from_h()
+  - has_invoice_text()
+  - cycle_hit()
+  - is_real_invoice()
+  - _detect_batches_by_jatuh_tempo()
+  - _sum_jumlah_batch() / _sum_pembayaran_batch()
+
+Catatan : detect_cycle_from_h juga memakai `validation.parse_date`
+          → latent bug (lihat A.2) jika dihidupkan kembali.
+
+Rekomendasi : grep -rn di seluruh codebase, jika tidak ada konsumen
+              hapus atau pindahkan ke modul legacy/ dengan
+              deprecation warning.
+
+
+A.5 [MEDIUM] _render_list_from_view() Placeholder Tidak Lengkap
+--------------------------------------------
+Komentar internal: "Placeholder sederhana; konsumen utama tetap
+InvoiceReport."
+
+Bug laten:
+  rows = [r for r in rows
+          if str(r.get("jatuh_tempo") or "")[:10] == today_iso]
+
+  Jika adapter memproyeksi jatuh_tempo sebagai datetime.date → str
+  memberi "2026-10-16" → OK. Namun filter == tidak menangani NULL
+  dan tidak menangani tz-aware datetime → rentan false-negative.
+
+Rekomendasi : Hapus method ini sejalan dengan A.1.
+
+
+A.6 [OK] Bukan Duplikasi — _settle_batches_fifo & _make_no_inv
+--------------------------------------------
+Keduanya tinggal di InvoiceService tetapi dipanggil oleh
+derive_worker._materialize_batch_summary sebagai shared primitive.
+
+Status  : Desain acceptable (single source of truth), meskipun
+          secara arsitektural domain logic settlement lebih tepat
+          diletakkan di modul netral (lihat B.8).
+
+
+
+--------------------------------------------------------------------------------
+BAGIAN B — INTEGRASI DENGAN DERIVASI.PY & DERIVE_WORKER.PY
+--------------------------------------------------------------------------------
+
+B.1 [OK] Integrasi Settlement FIFO
+--------------------------------------------
+Alur:
+  derive_worker._materialize_batch_summary
+    → InvoiceService._settle_batches_fifo(settlement)
+    → InvoiceService._make_no_inv(cust, i)
+
+Status  : BENAR. derive_worker menjadi satu-satunya materialisator
+          FIFO; invoice_service hanya menyediakan primitive.
+          Sesuai komentar header [REFACTOR-OPSI-B].
+
+
+B.2 [OK] business_rows() Membaca Field Turunan (__*)
+--------------------------------------------
+_to_batch_row mengonsumsi field yang diproduksi derive_worker:
+
+  Field __*                 | Sumber (tabel)
+  --------------------------+------------------------------------
+  __total_invoice           | batch_summary.total_invoice
+  __total_pembayaran        | batch_summary.total_pembayaran
+  __amount_paid             | batch_summary.amount_paid
+  __outstanding             | batch_summary.outstanding
+  __running_balance         | batch_summary.running_balance
+  __jatuh_tempo             | batch_summary.jatuh_tempo (A.4)
+  __next_invoice_exists     | batch_summary.next_invoice_exists
+  __fifo_source             | batch_summary.fifo_source
+  __no_inv                  | batch_summary.no_inv
+  __is_unpaid               | batch_summary.is_unpaid
+  __batch_id                | staging_master.batch_id
+  __batch_index             | batch_summary.batch_index
+
+Kesimpulan : invoice_service 100% membaca hasil derivasi, tidak
+             menghitung ulang FIFO/cycle. [REFACTOR-OPSI-B]
+             terimplementasi dengan benar.
+
+
+B.3 [OK] _to_batch_row Memakai invoice_status_service
+--------------------------------------------
+compute_invoice_status / invoice_catatan / invoice_warning /
+status_pelunasan dipanggil dengan input dari __* fields.
+
+Status  : Status invoice murni fungsi(outstanding FIFO, jatuh_tempo,
+          next_invoice_exists). Override source_marks_lunas sudah
+          dihapus sesuai komentar. KONSISTEN.
+
+
+B.4 [MEDIUM] Overlap Orkestrasi derivasi.build_ledger_rows()
+             vs derive_worker._run_derivation()
+--------------------------------------------
+derivasi.build_ledger_rows (PURE):
+    normalized        = derive_staging_rows(staging_rows)
+    agen_records      = derive_agen_records(staging_by_agen)
+    customer_records  = derive_customer_records(normalized)
+    batch_records     = derive_batch_records(staging_by_agen,
+                                             agen_records)
+    ...
+
+derive_worker._run_derivation (PERSIST):
+    normalized        = derive_staging_rows(staging)
+    agen_records      = {agen: DerivedAgen(...)}   ← bypass
+    customer_records  = derive_customer_records(normalized)
+    batch_records_raw = derive_batch_records(staging_by_agen,
+                                             agen_records)
+
+Status  : Bukan duplikasi murni (memakai primitif yang sama), tetapi
+          URUTAN ORKESTRASI diulang. Jika aturan berubah (mis. filter
+          baris tanggal=None di masa depan), DUA tempat harus diubah.
+
+Rekomendasi : Ekstrak fungsi
+              derivasi.build_derivation_context(staging_rows,
+                                                overrides)
+              yang mengembalikan tuple
+              (normalized, agen_records, customer_records,
+               batch_records).
+
+
+B.5 [MEDIUM] Format batch_id Tidak Konsisten
+--------------------------------------------
+derivasi.derive_batch_records        → "0001", "0002"
+derive_worker (insert baru)          → "AGEN-0001"
+
+Status  : Bekerja (batch lama mempertahankan ID lama — append-only),
+          namun menciptakan dua generasi skema ID dalam satu tabel.
+          Menyulitkan debugging manual.
+
+Rekomendasi : Dokumentasikan eksplisit di DDL, atau migrasi ke
+              single-scheme (uuid / serial global).
+
+
+B.6 [MEDIUM] Konflasi sub_agen ↔ nama_customer
+--------------------------------------------
+derive_worker:
+    rows_to_upsert.append({"sub_agen": cust, ...})
+    → sub_agen DI-SET = nama_customer
+
+invoice_service._to_batch_row:
+    "sub_agen":      d.get("__sub_agen") or d.get("__nama_customer")
+    "nama_customer": d.get("__sub_agen") or d.get("__nama_customer")
+
+Status  : Kedua field selalu bernilai SAMA. Bukan bug hari ini,
+          tetapi technical debt jika ke depan butuh memisahkan
+          entitas fisik customer dari channel sub_agen.
+
+
+B.7 [MEDIUM] Definisi v_ledger_b Tidak Ada di Dokumen
+--------------------------------------------
+invoice_service.business_rows() mengasumsikan adapter
+(BInvoiceLedgerAdapter) memproyeksi view yang JOIN:
+  1. staging_master (TANGGAL, KRISTAL, SERUT, HARGA, JUMLAH)
+  2. batch_summary (__total_invoice, __outstanding, dst.)
+  3. __sub_agen, __nama_customer (asal field belum jelas)
+  4. __next_invoice_exists
+  5. __tanggal_awal, __tanggal_akhir (dipakai di _to_batch_row)
+
+Risiko  : Jika __tanggal_awal/__tanggal_akhir tidak di-expose,
+          laporan berbasis tanggal bisa kosong.
+
+Rekomendasi : Sertakan DDL v_ledger_b di repo atau dokumen audit
+              terpisah untuk traceability [FIX-A3-JATUH-TEMPO].
+
+
+B.8 [MEDIUM] Lazy Import Circular Risk
+--------------------------------------------
+derive_worker._materialize_batch_summary:
+    from src.services.invoice_service import InvoiceService
+
+Status  : Lazy import untuk menghindari circular (invoice_service
+          → adapter → mungkin import derive_worker). Bekerja, tapi
+          menandakan boundary modul belum bersih.
+
+Rekomendasi : Pindahkan _settle_batches_fifo + _make_no_inv ke
+              modul netral, mis. derivasi/settlement.py atau
+              services/fifo.py.
+
+
+B.9 [MEDIUM] Semantik batch_index Per-Customer
+--------------------------------------------
+derive_worker:
+    for cust, batches in by_cust.items():
+        for i, b in enumerate(batches, start=1):
+            no_inv = InvoiceService._make_no_inv(cust, i)
+
+Konsekuensi:
+  - INV/ACONG KIRIM/001  dan  INV/ACONG AMBIL/001  BISA ADA BERSAMAAN.
+  - invoice_report.by_batch(batch_index=1) akan mencocokkan BANYAK
+    invoice dari customer berbeda pada sheet yang sama.
+
+Status  : Sesuai design (batch_index = per-customer cycle), tetapi
+          berpotensi membingungkan user yang membaca "invoice batch 1"
+          sebagai batch global.
+
+Rekomendasi : Dokumentasikan jelas di UI/chat help bahwa batch_index
+              adalah per-customer.
+
+
+
+--------------------------------------------------------------------------------
+BAGIAN C — TEMUAN TAMBAHAN (BUG / CODE SMELL)
+--------------------------------------------------------------------------------
+
+C.1 [LOW] list_invoices_with_meta() Mengembalikan Metadata Palsu
+--------------------------------------------
+    return batches, {"processed": 1, "total": 1, "truncated": False}
+
+Metadata tidak bermakna — tidak ada paginasi/limit di adapter.
+Konsumen bisa salah mengira ada truncation.
+
+Rekomendasi : Hapus metadata atau isi dengan benar.
+
+
+C.2 [LOW] detect_cycle_from_h() Memakai validation.parse_date
+--------------------------------------------
+Lihat A.2 — latent bug jika dihidupkan kembali.
+
+
+C.3 [MEDIUM] _render_grouped Tidak Memakai qf.filter_rows
+--------------------------------------------
+_render_grouped dipanggil oleh due_today/due_soon/unpaid_list dan
+due_window di InvoiceReport — filter manual, BUKAN via
+query_filter.filter_rows.
+
+Padahal list_due() memakai _invoice_filtered_rows → qf.filter_rows.
+
+Konsekuensi: due_today() [manual] vs list_due("due_today")
+             [qf.filter_rows] bisa memberi hasil BERBEDA karena
+             qf mungkin menerapkan filter implisit
+             (only_unpaid, lookahead, dsb).
+
+Rekomendasi : Verifikasi kedua jalur; satukan ke qf.filter_rows.
+
+
+C.4 [OK] _settle_batches_fifo — Invariant Terdokumentasi
+--------------------------------------------
+Docstring menjelaskan invariant pasca-settlement dan mengacu pada
+scripts/verify_fifo_strict. Bagus untuk auditability.
+
+
+C.5 [LOW] _safe_iso_to_date Pakai query_filter.parse_date
+--------------------------------------------
+Lihat A.2. Bukan konsisten dengan _row_date
+(validation.parse_date).
+
+
+C.6 [LOW] Potensi N+1 Query per Sheet di _collect & _fetch_all_cycle_rows
+--------------------------------------------
+InvoiceReport._collect:
+    for sheet in selected:
+        rows.extend(self.service.business_rows(sheet, ...))
+
+InvoiceReport._fetch_all_cycle_rows:
+    for sheet in self.service.list_sheets():
+        out.extend(self.service.business_rows(sheet, ...))
+
+Keduanya memicu N query (N = jumlah sheet). Untuk R1..R20 (semua
+memakai _fetch_all_cycle_rows) → N query per report.
+
+Rekomendasi : Adapter menyediakan all_business_rows(*, expand)
+              yang query sekali.
+
+
+
+--------------------------------------------------------------------------------
+RINGKASAN REKOMENDASI PRIORITAS
+--------------------------------------------------------------------------------
+
+  #   | Temuan                                        | Prioritas | Aksi
+  ----+-----------------------------------------------+-----------+--------------------------------
+  A.1 | Duplikasi due_today/due_soon/unpaid_list      | HIGH      | Hapus di InvoiceService +
+      |                                               |           | _render_list_from_view
+  ----+-----------------------------------------------+-----------+--------------------------------
+  A.2 | 4 parser tanggal berbeda                      | HIGH      | Standardisasi ke
+      |                                               |           | derivasi.parse_date_loose
+  ----+-----------------------------------------------+-----------+--------------------------------
+  B.4 | Overlap orkestrasi derivasi                   | MEDIUM    | Ekstrak
+      |                                               |           | build_derivation_context()
+  ----+-----------------------------------------------+-----------+--------------------------------
+  B.5 | Format batch_id tidak konsisten               | MEDIUM    | Dokumentasi / migrasi
+  ----+-----------------------------------------------+-----------+--------------------------------
+  B.6 | Konflasi sub_agen ↔ nama_customer             | MEDIUM    | Review skema
+  ----+-----------------------------------------------+-----------+--------------------------------
+  B.7 | v_ledger_b tidak ada di dokumen               | MEDIUM    | Sertakan DDL
+  ----+-----------------------------------------------+-----------+--------------------------------
+  B.8 | Lazy import circular                          | MEDIUM    | Pindahkan FIFO ke modul netral
+  ----+-----------------------------------------------+-----------+--------------------------------
+  B.9 | Semantik batch_index per-customer             | MEDIUM    | Dokumentasikan di UI/help
+  ----+-----------------------------------------------+-----------+--------------------------------
+  C.3 | _render_grouped tidak pakai qf.filter_rows    | MEDIUM    | Verifikasi & satukan
+  ----+-----------------------------------------------+-----------+--------------------------------
+  A.4 | Legacy utility (6 fungsi)                     | LOW       | grep lalu hapus
+  ----+-----------------------------------------------+-----------+--------------------------------
+  A.5 | _render_list_from_view placeholder            | LOW       | Hapus (mengikuti A.1)
+  ----+-----------------------------------------------+-----------+--------------------------------
+  C.1 | Metadata palsu list_invoices_with_meta        | LOW       | Hapus / isi dengan benar
+  ----+-----------------------------------------------+-----------+--------------------------------
+  C.6 | N+1 query per sheet                           | LOW       | Tambah all_business_rows()
+
+
+
+--------------------------------------------------------------------------------
+KESIMPULAN INTEGRASI
+--------------------------------------------------------------------------------
+
+Integrasi invoice_service.py dengan derivasi.py dan derive_worker.py
+SUDAH BERJALAN BAIK, melalui tiga jembatan:
+
+  (1) __* fields dari v_ledger_b, yang diproduksi
+      derive_worker._materialize_batch_summary — menyalurkan hasil
+      FIFO settlement + status invoice.
+
+  (2) _settle_batches_fifo + _make_no_inv sebagai shared primitive
+      yang dipanggil derive_worker (single source of truth).
+
+  (3) invoice_status_service sebagai kalkulator status, dipanggil
+      invoice_service._to_batch_row dengan input dari field __*.
+
+TIDAK ADA perhitungan ulang FIFO/cycle/batching di business_rows().
+Ini sesuai komentar header [REFACTOR-OPSI-B] dan terbukti dari alur
+kode.
+
+YANG PERLU DIPERBAIKI (prioritas):
+  1. Duplikasi legacy (A.1, A.4, A.5) — hapus agar tidak membingungkan.
+  2. Standardisasi parser tanggal (A.2).
+  3. Refactor orkestrasi derivasi agar single source of truth (B.4).
+  4. Bersihkan boundary modul — FIFO ke modul netral (B.8).
+  5. Lengkapi dokumentasi v_ledger_b (B.7) & batch_index (B.9).
+  6. Konsistensi filter di InvoiceReport (C.3).
+
+
+================================================================================
+AKHIR LAPORAN
+================================================================================

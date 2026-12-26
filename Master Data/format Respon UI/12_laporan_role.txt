@@ -1,0 +1,599 @@
+# 12_laporan_role.txt
+# ============================================================
+# Format output respon WhatsApp — LAPORAN ROLE / JABATAN
+# ============================================================
+# Sumber data:
+#   - security.role              : role_id, role_code, role_name,
+#                                  description, status, full_access,
+#                                  created_at, updated_at
+#   - security.role_permission   : role_permission_id, role_id,
+#                                  permission_id, status
+#   - security.user_role         : user_role_id, user_id, role_id,
+#                                  is_primary, status, start_date,
+#                                  end_date, created_by
+#   - security.users             : user_id, username, nama, jabatan,
+#                                  nomor_whatsapp, role_id, status
+#   - security.permission        : permission_id, module, action,
+#                                  permission_code, status
+#   - security.user_scope        : scope_id, user_id, scope_type,
+#                                  scope_key, scope_value, status
+#   - security.action_matrix     : role_id, role_name, module,
+#                                  action, permission_id
+#
+# Tujuan laporan:
+#   Menampilkan daftar dan detail ROLE (jabatan) beserta permission
+#   yang dimiliki, jumlah user, dan relasinya.
+#
+# Format header:
+#   🔐 *<JUDUL>*
+#   📅 <periode/filter>
+#   📊 Total: <n> role
+#   ──────────
+#
+# Blok role (ringkas):
+#   • <role_code> · <role_name>
+#     Full access: <ya/tidak>
+#
+# Blok role (detail):
+#   📎 *<role_name>*
+#   🆔 Kode          : <role_code>
+#   📊 Status        : <AKTIF/NONAKTIF>
+#   🔑 Full Access   : <ya/tidak>
+#   📋 Permission    : <n> permission
+#   👥 Jumlah User   : <n> user
+#   ✏️ Deskripsi     : <description>
+#   ──────────
+#
+# ============================================================
+
+
+# ============================================================
+# BAGIAN I — SKENARIO YANG SUDAH DIDUKUNG
+# ============================================================
+
+
+# ----------------------------------------------------------------------------
+# 7.1 DAFTAR ROLE
+# User: "daftar role" / "laporan role"
+# Command: RoleReport.list_roles()
+# ----------------------------------------------------------------------------
+
+	🔐 *LAPORAN ROLE*
+	📊 Total: 10 role aktif
+
+	• ROLE001 · OWNER
+	  Full access: ya
+	• ROLE002 · ADMIN CCTV
+	  Full access: tidak
+	• ROLE003 · ADMIN Finance
+	  Full access: tidak
+	• ROLE004 · ADMIN Operasional
+	  Full access: tidak
+	• ROLE005 · Developer (IT)
+	  Full access: ya
+	• ROLE006 · Ketua Produksi
+	  Full access: tidak
+	• ROLE007 · Driver
+	  Full access: tidak
+	• ROLE008 · Supervisor Produksi
+	  Full access: tidak
+	• ROLE009 · Accounting
+	  Full access: tidak
+	• ROLE010 · Finance
+	  Full access: tidak
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 7.2 CONTOH TERISI (referensi format)
+# (identik dengan 7.1, dipakai sebagai contoh lengkap)
+# ----------------------------------------------------------------------------
+
+	🔐 *LAPORAN ROLE*
+	📊 Total: 10 role aktif
+
+	• ROLE001 · OWNER
+	  Full access: ya
+	• ROLE002 · ADMIN CCTV
+	  Full access: tidak
+	• ROLE003 · ADMIN Finance
+	  Full access: tidak
+	• ROLE004 · ADMIN Operasional
+	  Full access: tidak
+	• ROLE005 · Developer (IT)
+	  Full access: ya
+	• ROLE006 · Ketua Produksi
+	  Full access: tidak
+	• ROLE007 · Driver
+	  Full access: tidak
+	• ROLE008 · Supervisor Produksi
+	  Full access: tidak
+	• ROLE009 · Accounting
+	  Full access: tidak
+	• ROLE010 · Finance
+	  Full access: tidak
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 7.3 KOSONG
+# User: "daftar role" (tidak ada role aktif)
+# Command: RoleReport.list_roles()
+# ----------------------------------------------------------------------------
+
+	📭 Tidak ada role aktif.
+
+
+# ----------------------------------------------------------------------------
+# 7.4 DETAIL ROLE
+# User: "detail role OWNER" / "role owner"
+# Command: RoleReport.detail_role("ROLE001")
+# ----------------------------------------------------------------------------
+
+	📋 *DETAIL ROLE*
+	👤 Nama          : OWNER
+	🆔 Kode          : ROLE001
+	📊 Status        : AKTIF
+	🔑 Full Access   : ya
+	📋 Permission    : SEMUA (full access)
+	👥 Jumlah User   : 1
+	✏️ Deskripsi     : Pemilik sistem, akses penuh seluruh module.
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 7.5 FILTER ROLE FULL ACCESS
+# User: "role full access" / "role akses penuh"
+# Command: RoleReport.full_access_roles()
+# ----------------------------------------------------------------------------
+
+	🔐 *LAPORAN ROLE — FULL ACCESS*
+	📊 Total: 2 role
+
+	• ROLE001 · OWNER
+	  Full access: ya
+	• ROLE005 · Developer (IT)
+	  Full access: ya
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 7.6 FILTER ROLE NONAKTIF
+# User: "role nonaktif" / "role tidak aktif"
+# Command: RoleReport.inactive_roles()
+# ----------------------------------------------------------------------------
+
+	🔐 *LAPORAN ROLE — NONAKTIF*
+	📊 Total: 1 role
+
+	• ROLE011 · GUEST
+	  Full access: tidak
+	  Status: NONAKTIF
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 7.7 PENCARIAN ROLE
+# User: "cari role admin" / "role finance"
+# Command: RoleReport.search("admin")
+# ----------------------------------------------------------------------------
+
+	🔐 *HASIL PENCARIAN ROLE*
+	🔍 Kata kunci: "admin"
+	📊 Total: 3 role
+	──────────
+	1. ROLE002 · ADMIN CCTV
+	   Full access: tidak
+	2. ROLE003 · ADMIN Finance
+	   Full access: tidak
+	3. ROLE004 · ADMIN Operasional
+	   Full access: tidak
+	──────────
+
+
+# ============================================================
+# BAGIAN II — REKOMENDASI SKENARIO TAMBAHAN
+# ============================================================
+
+
+# ----------------------------------------------------------------------------
+# R1. Ringkasan role
+# User: "ringkasan role" / "total role dan user"
+# Command: RoleReport.summary()
+# ----------------------------------------------------------------------------
+
+	🔐 *RINGKASAN ROLE*
+	📅 Snapshot: 16-10-2026
+	──────────
+	👤 Total Role       : 11
+	✅ Role Aktif       : 10
+	⛔ Role Nonaktif    :  1
+	──────────
+	🔑 Full Access      :  2 role
+	👥 Total User       : 27 user
+	──────────
+	📊 Top 3 Role dengan User Terbanyak:
+	   1. *ROLE007 · Driver* · 8 user
+	   2. *ROLE004 · ADMIN Operasional* · 5 user
+	   3. *ROLE010 · Finance* · 4 user
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R2. Role dengan user terbanyak
+# User: "role dengan user terbanyak" / "top role user"
+# Command: RoleReport.top_roles_by_user(limit=5)
+# ----------------------------------------------------------------------------
+
+	🔐 *TOP ROLE DENGAN USER TERBANYAK*
+	📅 Snapshot: 16-10-2026
+	──────────
+	1. *ROLE007 · Driver* · 8 user
+	2. *ROLE004 · ADMIN Operasional* · 5 user
+	3. *ROLE010 · Finance* · 4 user
+	4. *ROLE002 · ADMIN CCTV* · 3 user
+	5. *ROLE006 · Ketua Produksi* · 2 user
+	──────────
+	📈 Total Top 5: 22 user
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R3. Role dengan permission terbanyak
+# User: "role permission terbanyak" / "top role permission"
+# Command: RoleReport.top_roles_by_permission(limit=5)
+# ----------------------------------------------------------------------------
+
+	🔐 *TOP ROLE DENGAN PERMISSION TERBANYAK*
+	📅 Snapshot: 16-10-2026
+	──────────
+	1. *ROLE003 · ADMIN Finance* · 22 permission
+	2. *ROLE004 · ADMIN Operasional* · 18 permission
+	3. *ROLE008 · Supervisor Produksi* · 12 permission
+	4. *ROLE009 · Accounting* · 10 permission
+	5. *ROLE002 · ADMIN CCTV* · 6 permission
+	──────────
+	ℹ️ ROLE001 dan ROLE005 punya Full Access (semua permission).
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R4. Detail role lengkap dengan permission
+# User: "detail lengkap role admin finance"
+# Command: RoleReport.detail_role_with_permissions("ROLE003")
+# ----------------------------------------------------------------------------
+
+	📋 *DETAIL ROLE — ADMIN Finance*
+	🆔 Kode          : ROLE003
+	📊 Status        : AKTIF
+	🔑 Full Access   : tidak
+	📋 Permission    : 22 permission
+	👥 Jumlah User   : 4 user
+	✏️ Deskripsi     : Mengelola transaksi keuangan, invoice,
+	                   dan laporan finance.
+	──────────
+	📋 *Rincian Permission per Module*:
+
+	*penjualan* (4)
+	• create  · penjualan.create
+	• read    · penjualan.read
+	• update  · penjualan.update
+	• approve · penjualan.approve
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+
+	*invoice* (5)
+	• create  · invoice.create
+	• read    · invoice.read
+	• update  · invoice.update
+	• void    · invoice.void
+	• approve · invoice.approve
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+
+	*pembayaran* (3)
+	• create  · pembayaran.create
+	• read    · pembayaran.read
+	• update  · pembayaran.update
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+
+	… dan 10 permission lain.
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R5. Daftar user per role
+# User: "user role admin finance" / "siapa saja admin finance"
+# Command: RoleReport.users_by_role("ROLE003")
+# ----------------------------------------------------------------------------
+
+	🔐 *USER ROLE — ADMIN Finance*
+	🆔 Kode  : ROLE003
+	📊 Total : 4 user
+	──────────
+	1. *Budi Santoso* (U001) · AKTIF · jabatan: Finance Manager
+	2. *Siti Aminah* (U002) · AKTIF · jabatan: Staff Finance
+	3. *Rudi Hartono* (U003) · AKTIF · jabatan: Staff Finance
+	4. *Dewi Lestari* (U004) · AKTIF · jabatan: Staff Finance
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R6. Role tanpa user
+# User: "role tanpa user" / "role kosong"
+# Command: RoleReport.empty_roles()
+# ----------------------------------------------------------------------------
+
+	🔐 *ROLE TANPA USER*
+	📊 Total: 1 role
+	──────────
+	📎 *ROLE011 · GUEST*
+	🆔 Kode        : ROLE011
+	📊 Status      : NONAKTIF
+	👥 Jumlah User : 0
+	──────────
+	ℹ️ Role ini belum dipakai oleh user manapun.
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R7. Role tanpa permission
+# User: "role tanpa permission" / "role kosong permission"
+# Command: RoleReport.roles_without_permission()
+# ----------------------------------------------------------------------------
+
+	🔐 *ROLE TANPA PERMISSION*
+	📊 Total: 2 role
+	──────────
+	1. *ROLE011 · GUEST* · 0 permission
+	2. *ROLE012 · TESTING* · 0 permission
+	──────────
+	ℹ️ Lengkapi permission bila role akan diaktifkan.
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R8. Role per module
+# User: "role module invoice" / "siapa saja yang bisa akses invoice"
+# Command: RoleReport.by_module("invoice")
+# ----------------------------------------------------------------------------
+
+	🔐 *ROLE PER MODULE — invoice*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 3 role
+	──────────
+	1. *ROLE003 · ADMIN Finance*
+	   • create, read, update, void, approve
+	2. *ROLE004 · ADMIN Operasional*
+	   • create, read
+	3. *ROLE010 · Finance*
+	   • read
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R9. Role baru
+# User: "role baru" / "role terbaru"
+# Command: RoleReport.new_roles(limit=10)
+# ----------------------------------------------------------------------------
+
+	🔐 *ROLE BARU*
+	📅 Snapshot: 16-10-2026
+	──────────
+	1. ROLE012 · TESTING · 15-10-2026
+	2. ROLE011 · GUEST · 10-10-2026
+	3. ROLE010 · Finance · 05-10-2026
+	──────────
+	📈 Total: 3 role baru
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R10. Role per status
+# User: "role aktif" / "role nonaktif"
+# Command: RoleReport.by_status("AKTIF")
+# ----------------------------------------------------------------------------
+
+	🔐 *ROLE AKTIF*
+	📊 Total: 10 role
+	──────────
+	1. ROLE001 · OWNER · Full access: ya
+	2. ROLE002 · ADMIN CCTV · Full access: tidak
+	3. ROLE003 · ADMIN Finance · Full access: tidak
+	4. ROLE004 · ADMIN Operasional · Full access: tidak
+	5. ROLE005 · Developer (IT) · Full access: ya
+	6. ROLE006 · Ketua Produksi · Full access: tidak
+	7. ROLE007 · Driver · Full access: tidak
+	8. ROLE008 · Supervisor Produksi · Full access: tidak
+	9. ROLE009 · Accounting · Full access: tidak
+	10. ROLE010 · Finance · Full access: tidak
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R11. Audit role (perubahan terakhir)
+# User: "audit role admin finance" / "riwayat role"
+# Command: RoleReport.audit_role("ROLE003")
+# ----------------------------------------------------------------------------
+
+	🔐 *AUDIT ROLE — ADMIN Finance*
+	🆔 Kode  : ROLE003
+	📅 Periode: s/d 16-10-2026
+	──────────
+	📝 Riwayat Perubahan:
+	   1. 15-10-2026 · Permission invoice.void ditambahkan
+	   2. 10-10-2026 · Permission penjualan.approve ditambahkan
+	   3. 01-10-2026 · Role dibuat
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R12. Perbandingan role bulan ini vs bulan lalu
+# User: "bandingkan role bulan ini vs bulan lalu"
+# Command: RoleReport.compare_periods()
+# ----------------------------------------------------------------------------
+
+	🔐 *PERBANDINGAN ROLE*
+	📅 Oktober 2026 vs September 2026
+	──────────
+	Oktober 2026   : 11 role (10 aktif · 1 nonaktif)
+	September 2026 :  9 role ( 8 aktif · 1 nonaktif)
+	──────────
+	📈 Selisih Role : +2 (+22.2%)
+	📊 Status       : NAIK
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R13. User multi-role
+# User: "user multi role" / "user punya banyak role"
+# Command: RoleReport.multi_role_users()
+# ----------------------------------------------------------------------------
+
+	🔐 *USER DENGAN MULTI-ROLE*
+	📊 Total: 3 user
+	──────────
+	1. *Budi Santoso* (U001) · 2 role
+	   • ROLE003 · ADMIN Finance (primary)
+	   • ROLE008 · Supervisor Produksi
+	──────────
+	2. *Siti Aminah* (U002) · 2 role
+	   • ROLE003 · ADMIN Finance (primary)
+	   • ROLE002 · ADMIN CCTV
+	──────────
+	3. *Rudi Hartono* (U003) · 3 role
+	   • ROLE004 · ADMIN Operasional (primary)
+	   • ROLE008 · Supervisor Produksi
+	   • ROLE007 · Driver
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R14. Export Excel / CSV role
+# User: "download excel role" / "export csv role"
+# Command: RoleReport.export_excel() / export_csv()
+# ----------------------------------------------------------------------------
+
+	📥 *DOWNLOAD EXCEL ROLE*
+	📅 Periode : Semua
+	🧾 Jumlah  : 11 role
+	──────────
+	🔗 Link    : http://localhost:8000/role/xlsx
+	──────────
+	ℹ️ Kolom: role_id, role_code, role_name, description, status,
+	          full_access, jumlah_user, jumlah_permission
+
+
+# ----------------------------------------------------------------------------
+# R15. Kirim rekap role
+# User: "kirim rekap role" / "reminder role"
+# Command: RoleReport.send_recap()
+# ----------------------------------------------------------------------------
+
+	✅ Rekap role dikirim ke admin security (628131228751).
+
+	Jika tidak ada data:
+
+	🔐 *REKAP ROLE*
+	📅 16-10-2026
+	──────────
+	📭 Tidak ada data role untuk dikirim.
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R16. Role per permission tertentu
+# User: "role yang bisa invoice.approve"
+# Command: RoleReport.by_permission("invoice.approve")
+# ----------------------------------------------------------------------------
+
+	🔐 *ROLE DENGAN PERMISSION invoice.approve*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 2 role
+	──────────
+	1. *ROLE003 · ADMIN Finance*
+	   👥 4 user
+	2. *ROLE004 · ADMIN Operasional*
+	   👥 5 user
+	──────────
+	ℹ️ Role dengan Full Access (OWNER, Developer) otomatis
+	   punya permission ini.
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R17. Role dengan jabatan sama
+# User: "role dan jabatan" / "role dengan jabatan"
+# Command: RoleReport.with_jabatan()
+# ----------------------------------------------------------------------------
+
+	🔐 *ROLE & JABATAN*
+	📅 Snapshot: 16-10-2026
+	──────────
+	1. ROLE001 · OWNER
+	   Jabatan: Direktur
+	2. ROLE003 · ADMIN Finance
+	   Jabatan: Finance Manager, Staff Finance
+	3. ROLE007 · Driver
+	   Jabatan: Supir, Kenek
+	4. ROLE008 · Supervisor Produksi
+	   Jabatan: Supervisor, Ketua Shift
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R18. Validasi konsistensi role
+# User: "validasi role" / "cek konsistensi role"
+# Command: RoleReport.validate()
+# ----------------------------------------------------------------------------
+
+	🔐 *VALIDASI ROLE*
+	📅 Snapshot: 16-10-2026
+	──────────
+	✅ Role Aktif tanpa user   : 0
+	⚠️ Role Aktif tanpa perm   : 2
+	   • ROLE011 · GUEST
+	   • ROLE012 · TESTING
+	──────────────────────────────────────────────
+	✅ User tanpa role         : 0
+	✅ Role tanpa kode         : 0
+	──────────
+	📌 Periksa kembali role tanpa permission aktif.
+	──────────
+
+
+# ============================================================
+# CATATAN IMPLEMENTASI
+# ============================================================
+# Sumber data utama (security schema):
+#   - security.role              → master role
+#   - security.role_permission   → relasi role ↔ permission
+#   - security.user_role         → relasi user ↔ role
+#   - security.users             → data user (untuk jumlah user)
+#   - security.permission        → master permission
+#   - security.action_matrix     → cross-check role × module
+#
+# Aturan tampilan:
+#   - Daftar role: satu baris `<role_code> · <role_name>`,
+#     baris kedua indentasi `  Full access: <ya/tidak>`.
+#   - Detail role: label "🧾", "🆔", dsb. sejajar; kolom nilai
+#     mulai kolom 20.
+#   - Rincian permission per module dipisah garis "┈" (16 karakter).
+#   - Bila Full Access = ya, tidak perlu menampilkan daftar
+#     permission (cukup "SEMUA (full access)").
+#
+# Relasi & derivasi:
+#   - jumlah_user per role = COUNT(user_role WHERE role_id=? AND status='AKTIF')
+#   - jumlah_permission    = COUNT(role_permission WHERE role_id=? AND status='AKTIF')
+#   - full_access          = security.role.full_access
+#   - jabatan              = security.users.jabatan
+#
+# Method rekomendasi (R1–R18) perlu ditambahkan di service:
+#   summary(), top_roles_by_user(), top_roles_by_permission(),
+#   detail_role_with_permissions(), users_by_role(), empty_roles(),
+#   roles_without_permission(), by_module(), new_roles(), by_status(),
+#   audit_role(), compare_periods(), multi_role_users(),
+#   export_excel/csv(), send_recap(), by_permission(),
+#   with_jabatan(), validate().
+#
+# Semua nilai jumlah dan role adalah ilustrasi;
+# ganti dengan hasil query aktual dari tabel security.*.
+# ============================================================

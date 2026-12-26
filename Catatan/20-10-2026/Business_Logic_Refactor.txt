@@ -1,0 +1,365 @@
+================================================================================
+RINGKASAN PERCAKAPAN — ChatBot-MPA Business Logic Refactor
+Tanggal  : 2026-10-11 s/d 2026-10-12
+Topik    : Adapter B (PostgreSQL) + Logika Bisnis dari staging_master
+================================================================================
+
+
+================================================================================
+BAGIAN 1 — TITIK AWAL: AUDIT readme.aturan
+================================================================================
+
+Sumber masalah: Skema_PostgreSQL_Transaksi_Database2.xlsx (sheet readme.aturan)
+Fokus: penjualan, invoice, piutang berjalan, pembayaran, komisi, pendapatan.
+
+Temuan awal di scripts/db/downstream_data.py:
+
+  [B-1] pembayaran.jumlah_invoice over-count
+        - Menjumlahkan running sum per batch (salah).
+        - Perbaikan: MAX(jumlah_invoice) per (agen, batch), lalu SUM.
+
+  [B-2] piutang skip agen lunas (piutang_berjalan <= 0)
+        - Melanggar A.35 (lunas = 0) & A.42 (negatif = saldo kredit).
+        - Perbaikan: hapus skip, simpan semua agen.
+
+  [B-3] Invoice tidak punya nomor_invoice
+        - Melanggar A.18 (format INV/<kode customer>/<nomor urut>).
+        - Perbaikan: tambah kolom nomor_invoice + generator per customer.
+
+  [B-4] Guard urutan running sum per batch (komentar).
+
+Perbaikan diterapkan pada:
+  - scripts/db/003_transaksi_tables.sql (kolom nomor_invoice)
+  - scripts/db/005_indexes.sql (index nomor_invoice)
+  - scripts/db/downstream_data.py (rebuild_invoice/pembayaran/piutang)
+
+
+================================================================================
+BAGIAN 2 — PERTANYAAN: BISAKAH downstream_data.py JADI BUSINESS LOGIC BACKEND?
+================================================================================
+
+Jawaban singkat: BISA, tapi bukan as-is.
+
+Perbedaan fundamental:
+  Batch script                        Business logic backend
+  ──────────────────────────────────── ────────────────────────────
+  Manual CLI                          Event / HTTP request
+  TRUNCATE seluruh DB                 Per record / per unit
+  1 transaksi raksasa                 Per unit of work
+  create_by = 'system' hardcode       User terautentikasi
+  Tidak aman race                     Perlu lock / queue
+  Latensi detik-menit                 Milidetik-detik
+  Idempotency via TRUNCATE            Via business key / version
+
+Yang bisa langsung dipakai (pure domain):
+  - parse_number, parse_date_loose
+  - _round_termin, _is_boundary_row
+  - derive_agen_termin
+
+Yang harus diubah:
+  - Hapus TRUNCATE dari jalur request
+  - Ganti create_by='system' → actor
+  - Scope rebuild: per batch / agen / penjualan, bukan full
+  - Advisory lock per scope
+  - Idempotency (business key / rebuild_log)
+  - Async worker + retry + DLQ
+  - RBAC: siapa boleh trigger rebuild
+
+
+================================================================================
+BAGIAN 3 — AUDIT KRITIS: src/adapters/spreadsheet_b/transaksi.py
+================================================================================
+
+[BUG KRITIS B-1] _PGBridge._read CTE `pb`:
+  SELECT tanggal, nama_agen, nama_customer, pembayaran
+    FROM transaksi.pembayaran
+  → kolom `nama_customer` TIDAK ADA di transaksi.pembayaran
+  → PostgreSQL raise "column does not exist"
+  → seluruh laporan B rusak (silent karena _read_many menelan exception).
+
+[BUG KRITIS B-2] CTE `pi` join pada nama_customer → sama, tidak ada.
+
+[BUG KRITIS B-3] _update_row piutang WHERE nama_customer = :s → tidak ada.
+
+[BUG KRITIS B-4] _update_row pembayaran → tidak ada.
+
+[BUG KRITIS B-5] _update_row komisi pakai `tanggal = a["tanggal"]` (anchor
+  penjualan), padahal komisi.tanggal = MAX(penjualan.tanggal) per agen.
+
+[BUG KRITIS B-6] Fallback INSERT komisi: hitung indeks parameter SETELAH
+  mutasi dict → jumlah placeholder ≠ jumlah bind → ProgrammingError.
+
+Prinsip grain data (dari 003_transaksi_tables.sql):
+  - transaksi.penjualan  : per transaksi (tanggal, nama_customer)
+  - transaksi.piutang    : 1 baris per agen
+  - transaksi.pembayaran : 1 baris per agen
+  - transaksi.komisi     : 1 baris per agen
+
+
+================================================================================
+BAGIAN 4 — KEPUTUSAN DESAIN: RUNTIME DARI staging_master
+================================================================================
+
+User meminta:
+  "Logika bisnis sumber data-nya dari staging_master, tetapi melakukan
+   fungsi seperti downstream_data."
+
+Artinya:
+  SEBELUM (2 tahap):
+      Sheets → staging_master → (batch) downstream_data → transaksi.*
+              → report (wajib jadwalkan rebuild)
+
+  SESUDAH (1 tahap):
+      Sheets → staging_master → (runtime) derivasi → report
+              → on-demand, per request, tanpa materialisasi wajib
+
+Keputusan:
+  - transaksi.staging_master = source of truth runtime B
+  - Tabel downstream (penjualan/invoice/pembayaran/piutang/komisi/
+    pendapatan) hanya materialisasi OPSIONAL (untuk arsip/performa)
+  - downstream_data.py tetap ada, tapi bukan jalur wajib
+  - Update (pembayaran, komisi cair, jatuh tempo) ditulis ke staging
+
+
+================================================================================
+BAGIAN 5 — MODUL BARU: src/services/derivasi_b.py (kemudian derivasi.py)
+================================================================================
+
+API publik:
+  - parse_number(raw)              : parse "Rp8.000.000" / "8,000,000" / "1,5"
+  - parse_date_loose(raw)          : parse berbagai format tanggal + serial Excel
+  - derive_termin_hari(rows)       : A.2 termin per agen (kaskade 4 level)
+  - build_batches(rows, termin)    : A.3 batch per (agen, customer)
+  - compute_agen_aggregates(...)   : A.9 piutang, A.24–A.31 komisi
+  - build_ledger_rows(rows)        : main entry, output baris kanonik B
+  - build_ledger_rows_cached(...)  : versi cache TTL + revision hash
+  - invalidate_cache(agen)         : invalidasi cache per agen / semua
+
+Aturan bisnis yang diimplementasikan (readme.aturan):
+  A.1  sortir: nama_customer → nama_agen → tanggal
+  A.2  termin per agen dari gab jatuh_tempo + boundary
+  A.3  batch per (agen, customer), size = termin.hari
+  A.4  jatuh_tempo = batch.tanggal_mulai + termin_hari
+  A.6  grouping = (nama_agen, nama_customer)
+  A.7  PIUTANG PER INVOICE = running sum per batch
+  A.9  PIUTANG BERJALAN = Σ batch total − Σ pembayaran
+  A.22 kredit per unit = f(pengiriman, harga)
+  A.23 debit = komisi_per_unit × (kristal + serut)
+  A.24–A.31  saldo komisi = Σ kredit − Σ debit per agen
+
+
+================================================================================
+BAGIAN 6 — MODIFIKASI: src/adapters/spreadsheet_b/transaksi.py
+================================================================================
+
+Perubahan kunci di _PGBridge:
+
+  _list_sheets()
+    SEBELUM: UNION piutang + penjualan
+    SESUDAH: SELECT DISTINCT nama_agen FROM transaksi.staging_master
+
+  _read(sheet, filters)
+    SEBELUM: CTE join 4 tabel downstream (penjualan + piutang +
+             pembayaran + komisi) pada nama_customer → CRASH
+    SESUDAH: SELECT dari transaksi.staging_master agen →
+             derivasi.build_ledger_rows_cached() →
+             proyeksi ke baris kanonik B
+
+  _shape_for_report(row)
+    BARU: proyeksi baris kanonik B ke key yang dipakai pick() dan
+          seluruh report (TANGGAL, AGEN, KRISTAL, SERUT, HARGA,
+          JUMLAH, JATUH TEMPO, CATATAN JATUH TEMPO,
+          PIUTANG PER INVOICE, PEMBAYARAN, PIUTANG BERJALAN,
+          AMBIL/KIRIM, Komisi Nominal, Saldo Komisi, Komisi Cair,
+          __row_id)
+
+  _update_row(sheet, row_number, data)
+    SEBELUM: UPDATE multi-tabel downstream (piutang + pembayaran + komisi)
+    SESUDAH: UPDATE transaksi.staging_master (source of truth) +
+             invalidate_cache(agen)
+
+  _UPDATE_COLUMN_MAP (BARU)
+    Peta header kanonik → kolom staging_master:
+      PEMBAYARAN         → pembayaran
+      KOMISI CAIR        → kredit
+      JATUH TEMPO        → jatuh_tempo
+      PENERBITAN INVOICE → status_invoice
+      CATATAN JATUH TEMPO→ jatuh_tempo
+      PIUTANG BERJALAN   → piutang_berjalan
+      KOMISI NOMINAL     → debit
+      SALDO KOMISI       → saldo
+      dst.
+
+Konsumen yang TIDAK berubah:
+  - pick(), dec(), row_total(), norm(), exact_text()
+  - LedgerRow, BSheetDiscovery, BCustomerLedger
+  - BInvoiceLedgerAdapter, BPaymentLedgerAdapter,
+    BCommissionLedgerAdapter, BSalesLedgerAdapter
+  - write_row(), require_header()
+
+
+================================================================================
+BAGIAN 7 — VERIFIKASI END-TO-END
+================================================================================
+
+Fase 0 — Pre-flight:
+  ✓ PostgreSQL 18.6 / erp_sistadim / user erp_admin
+  ✓ Skema staging_master lengkap (19 kolom)
+  ✓ Modul derivasi importable (8 simbol)
+
+Fase 1 — Unit test pure functions:
+  ✓ parse_number, parse_date_loose, derive_termin_hari,
+    build_batches, compute_agen_aggregates, build_ledger_rows
+
+Fase 3 — Integration _PGBridge:
+  ✓ LIST_SHEETS: 67 agen
+  ✓ READ: 636 baris (ACONG GROUP)
+  ✓ _shape_for_report: keys kanonik lengkap
+  ✓ UPDATE_ROW → staging_master + invalidate cache
+
+Fase 4 — Reports (10 agen × 5 report = 50 test):
+  ✓ 50 pass, 0 fail
+  ✓ invoice, pembayaran, piutang, komisi, penjualan
+
+
+================================================================================
+BAGIAN 8 — BUGS YANG DITEMUKAN & DIPERBAIKI
+================================================================================
+
+[FIX-01] $PY tidak di-set
+  Masalah : bash: -: command not found
+  Sebab   : $PY kosong → shell mencoba jalankan `-`
+  Solusi  : export PY="$PWD/.venv/bin/python"
+
+[FIX-02] Module name mismatch
+  Masalah : ModuleNotFoundError: 'src.services.derivasi_b'
+  Sebab   : File aktual bernama src/services/derivasi.py (tanpa _b)
+  Solusi  : sed -i 's/derivasi_b/derivasi/g' \
+                  src/adapters/spreadsheet_b/transaksi.py
+
+[FIX-03] FIX-DATE-CMP (src/services/invoice_service.py)
+  Masalah : TypeError("'>=' not supported between instances of
+            'datetime.date' and 'datetime.datetime'")
+  Sebab   : _row_due_date() mengembalikan datetime
+            today = date.today() (date)
+            Python 3.10+ melarang perbandingan date vs datetime
+  Solusi  : Normalisasi jatuh_tempo ke .date() sebelum perbandingan
+  Lokasi  : invoice_service.py, blok `lewat_3_hari`
+
+[FIX-04] FIX-LOG-DROPPED (src/services/derivasi.py)
+  Masalah : Baris ber-jumlah di-skip silent karena tanggal invalid
+  Solusi  : Log warning sebelum build_batches, tampilkan:
+            - agen
+            - jumlah baris di-skip
+            - Σ jumlah
+            - master_id contoh
+
+[FIX-05] FIX-DATE-FMT (src/services/derivasi.py)
+  Masalah : 122 baris OIP AMBIL (Σ 24 juta) di-skip karena tanggal
+            format "01/01/26" (2-digit year) tidak dikenali
+  Sebab   : _DATE_FORMATS tidak memuat "%d/%m/%y", "%d-%m-%y", dst.
+  Solusi  : Tambah format 2-digit year (diletakkan SETELAH format
+            4-digit). Python strptime %y → 1969-2068, "26" → 2026.
+  Hasil   : Orphan turun dari 138 → 16 baris (hanya TAMBORA)
+
+
+================================================================================
+BAGIAN 9 — STATUS AKHIR (2026-10-12)
+================================================================================
+
+Cross-check 67 agen:
+  ✓ mismatch : 0
+  ✓ orphan   : 16 baris / 1,464,000 (hanya TAMBORA)
+  ✓ konsisten antara SQL staging dan derivasi
+
+Reports (10 agen × 5 = 50 test):
+  ✓ 50 pass, 0 fail
+
+Inventory patch:
+  [FIX-DATE-CMP]      src/services/invoice_service.py
+  [FIX-LOG-DROPPED]   src/services/derivasi.py
+  [FIX-DATE-FMT]      src/services/derivasi.py
+  [CHANGE-STAGING-RUNTIME]  src/adapters/spreadsheet_b/transaksi.py
+
+Karakteristik baru:
+  - Runtime B baca dari staging_master (source of truth)
+  - Derivasi A.1–A.31 dihitung on-demand
+  - Cache per agen TTL 30s + revision hash
+  - Update manual ditulis ke staging_master, outbox trigger fire
+  - Tabel downstream = materialisasi opsional (arsip/performa)
+
+
+================================================================================
+BAGIAN 10 — SISA PEKERJAAN
+================================================================================
+
+[PENDING-1] TAMBORA — 16 baris orphan (data issue, bukan kode)
+  - Tanggal = NULL murni
+  - Perlu cek: apakah baris transaksi sah atau baris formula rusak
+  - Aksi: data fix di Spreadsheet B / atau tambah filter subtotal
+  - Rekomendasi: biarkan warning muncul, minta admin lengkapi data
+
+[PENDING-2] Uji Reports 67 agen penuh (bukan hanya 10)
+  Command ada di dokumen
+
+[PENDING-3] Uji API HTTP via FastAPI + JWT
+  curl endpoint /invoice, /payment, /receivable, /commission
+
+[PENDING-4] Verifikasi Sync Worker & Outbox
+  Pastikan trigger sync.outbox menulis perubahan staging_master
+  untuk push balik ke Sheets
+
+[PENDING-5] Sync Sheets → staging (nama_customer, kristal, serut)
+  Pastikan tidak hilang di jalur sync
+
+[PENDING-6] Commit perubahan dengan pesan:
+  fix(b-adapter): runtime dari staging + derivasi on-demand
+
+  - FIX-DATE-FMT: terima format tanggal 2-digit year
+  - FIX-DATE-CMP: normalisasi datetime→date di invoice_service
+  - FIX-LOG-DROPPED: log warning baris orphan
+  - CHANGE-STAGING-RUNTIME: adapter B baca dari staging_master
+
+
+================================================================================
+BAGIAN 11 — COMMAND TERMINAL REFERENSI
+================================================================================
+
+Setup interpreter:
+  cd /home/nitesane98/Documents/ChatBot-MPA
+  export PY="$PWD/.venv/bin/python"
+  echo "PY=$PY"
+  "$PY" -V
+
+Verifikasi import:
+  "$PY" -c "from src.services.derivasi import build_ledger_rows; print('OK')"
+  "$PY" -c "from src.adapters.spreadsheet_b.transaksi import _PGBridge; print('OK')"
+
+Cek koneksi DB:
+  "$PY" -c "
+  from src.database.connection import pg_engine
+  from sqlalchemy import text
+  with pg_engine.connect() as c:
+      print(c.execute(text('SELECT version()')).scalar_one()[:60])
+  "
+
+Smoke test _PGBridge:
+  "$PY" -c "
+  from src.adapters.spreadsheet_b.transaksi import _PGBridge
+  b = _PGBridge()
+  sheets = b.request('LIST_SHEETS', '', source='B')
+  print(f'sheets: {len(sheets)}')
+  rows = b.request('READ', sheets[0], source='B', worksheet=sheets[0])
+  print(f'rows  : {len(rows)}')
+  "
+
+Cross-check 67 agen:
+  (skrip lengkap ada di percakapan)
+
+Uji Reports:
+  (skrip lengkap ada di percakapan)
+
+
+================================================================================
+AKHIR RINGKASAN
+================================================================================

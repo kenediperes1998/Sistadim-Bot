@@ -1,0 +1,1105 @@
+# 10_laporan_komisi.txt
+# ============================================================
+# Format output respon WhatsApp — LAPORAN KOMISI
+# ============================================================
+# BERKAITAN DENGAN: 03_laporan_penjualan.txt
+#   - Sumber data sama: transaksi.staging_master
+#   - Field dasar sama: tanggal, nama_agen, nama_customer,
+#     kristal, serut, kuantitas, harga, jumlah, batch
+#   - Laporan komisi = VIEW AGREGAT dari penjualan per agen,
+#     difokuskan pada kolom komisi (debit/kredit/saldo).
+#
+# Sumber data fisik:
+#   - transaksi.staging_master : landing zone (semua kolom TEXT)
+#       kolom: tanggal, nama_agen, nama_customer, kristal, serut,
+#              harga, jumlah, batch_id, batch_seq,
+#              debit, kredit, saldo
+#   - transaksi.batch          : total, seq, termin_hari
+#   - transaksi.agen / termin  : label termin agen
+#   - transaksi.customer       : alamat, no_telpon
+#
+# Kolom komisi (fisik staging_master):
+#   - debit  : komisi yang tercatat (nominal)
+#   - kredit : komisi yang sudah dibayarkan (cair)
+#   - saldo  : saldo berjalan (dari sheet)
+#
+# Blok per AGEN (header = nama agen), field pertama = Customer.
+#
+# Default generate() HANYA menampilkan agen saldo > 0.
+#   - status="semua"  → tampilkan semua (termasuk Rp0)
+#   - status="lunas"  → hanya saldo = 0
+#   - status="cair"   → sama dengan "lunas"
+#
+# Format header:
+#   💰 *LAPORAN KOMISI*
+#   📅 <periode>
+#   🔎 <filter opsional>
+#   ──────────
+#
+# Format blok agen (selaras dengan penjualan):
+#   📎 *<agen>*
+#   👤 Customer        : <nama_customer>
+#   📅 Tanggal         : DD-MM-YYYY
+#   🆔 Record          : DD-MM-YYYY/AGEN/CUSTOMER
+#   📦 Batch           : BATCH/<AGEN>/<seq> (seq n)
+#   💎 Es Kristal      : <qty> qty
+#   💎 Es Serut        : <qty> qty
+#   💎 Kuantitas       : <qty> qty
+#   💵 Harga           : Rp...
+#   🧾 Total           : Rp...
+#   💰 Debit           : Rp...
+#   💳 Kredit          : Rp...
+#   📊 Saldo           : Rp...
+#   ──────────
+#
+# Footer:
+#   📊 Total Saldo: Rp...
+#   📄 Halaman 1 · N dari M agen
+#   ──────────
+# ============================================================
+
+
+# ============================================================
+# BAGIAN I — SKENARIO YANG SUDAH DIDUKUNG
+# ============================================================
+
+
+# ----------------------------------------------------------------------------
+# 1. Laporan komisi default — hanya saldo > 0
+# User: "laporan komisi" / "komisi"
+# Command: KomisiReport.generate()
+# ----------------------------------------------------------------------------
+
+	💰 *LAPORAN KOMISI*
+	📅 Semua
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	📅 Tanggal         : 16-10-2026
+	🆔 Record          : 16-10-2026/KAMAL/TOKO JAYA
+	📦 Batch           : BATCH/KAMAL/001 (seq 1)
+	💎 Es Kristal      : 150 qty
+	💎 Es Serut        : 50 qty
+	💎 Kuantitas       : 200 qty
+	💵 Harga           : Rp10.000
+	🧾 Total           : Rp2.000.000
+	💰 Debit           : Rp100.000
+	💳 Kredit          : Rp75.000
+	📊 Saldo           : Rp25.000
+	──────────
+
+	📎 *CITRA*
+	👤 Customer        : TOKO MAKMUR
+	📅 Tanggal         : 15-10-2026
+	🆔 Record          : 15-10-2026/CITRA/TOKO MAKMUR
+	📦 Batch           : BATCH/CITRA/001 (seq 1)
+	💎 Es Kristal      : 80 qty
+	💎 Es Serut        : 20 qty
+	💎 Kuantitas       : 100 qty
+	💵 Harga           : Rp10.000
+	🧾 Total           : Rp1.000.000
+	💰 Debit           : Rp50.000
+	💳 Kredit          : Rp0
+	📊 Saldo           : Rp50.000
+	──────────
+
+	📊 Total Saldo: Rp75.000
+	📄 Halaman 1 · 2 dari 2 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 2. Filter agen / sheet
+# User: "laporan komisi KAMAL" / "komisi kamal"
+# Command: KomisiReport.generate(parameter="KAMAL", parameter_type="name")
+# Filter kolom: staging_master.nama_agen
+# ----------------------------------------------------------------------------
+
+	💰 *LAPORAN KOMISI*
+	📅 Semua
+	🔎 Agen: KAMAL
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	📅 Tanggal         : 16-10-2026
+	🆔 Record          : 16-10-2026/KAMAL/TOKO JAYA
+	📦 Batch           : BATCH/KAMAL/001 (seq 1)
+	💎 Es Kristal      : 150 qty
+	💎 Es Serut        : 50 qty
+	💎 Kuantitas       : 200 qty
+	💵 Harga           : Rp10.000
+	🧾 Total           : Rp2.000.000
+	💰 Debit           : Rp100.000
+	💳 Kredit          : Rp75.000
+	📊 Saldo           : Rp25.000
+	──────────
+
+	📊 Total Saldo: Rp25.000
+	📄 Halaman 1 · 1 dari 1 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 3. Filter customer
+# User: "komisi toko jaya" / "laporan komisi customer toko jaya"
+# Command: KomisiReport.generate(filters={"sub_agent": "TOKO JAYA"})
+# Filter kolom: staging_master.nama_customer
+# ----------------------------------------------------------------------------
+
+	💰 *LAPORAN KOMISI*
+	📅 Semua
+	🔎 Customer: TOKO JAYA
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	📅 Tanggal         : 16-10-2026
+	🆔 Record          : 16-10-2026/KAMAL/TOKO JAYA
+	📦 Batch           : BATCH/KAMAL/001 (seq 1)
+	💎 Es Kristal      : 150 qty
+	💎 Es Serut        : 50 qty
+	💎 Kuantitas       : 200 qty
+	💵 Harga           : Rp10.000
+	🧾 Total           : Rp2.000.000
+	💰 Debit           : Rp100.000
+	💳 Kredit          : Rp75.000
+	📊 Saldo           : Rp25.000
+	──────────
+
+	📊 Total Saldo: Rp25.000
+	📄 Halaman 1 · 1 dari 1 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 4. Status belum cair — saldo > 0
+# User: "komisi belum cair" / "laporan komisi belum cair"
+# Command: KomisiReport.unpaid_list()
+# Kriteria: saldo > 0
+# ----------------------------------------------------------------------------
+
+	💰 *LAPORAN KOMISI*
+	📅 Semua
+	🔎 Status: BELUM CAIR
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	📅 Tanggal         : 16-10-2026
+	🆔 Record          : 16-10-2026/KAMAL/TOKO JAYA
+	📦 Batch           : BATCH/KAMAL/001 (seq 1)
+	💎 Es Kristal      : 150 qty
+	💎 Es Serut        : 50 qty
+	💎 Kuantitas       : 200 qty
+	💵 Harga           : Rp10.000
+	🧾 Total           : Rp2.000.000
+	💰 Debit           : Rp100.000
+	💳 Kredit          : Rp75.000
+	📊 Saldo           : Rp25.000
+	──────────
+
+	📎 *CITRA*
+	👤 Customer        : TOKO MAKMUR
+	📅 Tanggal         : 15-10-2026
+	🆔 Record          : 15-10-2026/CITRA/TOKO MAKMUR
+	📦 Batch           : BATCH/CITRA/001 (seq 1)
+	💎 Es Kristal      : 80 qty
+	💎 Es Serut        : 20 qty
+	💎 Kuantitas       : 100 qty
+	💵 Harga           : Rp10.000
+	🧾 Total           : Rp1.000.000
+	💰 Debit           : Rp50.000
+	💳 Kredit          : Rp0
+	📊 Saldo           : Rp50.000
+	──────────
+
+	📊 Total Saldo: Rp75.000
+	📄 Halaman 1 · 2 dari 2 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 5. Status lunas / cair — saldo = 0
+# User: "komisi sudah cair" / "komisi lunas"
+# Command: KomisiReport.generate(filters={"status": "lunas"})
+# ----------------------------------------------------------------------------
+
+	💰 *LAPORAN KOMISI*
+	📅 Semua
+	🔎 Status: lunas
+	──────────
+
+	📎 *PUSPITEX*
+	👤 Customer        : TOKO PUSPITEX
+	📅 Tanggal         : 14-10-2026
+	🆔 Record          : 14-10-2026/PUSPITEX/TOKO PUSPITEX
+	📦 Batch           : BATCH/PUSPITEX/001 (seq 1)
+	💎 Es Kristal      : 100 qty
+	💎 Es Serut        : 0 qty
+	💎 Kuantitas       : 100 qty
+	💵 Harga           : Rp8.000
+	🧾 Total           : Rp800.000
+	💰 Debit           : Rp40.000
+	💳 Kredit          : Rp40.000
+	📊 Saldo           : Rp0
+	──────────
+
+	📊 Total Saldo: Rp0
+	📄 Halaman 1 · 1 dari 1 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 6. Status semua — termasuk Rp0
+# User: "semua komisi" / "laporan komisi semua"
+# Command: KomisiReport.generate(filters={"status": "semua"})
+# ----------------------------------------------------------------------------
+
+	💰 *LAPORAN KOMISI*
+	📅 Semua
+	🔎 Status: semua
+	──────────
+
+	📎 *PUSPITEX*
+	👤 Customer        : TOKO PUSPITEX
+	📅 Tanggal         : 14-10-2026
+	🆔 Record          : 14-10-2026/PUSPITEX/TOKO PUSPITEX
+	📦 Batch           : BATCH/PUSPITEX/001 (seq 1)
+	💎 Es Kristal      : 100 qty
+	💎 Es Serut        : 0 qty
+	💎 Kuantitas       : 100 qty
+	💵 Harga           : Rp8.000
+	🧾 Total           : Rp800.000
+	💰 Debit           : Rp40.000
+	💳 Kredit          : Rp40.000
+	📊 Saldo           : Rp0
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	📅 Tanggal         : 16-10-2026
+	🆔 Record          : 16-10-2026/KAMAL/TOKO JAYA
+	📦 Batch           : BATCH/KAMAL/001 (seq 1)
+	💎 Es Kristal      : 150 qty
+	💎 Es Serut        : 50 qty
+	💎 Kuantitas       : 200 qty
+	💵 Harga           : Rp10.000
+	🧾 Total           : Rp2.000.000
+	💰 Debit           : Rp100.000
+	💳 Kredit          : Rp75.000
+	📊 Saldo           : Rp25.000
+	──────────
+
+	📎 *CITRA*
+	👤 Customer        : TOKO MAKMUR
+	📅 Tanggal         : 15-10-2026
+	🆔 Record          : 15-10-2026/CITRA/TOKO MAKMUR
+	📦 Batch           : BATCH/CITRA/001 (seq 1)
+	💎 Es Kristal      : 80 qty
+	💎 Es Serut        : 20 qty
+	💎 Kuantitas       : 100 qty
+	💵 Harga           : Rp10.000
+	🧾 Total           : Rp1.000.000
+	💰 Debit           : Rp50.000
+	💳 Kredit          : Rp0
+	📊 Saldo           : Rp50.000
+	──────────
+
+	📊 Total Saldo: Rp75.000
+	📄 Halaman 1 · 3 dari 3 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 7. Filter min saldo
+# User: "komisi saldo minimal 50000"
+# Command: KomisiReport.generate(filters={"min_saldo": 50000})
+# ----------------------------------------------------------------------------
+
+	💰 *LAPORAN KOMISI*
+	📅 Semua
+	🔎 Min: 50000
+	──────────
+
+	📎 *CITRA*
+	👤 Customer        : TOKO MAKMUR
+	📅 Tanggal         : 15-10-2026
+	🆔 Record          : 15-10-2026/CITRA/TOKO MAKMUR
+	📦 Batch           : BATCH/CITRA/001 (seq 1)
+	💎 Es Kristal      : 80 qty
+	💎 Es Serut        : 20 qty
+	💎 Kuantitas       : 100 qty
+	💵 Harga           : Rp10.000
+	🧾 Total           : Rp1.000.000
+	💰 Debit           : Rp50.000
+	💳 Kredit          : Rp0
+	📊 Saldo           : Rp50.000
+	──────────
+
+	📊 Total Saldo: Rp50.000
+	📄 Halaman 1 · 1 dari 1 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 8. Filter max saldo
+# User: "komisi saldo maksimal 30000"
+# Command: KomisiReport.generate(filters={"max_saldo": 30000})
+# ----------------------------------------------------------------------------
+
+	💰 *LAPORAN KOMISI*
+	📅 Semua
+	🔎 Maks: 30000
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	📅 Tanggal         : 16-10-2026
+	🆔 Record          : 16-10-2026/KAMAL/TOKO JAYA
+	📦 Batch           : BATCH/KAMAL/001 (seq 1)
+	💎 Es Kristal      : 150 qty
+	💎 Es Serut        : 50 qty
+	💎 Kuantitas       : 200 qty
+	💵 Harga           : Rp10.000
+	🧾 Total           : Rp2.000.000
+	💰 Debit           : Rp100.000
+	💳 Kredit          : Rp75.000
+	📊 Saldo           : Rp25.000
+	──────────
+
+	📊 Total Saldo: Rp25.000
+	📄 Halaman 1 · 1 dari 1 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 9. Filter range saldo
+# User: "komisi saldo 20000 sampai 60000"
+# Command: KomisiReport.generate(filters={"min_saldo": 20000, "max_saldo": 60000})
+# ----------------------------------------------------------------------------
+
+	💰 *LAPORAN KOMISI*
+	📅 Semua
+	🔎 Min: 20000 | Maks: 60000
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	📅 Tanggal         : 16-10-2026
+	🆔 Record          : 16-10-2026/KAMAL/TOKO JAYA
+	📦 Batch           : BATCH/KAMAL/001 (seq 1)
+	💎 Es Kristal      : 150 qty
+	💎 Es Serut        : 50 qty
+	💎 Kuantitas       : 200 qty
+	💵 Harga           : Rp10.000
+	🧾 Total           : Rp2.000.000
+	💰 Debit           : Rp100.000
+	💳 Kredit          : Rp75.000
+	📊 Saldo           : Rp25.000
+	──────────
+
+	📎 *CITRA*
+	👤 Customer        : TOKO MAKMUR
+	📅 Tanggal         : 15-10-2026
+	🆔 Record          : 15-10-2026/CITRA/TOKO MAKMUR
+	📦 Batch           : BATCH/CITRA/001 (seq 1)
+	💎 Es Kristal      : 80 qty
+	💎 Es Serut        : 20 qty
+	💎 Kuantitas       : 100 qty
+	💵 Harga           : Rp10.000
+	🧾 Total           : Rp1.000.000
+	💰 Debit           : Rp50.000
+	💳 Kredit          : Rp0
+	📊 Saldo           : Rp50.000
+	──────────
+
+	📊 Total Saldo: Rp75.000
+	📄 Halaman 1 · 2 dari 2 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 10. Periode hari ini
+# User: "laporan komisi hari ini" / "komisi hari ini"
+# Command: KomisiReport.generate(parameter_type="today")
+# Filter kolom: staging_master.tanggal
+# ----------------------------------------------------------------------------
+
+	💰 *LAPORAN KOMISI*
+	📅 Hari Ini (16-10-2026)
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	📅 Tanggal         : 16-10-2026
+	🆔 Record          : 16-10-2026/KAMAL/TOKO JAYA
+	📦 Batch           : BATCH/KAMAL/001 (seq 1)
+	💎 Es Kristal      : 150 qty
+	💎 Es Serut        : 50 qty
+	💎 Kuantitas       : 200 qty
+	💵 Harga           : Rp10.000
+	🧾 Total           : Rp2.000.000
+	💰 Debit           : Rp100.000
+	💳 Kredit          : Rp75.000
+	📊 Saldo           : Rp25.000
+	──────────
+
+	📊 Total Saldo: Rp25.000
+	📄 Halaman 1 · 1 dari 1 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 11. Periode tanggal tertentu
+# User: "komisi 16-10-2026" / "laporan komisi tanggal 16-10-2026"
+# Command: KomisiReport.generate(parameter="16-10-2026", parameter_type="date")
+# ----------------------------------------------------------------------------
+
+	💰 *LAPORAN KOMISI*
+	📅 16-10-2026
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	📅 Tanggal         : 16-10-2026
+	🆔 Record          : 16-10-2026/KAMAL/TOKO JAYA
+	📦 Batch           : BATCH/KAMAL/001 (seq 1)
+	💎 Es Kristal      : 150 qty
+	💎 Es Serut        : 50 qty
+	💎 Kuantitas       : 200 qty
+	💵 Harga           : Rp10.000
+	🧾 Total           : Rp2.000.000
+	💰 Debit           : Rp100.000
+	💳 Kredit          : Rp75.000
+	📊 Saldo           : Rp25.000
+	──────────
+
+	📊 Total Saldo: Rp25.000
+	📄 Halaman 1 · 1 dari 1 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 12. Rentang tanggal bulan tertentu
+# User: "komisi 1 s/d 31 oktober 2026"
+# Command: KomisiReport.generate(parameter="1|10-2026", parameter_type="range")
+# ----------------------------------------------------------------------------
+
+	💰 *LAPORAN KOMISI*
+	📅 Tanggal 1 s.d. 31 (10-2026)
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	📅 Tanggal         : 16-10-2026
+	🆔 Record          : 16-10-2026/KAMAL/TOKO JAYA
+	📦 Batch           : BATCH/KAMAL/001 (seq 1)
+	💎 Es Kristal      : 150 qty
+	💎 Es Serut        : 50 qty
+	💎 Kuantitas       : 200 qty
+	💵 Harga           : Rp10.000
+	🧾 Total           : Rp2.000.000
+	💰 Debit           : Rp100.000
+	💳 Kredit          : Rp75.000
+	📊 Saldo           : Rp25.000
+	──────────
+
+	📎 *CITRA*
+	👤 Customer        : TOKO MAKMUR
+	📅 Tanggal         : 15-10-2026
+	🆔 Record          : 15-10-2026/CITRA/TOKO MAKMUR
+	📦 Batch           : BATCH/CITRA/001 (seq 1)
+	💎 Es Kristal      : 80 qty
+	💎 Es Serut        : 20 qty
+	💎 Kuantitas       : 100 qty
+	💵 Harga           : Rp10.000
+	🧾 Total           : Rp1.000.000
+	💰 Debit           : Rp50.000
+	💳 Kredit          : Rp0
+	📊 Saldo           : Rp50.000
+	──────────
+
+	📊 Total Saldo: Rp75.000
+	📄 Halaman 1 · 2 dari 2 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 13. Sortir saldo terbesar
+# User: "komisi urutkan saldo terbesar"
+# Command: KomisiReport.generate(filters={"sort_by": "saldo", "sort_dir": "desc"})
+# ----------------------------------------------------------------------------
+
+	💰 *LAPORAN KOMISI*
+	📅 Semua
+	──────────
+
+	📎 *CITRA*
+	👤 Customer        : TOKO MAKMUR
+	📅 Tanggal         : 15-10-2026
+	🆔 Record          : 15-10-2026/CITRA/TOKO MAKMUR
+	📦 Batch           : BATCH/CITRA/001 (seq 1)
+	💎 Es Kristal      : 80 qty
+	💎 Es Serut        : 20 qty
+	💎 Kuantitas       : 100 qty
+	💵 Harga           : Rp10.000
+	🧾 Total           : Rp1.000.000
+	💰 Debit           : Rp50.000
+	💳 Kredit          : Rp0
+	📊 Saldo           : Rp50.000
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	📅 Tanggal         : 16-10-2026
+	🆔 Record          : 16-10-2026/KAMAL/TOKO JAYA
+	📦 Batch           : BATCH/KAMAL/001 (seq 1)
+	💎 Es Kristal      : 150 qty
+	💎 Es Serut        : 50 qty
+	💎 Kuantitas       : 200 qty
+	💵 Harga           : Rp10.000
+	🧾 Total           : Rp2.000.000
+	💰 Debit           : Rp100.000
+	💳 Kredit          : Rp75.000
+	📊 Saldo           : Rp25.000
+	──────────
+
+	📊 Total Saldo: Rp75.000
+	📄 Halaman 1 · 2 dari 2 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 14. Pagination
+# User: "lanjut" / "halaman 2 komisi"
+# Command: KomisiReport.generate(filters={"page": 2, "size": 1})
+# ----------------------------------------------------------------------------
+
+	💰 *LAPORAN KOMISI*
+	📅 Semua
+	──────────
+
+	📎 *CITRA*
+	👤 Customer        : TOKO MAKMUR
+	📅 Tanggal         : 15-10-2026
+	🆔 Record          : 15-10-2026/CITRA/TOKO MAKMUR
+	📦 Batch           : BATCH/CITRA/001 (seq 1)
+	💎 Es Kristal      : 80 qty
+	💎 Es Serut        : 20 qty
+	💎 Kuantitas       : 100 qty
+	💵 Harga           : Rp10.000
+	🧾 Total           : Rp1.000.000
+	💰 Debit           : Rp50.000
+	💳 Kredit          : Rp0
+	📊 Saldo           : Rp50.000
+	──────────
+
+	📊 Total Saldo: Rp50.000
+	📄 Halaman 2 · 1 dari 2 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 15. Pencarian kata kunci
+# User: "cari komisi kamal"
+# Command: KomisiReport.generate(filters={"q": "KAMAL"})
+# Search keys: q / nama_customer / customer / nama_agen / agen / sheet
+# ----------------------------------------------------------------------------
+
+	💰 *LAPORAN KOMISI*
+	📅 Semua
+	🔎 Agen: KAMAL
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	📅 Tanggal         : 16-10-2026
+	🆔 Record          : 16-10-2026/KAMAL/TOKO JAYA
+	📦 Batch           : BATCH/KAMAL/001 (seq 1)
+	💎 Es Kristal      : 150 qty
+	💎 Es Serut        : 50 qty
+	💎 Kuantitas       : 200 qty
+	💵 Harga           : Rp10.000
+	🧾 Total           : Rp2.000.000
+	💰 Debit           : Rp100.000
+	💳 Kredit          : Rp75.000
+	📊 Saldo           : Rp25.000
+	──────────
+
+	📊 Total Saldo: Rp25.000
+	📄 Halaman 1 · 1 dari 1 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 16. Tidak ada data
+# User: "komisi agen XXX" (tidak ada)
+# ----------------------------------------------------------------------------
+
+	📭 Tidak ada data komisi untuk filter yang diminta.
+
+
+# ============================================================
+# BAGIAN II — REKOMENDASI SKENARIO TAMBAHAN
+# ============================================================
+
+
+# ----------------------------------------------------------------------------
+# R1. Ringkasan komisi semua agen
+# User: "ringkasan komisi" / "total komisi"
+# Command: KomisiReport.summary()
+# Selaras dengan 03_laporan_penjualan.txt §7 (RINGKASAN PENJUALAN)
+# ----------------------------------------------------------------------------
+
+	💰 *RINGKASAN KOMISI*
+	📅 Snapshot: 16-10-2026
+	──────────
+	📊 Total Agen       : 27
+	🧾 Jumlah Transaksi : 34
+	💵 Total Penjualan  : Rp42.500.000
+	💰 Total Debit      : Rp1.355.000
+	💳 Total Kredit     : Rp1.000.000
+	📊 Total Saldo      : Rp355.000
+	──────────
+	📊 Top 3 Saldo:
+	   1. *KAMAL* · Rp150.000
+	   2. *CITRA* · Rp125.000
+	   3. *HAUS* · Rp40.000
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R2. Rekap komisi per agen
+# User: "rekap komisi per agen" / "komisi semua agen"
+# Command: KomisiReport.by_agent()
+# Selaras dengan 03_laporan_penjualan.txt §10 (REKAP PER AGEN)
+# ----------------------------------------------------------------------------
+
+	💰 *REKAP KOMISI PER AGEN*
+	📅 Snapshot: 16-10-2026
+	──────────
+	1. *KAMAL* · Rp1.500.000 · Debit Rp600.000 · Kredit Rp450.000 · Saldo Rp150.000
+	2. *CITRA* · Rp1.000.000 · Debit Rp325.000 · Kredit Rp200.000 · Saldo Rp125.000
+	3. *PUSPITEX* · Rp800.000 · Debit Rp250.000 · Kredit Rp250.000 · Saldo Rp0
+	4. *HAUS* · Rp900.000 · Debit Rp140.000 · Kredit Rp100.000 · Saldo Rp40.000
+	5. *PAK OVRAL* · Rp800.000 · Debit Rp40.000 · Kredit Rp0 · Saldo Rp40.000
+	──────────
+	💰 Total Debit  : Rp1.355.000
+	💳 Total Kredit : Rp1.000.000
+	📊 Total Saldo  : Rp355.000
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R3. Total debit, kredit, saldo
+# User: "total debit komisi" / "total kredit komisi" / "total saldo komisi"
+# Command: KomisiReport.totals()
+# ----------------------------------------------------------------------------
+
+	💰 *TOTAL KOMISI*
+	📅 Snapshot: 16-10-2026
+	──────────
+	💰 Debit  : Rp1.355.000
+	💳 Kredit : Rp1.000.000
+	📊 Saldo  : Rp355.000
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R4. Komisi bulan ini
+# User: "komisi bulan ini" / "komisi oktober"
+# Command: KomisiReport.this_month()
+# Selaras dengan 03_laporan_penjualan.txt §8 (BULAN INI)
+# ----------------------------------------------------------------------------
+
+	💰 *KOMISI BULAN INI*
+	📅 Oktober 2026
+	──────────
+	🧾 Jumlah Agen     : 27
+	💵 Total Penjualan : Rp42.500.000
+	💰 Debit           : Rp1.355.000
+	💳 Kredit          : Rp1.000.000
+	📊 Saldo           : Rp355.000
+	──────────
+	📊 Agen Debit Terbesar : KAMAL (Rp600.000)
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R5. Komisi belum cair — compact
+# User: "komisi belum cair" / "daftar komisi belum cair"
+# Command: KomisiReport.unpaid_compact()
+# ----------------------------------------------------------------------------
+
+	💰 *KOMISI BELUM CAIR*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 5 agen · Rp355.000
+	──────────
+	1. *KAMAL* · Rp150.000
+	2. *CITRA* · Rp125.000
+	3. *HAUS* · Rp40.000
+	4. *PAK OVRAL* · Rp40.000
+	5. *KAPUK* · Rp0
+	──────────
+	📈 Total Saldo: Rp355.000
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R6. Komisi sudah cair / lunas
+# User: "komisi sudah cair" / "komisi lunas"
+# Command: KomisiReport.paid_compact()
+# ----------------------------------------------------------------------------
+
+	💰 *KOMISI SUDAH CAIR*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 10 agen · Rp1.000.000
+	──────────
+	1. *PUSPITEX* · Rp250.000
+	2. *KAMAL* · Rp450.000
+	3. *CITRA* · Rp200.000
+	4. *HAUS* · Rp100.000
+	5. *PAK OVRAL* · Rp0
+	──────────
+	📈 Total Kredit: Rp1.000.000
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R7. Top saldo komisi
+# User: "top saldo komisi" / "saldo komisi terbesar"
+# Command: KomisiReport.top_saldo(limit=5)
+# Selaras dengan 03_laporan_penjualan.txt §9 (PENJUALAN TERBESAR)
+# ----------------------------------------------------------------------------
+
+	💰 *TOP SALDO KOMISI*
+	📅 Snapshot: 16-10-2026
+	──────────
+	1. *KAMAL* · Rp150.000
+	2. *CITRA* · Rp125.000
+	3. *HAUS* · Rp40.000
+	4. *PAK OVRAL* · Rp40.000
+	5. *KAPUK* · Rp0
+	──────────
+	📈 Total Top 5: Rp355.000
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R8. Komisi terbesar
+# User: "komisi terbesar" / "komisi terbesar bulan ini"
+# Command: KomisiReport.top_komisi(limit=5)
+# ----------------------------------------------------------------------------
+
+	💰 *KOMISI TERBESAR*
+	📅 Snapshot: 16-10-2026
+	──────────
+	1. *KAMAL* · Debit Rp600.000 · Kredit Rp450.000 · Saldo Rp150.000
+	2. *CITRA* · Debit Rp325.000 · Kredit Rp200.000 · Saldo Rp125.000
+	3. *PUSPITEX* · Debit Rp250.000 · Kredit Rp250.000 · Saldo Rp0
+	4. *HAUS* · Debit Rp140.000 · Kredit Rp100.000 · Saldo Rp40.000
+	5. *PAK OVRAL* · Debit Rp40.000 · Kredit Rp0 · Saldo Rp40.000
+	──────────
+	📈 Total Top 5: Rp1.355.000
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R9. Komisi per customer
+# User: "komisi per customer" / "rekap komisi customer"
+# Command: KomisiReport.by_customer()
+# Selaras dengan 03_laporan_penjualan.txt §3 (CUSTOMER)
+# ----------------------------------------------------------------------------
+
+	💰 *REKAP KOMISI PER CUSTOMER*
+	📅 Snapshot: 16-10-2026
+	──────────
+	1. *TOKO JAYA* · KAMAL · Debit Rp100.000 · Kredit Rp75.000 · Saldo Rp25.000
+	2. *TOKO MAKMUR* · CITRA · Debit Rp50.000 · Kredit Rp0 · Saldo Rp50.000
+	3. *TOKO SENTOSA* · PAK OVRAL · Debit Rp40.000 · Kredit Rp0 · Saldo Rp40.000
+	──────────
+	💰 Total Debit  : Rp190.000
+	💳 Total Kredit : Rp75.000
+	📊 Total Saldo  : Rp115.000
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R10. Komisi per agen dan customer
+# User: "komisi per agen dan customer" / "detail komisi agen"
+# Command: KomisiReport.by_agent_customer()
+# ----------------------------------------------------------------------------
+
+	💰 *KOMISI PER AGEN & CUSTOMER*
+	📅 Snapshot: 16-10-2026
+	──────────
+	📎 *KAMAL*
+	   • TOKO JAYA · Debit Rp100.000 · Kredit Rp75.000 · Saldo Rp25.000
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+	📎 *CITRA*
+	   • TOKO MAKMUR · Debit Rp50.000 · Kredit Rp0 · Saldo Rp50.000
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+	📎 *PAK OVRAL*
+	   • TOKO SENTOSA · Debit Rp40.000 · Kredit Rp0 · Saldo Rp40.000
+	──────────
+	📈 Total Saldo: Rp115.000
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R11. Komisi per tanggal
+# User: "komisi per tanggal" / "rekap komisi harian"
+# Command: KomisiReport.by_date()
+# Selaras dengan 03_laporan_penjualan.txt §11 (REKAP PER TANGGAL)
+# ----------------------------------------------------------------------------
+
+	💰 *REKAP KOMISI PER TANGGAL*
+	📅 Periode: 01-10-2026 s/d 16-10-2026
+	──────────
+	1. 16-10-2026 · Debit Rp100.000 · Kredit Rp75.000 · Saldo Rp25.000
+	2. 15-10-2026 · Debit Rp50.000 · Kredit Rp0 · Saldo Rp50.000
+	3. 14-10-2026 · Debit Rp40.000 · Kredit Rp40.000 · Saldo Rp0
+	──────────
+	💰 Total Debit  : Rp190.000
+	💳 Total Kredit : Rp115.000
+	📊 Total Saldo  : Rp75.000
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R12. Perbandingan komisi bulan ini vs bulan lalu
+# User: "bandingkan komisi bulan ini vs bulan lalu"
+# Command: KomisiReport.compare_periods()
+# Selaras dengan 03_laporan_penjualan.txt §18 (PERBANDINGAN)
+# ----------------------------------------------------------------------------
+
+	💰 *PERBANDINGAN KOMISI*
+	📅 Oktober 2026 vs September 2026
+	──────────
+	Oktober 2026   : Debit Rp1.355.000 · Kredit Rp1.000.000 · Saldo Rp355.000
+	September 2026 : Debit Rp1.100.000 · Kredit Rp900.000 · Saldo Rp200.000
+	──────────
+	📈 Selisih Debit  : +Rp255.000 (+23.2%)
+	💰 Selisih Kredit : +Rp100.000 (+11.1%)
+	📊 Selisih Saldo  : +Rp155.000 (+77.5%)
+	📊 Status         : NAIK
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R13. Export Excel / CSV komisi
+# User: "download excel komisi" / "export csv komisi"
+# Command: KomisiReport.export_excel() / export_csv()
+# Selaras dengan 03_laporan_penjualan.txt (pola export)
+# ----------------------------------------------------------------------------
+
+	📥 *DOWNLOAD EXCEL KOMISI*
+	📅 Periode : Semua
+	🧾 Jumlah  : 27 agen
+	──────────
+	🔗 Link    : http://localhost:8000/komisi/xlsx
+	──────────
+	ℹ️ Kolom: tanggal, nama_agen, nama_customer, kristal, serut,
+	          kuantitas, harga, jumlah, batch_id, batch_seq,
+	          debit, kredit, saldo
+
+
+# ----------------------------------------------------------------------------
+# R14. Kirim rekap komisi
+# User: "kirim rekap komisi" / "reminder komisi"
+# Command: KomisiReport.send_recap()
+# ----------------------------------------------------------------------------
+
+	✅ Rekap komisi dikirim ke admin finance (628131228751).
+
+	Jika tidak ada data:
+
+	💰 *REKAP KOMISI*
+	📅 16-10-2026
+	──────────
+	📭 Tidak ada data komisi untuk dikirim.
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R15. Komisi dengan rate tertentu
+# User: "komisi rate 500" / "komisi rate Rp500"
+# Command: KomisiReport.by_rate(rate=500)
+# Catatan: `rate` adalah kolom TURUNAN (bukan kolom fisik);
+#          filter dilakukan setelah nilai rate dihitung oleh service.
+# ----------------------------------------------------------------------------
+
+	💰 *KOMISI RATE Rp500*
+	📅 Snapshot: 16-10-2026
+	──────────
+	1. *TOKO JAYA* · KAMAL · Debit Rp100.000 · Kredit Rp75.000 · Saldo Rp25.000
+	2. *TOKO MAKMUR* · CITRA · Debit Rp50.000 · Kredit Rp0 · Saldo Rp50.000
+	3. *TOKO SENTOSA* · PAK OVRAL · Debit Rp40.000 · Kredit Rp0 · Saldo Rp40.000
+	──────────
+	💰 Total Debit  : Rp190.000
+	💳 Total Kredit : Rp75.000
+	📊 Total Saldo  : Rp115.000
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R16. Detail komisi agen tertentu
+# User: "detail komisi KAMAL" / "riwayat komisi kamal"
+# Command: KomisiReport.detail_agent("KAMAL")
+# Selaras dengan 03_laporan_penjualan.txt §22 (KOMISI AGEN)
+# ----------------------------------------------------------------------------
+
+	📋 *DETAIL KOMISI — KAMAL*
+	👤 Agen            : KAMAL
+	📅 Periode         : s/d 16-10-2026
+	──────────
+	🧾 Jumlah Transaksi : 4
+	💵 Total Penjualan  : Rp4.500.000
+	💰 Debit            : Rp225.000
+	💳 Kredit           : Rp150.000
+	📊 Saldo            : Rp75.000
+	──────────
+	📝 Rincian per Transaksi:
+	   1. 16-10-2026 · Rp1.500.000 · Debit Rp75.000
+	   2. 14-10-2026 · Rp1.000.000 · Debit Rp50.000
+	   3. 10-10-2026 · Rp1.200.000 · Debit Rp60.000
+	   4. 05-10-2026 · Rp800.000 · Debit Rp40.000
+	──────────
+	ℹ️ Debit  = komisi yang tercatat.
+	   Kredit = komisi yang sudah dibayarkan.
+	   Saldo  = Debit - Kredit.
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R17. Detail komisi customer tertentu
+# User: "detail komisi TOKO JAYA" / "komisi toko jaya"
+# Command: KomisiReport.detail_customer("TOKO JAYA")
+# ----------------------------------------------------------------------------
+
+	📋 *DETAIL KOMISI — TOKO JAYA*
+	👤 Customer        : TOKO JAYA
+	👥 Agen            : KAMAL
+	📅 Tanggal         : 16-10-2026
+	🆔 Record          : 16-10-2026/KAMAL/TOKO JAYA
+	📦 Batch           : BATCH/KAMAL/001 (seq 1)
+	💎 Es Kristal      : 150 qty
+	💎 Es Serut        : 50 qty
+	💎 Kuantitas       : 200 qty
+	💵 Harga           : Rp10.000
+	🧾 Total           : Rp2.000.000
+	💰 Debit           : Rp100.000
+	💳 Kredit          : Rp75.000
+	📊 Saldo           : Rp25.000
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R18. Komisi yang sudah dibayar
+# User: "komisi sudah dibayar" / "komisi paid"
+# Command: KomisiReport.paid_invoices()
+# Kriteria: kredit > 0
+# Selaras dengan 03_laporan_penjualan.txt §18 (kredit > 0)
+# ----------------------------------------------------------------------------
+
+	💰 *KOMISI SUDAH DIBAYAR*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 10 agen · Rp1.000.000
+	──────────
+	1. *PUSPITEX* · Rp250.000
+	2. *KAMAL* · Rp450.000
+	3. *CITRA* · Rp200.000
+	4. *HAUS* · Rp100.000
+	──────────
+	📈 Total Dibayar: Rp1.000.000
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R19. Komisi yang belum dibayar sama sekali
+# User: "komisi belum dibayar" / "komisi nol kredit"
+# Command: KomisiReport.unpaid_no_payment()
+# Kriteria: kredit = 0
+# ----------------------------------------------------------------------------
+
+	💰 *KOMISI BELUM ADA PEMBAYARAN*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 5 agen · Rp355.000
+	──────────
+	1. *CITRA* · TOKO MAKMUR · Rp50.000
+	2. *PAK OVRAL* · TOKO SENTOSA · Rp40.000
+	3. *AHO* · TOKO AHO · Rp25.000
+	4. *KAPUK* · TOKO KAPUK · Rp20.000
+	──────────
+	📈 Total: Rp135.000
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R20. Validasi saldo komisi
+# User: "validasi saldo komisi" / "cek saldo komisi"
+# Command: KomisiReport.validate_saldo()
+# Catatan: saldo = kredit - debit. Bila negatif, service menormalkan ke 0.
+# ----------------------------------------------------------------------------
+
+	💰 *VALIDASI SALDO KOMISI*
+	📅 Snapshot: 16-10-2026
+	──────────
+	✅ *KAMAL* · sesuai
+	   Debit Rp100.000 - Kredit Rp75.000 = Saldo Rp25.000
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+	⚠️ *CITRA* · saldo negatif dibulatkan
+	   Debit Rp50.000 - Kredit Rp0 = Saldo Rp50.000
+	──────────
+	📌 Saldo negatif otomatis dianggap Rp0 oleh sistem.
+	──────────
+
+
+# ============================================================
+# CATATAN IMPLEMENTASI
+# ============================================================
+# Hubungan dengan 03_laporan_penjualan.txt:
+#   - Sumber data sama: transaksi.staging_master.
+#   - Laporan komisi = agregat per AGEN dari penjualan.
+#   - Field dasar yang SAMA dengan penjualan:
+#       Tanggal, Agen, Customer, Record, Batch,
+#       Es Kristal, Es Serut, Kuantitas, Harga, Total.
+#   - Field khusus komisi (berasal dari kolom debit/kredit/saldo):
+#       Debit, Kredit, Saldo.
+#
+# Struktur blok: header = nama AGEN, field pertama = Customer.
+# (sesuai permintaan user; di penjualan header = nomor transaksi)
+#
+# Skenario 1–16 sudah didukung oleh KomisiReport.generate().
+# Parameter periode mengikuti qf.resolve_period:
+#   today, yesterday, date, day, last_days, range, month (jika didukung qf).
+#
+# Filter yang sudah didukung:
+#   q / nama_customer / customer / nama_agen / agen / sheet,
+#   sub_agent / sub_agen,
+#   status / status_komisi (lunas, cair, semua, all, selain itu = belum cair),
+#   min_saldo, max_saldo,
+#   sort_by, sort_dir,
+#   page, size.
+#
+# Method rekomendasi (R1–R20) perlu ditambahkan di KomisiReport:
+#   summary(), by_agent(), totals(), this_month(), unpaid_compact(),
+#   paid_compact(), top_saldo(), top_komisi(), by_customer(),
+#   by_agent_customer(), by_date(), compare_periods(), export_excel(),
+#   export_csv(), send_recap(), by_rate(), detail_agent(),
+#   detail_customer(), paid_invoices(), unpaid_no_payment(),
+#   validate_saldo().
+#
+# Default generate() HANYA menampilkan saldo > 0.
+# Untuk semua data, gunakan filters={"status": "semua"}.
+#
+# CATATAN PENTING (verifikasi schema):
+#   - TIDAK ADA tabel `transaksi.komisi` — sudah DROP CASCADE.
+#   - TIDAK ADA kolom `rate` di staging_master; `rate` dihitung
+#     oleh CommissionService sebagai nilai TURUNAN.
+#   - `saldo` = `kredit - debit`; bisa negatif, service menormalkan ke 0.
+#
+# Semua nilai Rp adalah ilustrasi; ganti dengan hasil query aktual.
+# ============================================================

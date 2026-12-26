@@ -1,0 +1,313 @@
+PENJELASAN CARA SISTEM MENGIKUTI SPREADSHEET DAN MENGHASILKAN DATA YANG SAMA
+Sumber acuan: codebase SQL Sistadim-ERP
+(001–010, terutama 003_transaksi_tables.sql)
+================================================================================
+
+1. PRINSIP DASAR
+================================================================================
+`transaksi.staging_master` adalah landing zone / mirror mentah dari spreadsheet.
+Semua kolom utama di staging_master bertipe TEXT:
+    tanggal, nama_agen, nama_customer, kristal, serut, harga, jumlah,
+    total_invoice, jatuh_tempo, pembayaran, status_invoice,
+    piutang_berjalan, pengiriman, komisi, debit, kredit, saldo, catatan.
+
+Karena TEXT, import tidak boleh mengubah isi spreadsheet.
+Tujuan staging_master bukan menjadi hasil akhir, tetapi menyimpan data apa adanya
+agar proses derivasi bisa membaca, mem-parsing, dan membentuk batch invoice.
+
+Hasil akhir yang dibaca aplikasi adalah:
+    transaksi.v_ledger_b
+    + transaksi.batch_summary
+    + perhitungan status oleh src/services/invoice_status_service.py
+
+Jadi agar sistem "sama seperti spreadsheet", yang harus disamakan bukan hanya
+staging_master, tetapi juga:
+    - urutan baris import,
+    - parsing angka dan tanggal,
+    - ukuran batch per agen,
+    - alokasi pembayaran,
+    - definisi piutang berjalan,
+    - aturan status lunas.
+
+================================================================================
+2. ALUR DATA DARI SPREADSHEET SAMPAI HASIL
+================================================================================
+Alur:
+    Spreadsheet
+        -> import langsung
+        -> transaksi.staging_master (TEXT, urutan baris dijaga)
+        -> DeriveWorker / src/services/derivasi.py
+        -> transaksi.batch
+        -> transaksi.batch_summary
+        -> transaksi.v_ledger_b
+        -> InvoiceService / invoice_status_service.py
+        -> status invoice, catatan, warning
+
+Komponen penting:
+- `staging_master.master_id` adalah identity / nomor urut import.
+  Nomor ini dipakai untuk menjaga urutan baris seperti di spreadsheet.
+- `staging_master.batch_id`, `batch_seq`, `running_total` diisi oleh DeriveWorker.
+- `batch_summary` adalah materialisasi hasil derivasi per batch:
+      total_invoice, total_pembayaran, amount_paid, outstanding,
+      running_balance, next_invoice_exists, jatuh_tempo,
+      is_unpaid, is_overpaid, fifo_source, raw_source_marks_lunas.
+- `v_ledger_b` memproyeksikan kolom mentah staging_master + field `__*`
+  dari batch_summary. View ini TIDAK menghitung status bisnis.
+- Status bisnis dihitung oleh `invoice_status_service.py`
+  (compute_invoice_status / invoice_catatan / invoice_warning),
+  bukan oleh CASE di view.
+
+================================================================================
+3. PARSING NILAI AGAR SAMA DENGAN SPREADSHEET
+================================================================================
+Karena staging_master TEXT, sistem memakai helper:
+- `transaksi._to_num(t TEXT)` untuk mengubah angka TEXT menjadi NUMERIC.
+  Helper ini menangani:
+      - titik dan koma sebagai pemisah ribuan/desimal,
+      - format "1.234,56" dan "1,234.56",
+      - karakter non-digit dibuang.
+- `transaksi._to_date(t TEXT)` untuk mengubah tanggal TEXT menjadi DATE.
+  Helper ini menangani:
+      - YYYY-MM-DD,
+      - DD/MM/YYYY atau DD-MM-YYYY,
+      - serial date Excel 5–6 digit.
+
+Agar sama dengan spreadsheet:
+- Jangan meng-cast saat import. Biarkan TEXT.
+- Pastikan mapping kolom benar:
+      Spreadsheet A/TANGGAL        -> staging_master.tanggal
+      Spreadsheet B/AGEN           -> staging_master.nama_agen
+      Spreadsheet C/KRISTAL        -> staging_master.kristal
+      Spreadsheet D/SERUT          -> staging_master.serut
+      Spreadsheet E/HARGA          -> staging_master.harga
+      Spreadsheet F/JUMLAH         -> staging_master.jumlah
+      Spreadsheet J/PEMBAYARAN     -> staging_master.pembayaran
+      Spreadsheet G/STATUS         -> staging_master.status_invoice
+- Kolom F spreadsheet adalah nilai rupiah transaksi.
+  Di view, agregat nilai memakai `_to_num(jumlah)`.
+  Jadi kolom F harus masuk ke `staging_master.jumlah`.
+  Jika F hanya masuk ke `total_invoice`, hasil batch_summary bisa berbeda.
+- Jika spreadsheet memakai formula `=E2*C2+E2*D2`, nilai hasil formula itulah
+  yang diimport ke `jumlah`. Jangan mengandalkan formula spreadsheet hidup.
+
+================================================================================
+4. MEREKONSTRUKSI BATCH INVOICE SEPERTI SPREADSHEET
+================================================================================
+Di spreadsheet ACONG GROUP, invoice batch dibentuk per agen setiap 7 transaksi:
+    K = COUNTIF($B$1:Bn, Bn)
+    H = IF(MOD(K,7)=0,
+           SUMPRODUCT(($B$2:Bn=Bn)*(CEILING($K$2:Kn,7)=Kn)*$F$2:Fn),
+           "")
+
+Di spreadsheet GRAHA, batch dibentuk per agen setiap 10 transaksi:
+    K = COUNTIF($B$1:Bn, Bn)
+    H = IF(MOD(K,10)=0,
+           SUMPRODUCT(($B$153:Bn=Bn)*(CEILING($K$153:Kn,10)=Kn)*$F$153:Fn),
+           "")
+
+Padanan di sistem:
+1. `K = COUNTIF($B$1:Bn, Bn)` setara dengan nomor urut baris per agen.
+   Di SQL:
+       ROW_NUMBER() OVER (
+           PARTITION BY nama_agen
+           ORDER BY master_id
+       ) AS batch_seq
+   atau COUNT(*) OVER (PARTITION BY nama_agen ORDER BY master_id).
+   Kuncinya: urutan harus mengikuti `master_id` (urutan import spreadsheet),
+   bukan diurutkan ulang berdasarkan tanggal, kecuali spreadsheet memang
+   sudah tersortir tanggal dan tidak ada baris yang tertukar.
+
+2. `CEILING(K,7)` atau `CEILING(K,10)` setara dengan:
+       batch_index = CEILING(batch_seq / batch_size)
+   dengan batch_size:
+       7 untuk agen di ACONG GROUP,
+       10 untuk agen di GRAHA.
+
+3. `SUMPRODUCT(... * $F$2:Fn)` setara dengan:
+       total_invoice batch =
+           SUM(_to_num(jumlah))
+           untuk baris dengan nama_agen sama dan batch_index sama.
+
+4. Batch tidak boleh tercampur antar agen.
+   Karena `PARTITION BY nama_agen`, ACONG KIRIM hanya berbatch dengan
+   ACONG KIRIM, ACONG AMBIL hanya dengan ACONG AMBIL, MENCENG 2 (HORI)
+   hanya dengan MENCENG 2 (HORI), dan GRAHA hanya dengan GRAHA.
+
+5. Ukuran batch di sistem:
+   Berdasarkan 003_transaksi_tables.sql, `INVOICE_BATCH_SIZE` mengikuti
+   `transaksi.agen.termin_hari`.
+   `BInvoiceLedgerAdapter.resolve_cycle` memakai prioritas:
+       __termin_hari dari ledger
+       -> deteksi gap tanggal
+       -> settings.invoice_batch_size
+
+   Agar sama dengan spreadsheet:
+   - Set `agen.termin_hari = 7` untuk agen ACONG GROUP.
+   - Set `agen.termin_hari = 10` untuk agen GRAHA.
+   - Atau set `settings.invoice_batch_size` jika semua agen memakai
+     ukuran yang sama.
+   Jika `termin_hari` berbeda dari ukuran batch spreadsheet, batas invoice
+   akan berbeda dan hasil tidak akan sama.
+
+   Catatan penting:
+   Di sistem, `termin_hari` juga dipakai untuk jatuh tempo:
+       jatuh_tempo = batch.tanggal_selesai + agen.termin_hari + agen.overdue
+   Jadi jika `termin_hari` dijadikan ukuran batch, nilai itu sekaligus
+   memengaruhi jatuh tempo. Jika spreadsheet memakai termin jatuh tempo
+   yang berbeda dari ukuran batch, sistem saat ini belum memisahkan
+   keduanya; perlu penyesuaian skema atau pemetaan khusus.
+
+================================================================================
+5. AGAR NILAI PIUTANG PER INVOICE SAMA
+================================================================================
+Di spreadsheet, kolom H "PIUTANG PER INVOICE" berisi nilai invoice batch.
+Di sistem, nilai ini diproyeksikan sebagai:
+    v_ledger_b.__total_invoice
+    v_ledger_b.piutang_per_invoice (dari staging_master.running_total)
+
+Agar sama:
+- `batch_summary.total_invoice` harus diisi SUM(_to_num(jumlah)) per batch.
+- `staging_master.running_total` yang diproyeksikan sebagai
+  `piutang_per_invoice` harus diisi nilai invoice batch yang sama dengan H
+  spreadsheet, bukan saldo berjalan.
+- Pastikan `batch_id` dan `batch_index` konsisten per agen.
+- Pastikan tidak ada baris dengan `nama_agen` kosong yang ikut terhitung.
+  View `v_ledger_b` memfilter `nama_agen IS NOT NULL AND nama_agen <> ''`.
+
+================================================================================
+6. AGAR STATUS LUNAS / BELUM LUNAS SAMA
+================================================================================
+Di sistem, status tidak dihitung dari teks kolom G spreadsheet.
+Teks "LUNAS" di spreadsheet disimpan sebagai `status_invoice` mentah
+dan dapat dipakai sebagai `raw_source_marks_lunas`, tetapi status otoritatif
+dihitung oleh `invoice_status_service.py` berdasarkan batch_summary:
+    total_invoice, amount_paid, outstanding,
+    next_invoice_exists, is_unpaid, is_overpaid, fifo_source.
+
+Kriteria konsep:
+- amount_paid >= total_invoice dan outstanding <= 0 -> LUNAS.
+- amount_paid < total_invoice dan outstanding > 0 -> BELUM LUNAS /
+  KURANG BAYAR.
+- amount_paid > total_invoice -> LUNAS tetapi LEBIH BAYAR.
+- Jika belum ada invoice / total_invoice kosong -> bukan invoice.
+
+Agar sama dengan spreadsheet:
+- Pembayaran harus dialokasikan dengan aturan yang sama.
+- Sistem memakai FIFO per agen: pembayaran melunasi invoice tertua
+  lebih dahulu. Jika spreadsheet tidak memakai FIFO, hasil bisa berbeda.
+- Jika spreadsheet menandai "LUNAS" secara manual per invoice,
+  jangan langsung memakai teks itu. Simpan sebagai raw flag, lalu
+  kalibrasi aturan `compute_invoice_status` agar cocok.
+- `batch_summary.amount_paid`, `outstanding`, `is_unpaid`, `is_overpaid`,
+  dan `fifo_source` adalah sumber utama status. Jika `fifo_source`
+  berisi SOURCE_CONFLICT, perlu review manual.
+
+================================================================================
+7. AGAR PIUTANG BERJALAN SAMA
+================================================================================
+Di spreadsheet ACONG GROUP, kolom L "PIUTANG BERJALAN" memakai rumus baris:
+    L = F + L_sebelumnya - J
+Rumus ini berjalan global per baris sheet, bukan per agen.
+Jika baris agen berganti-ganti, saldo bisa terbawa antar agen.
+
+Di sistem, `v_ledger_b.piutang_berjalan` dihitung PER AGEN:
+    piutang_berjalan =
+        SUM(_to_num(jumlah)) per agen
+        - SUM(_to_num(pembayaran)) per agen
+Jadi secara desain sistem lebih benar untuk piutang per agen, tetapi
+NILAI BARISNYA TIDAK SAMA dengan kolom L spreadsheet jika spreadsheet
+mencampur agen dalam satu running balance.
+
+Jika ingin persis kolom L spreadsheet, buat view kompatibilitas global:
+    SELECT
+        master_id,
+        nama_agen,
+        _to_num(jumlah) AS jumlah_num,
+        _to_num(pembayaran) AS pembayaran_num,
+        SUM(
+            COALESCE(_to_num(jumlah),0)
+            - COALESCE(_to_num(pembayaran),0)
+        ) OVER (ORDER BY master_id) AS piutang_berjalan_global
+    FROM transaksi.staging_master;
+
+Jika ingin piutang berjalan per agen tetapi tetap running:
+    SUM(...) OVER (
+        PARTITION BY nama_agen
+        ORDER BY master_id
+    ) AS piutang_berjalan_per_agen
+
+Pilih salah satu sesuai definisi spreadsheet.
+Jangan membandingkan kolom L spreadsheet global dengan
+`v_ledger_b.piutang_berjalan` per agen, karena keduanya berbeda konsep.
+
+================================================================================
+8. AGAR JATUH TEMPO SAMA
+================================================================================
+Di sistem:
+    batch_summary.jatuh_tempo =
+        batch.tanggal_selesai
+        + agen.termin_hari
+        + agen.overdue
+
+`batch.tanggal_selesai` = MAX(_to_date(tanggal)) dalam batch.
+`agen.termin_hari` = termin hari.
+`agen.overdue` = tambahan hari keterlambatan, default 0.
+
+Agar sama dengan spreadsheet:
+- Pastikan `agen.termin_hari` dan `agen.overdue` sesuai.
+- Pastikan `tanggal_selesai` batch sama dengan tanggal terakhir batch
+  di spreadsheet.
+- Jika spreadsheet tidak menghitung jatuh tempo secara eksplisit,
+  kolom `jatuh_tempo_computed` tidak bisa dibandingkan langsung;
+  yang bisa dibandingkan adalah nilai invoice, pembayaran, dan status.
+
+================================================================================
+9. CHECKLIST AGAR HASIL SAMA DENGAN SPREADSHEET
+================================================================================
+1. Import spreadsheet apa adanya ke staging_master. Jangan cast.
+2. Pastikan mapping:
+       F/JUMLAH -> staging_master.jumlah
+       J/PEMBAYARAN -> staging_master.pembayaran
+       B/AGEN -> staging_master.nama_agen
+       A/TANGGAL -> staging_master.tanggal
+3. Jaga urutan baris import. `master_id` harus mengikuti urutan spreadsheet.
+4. Set ukuran batch per agen:
+       ACONG GROUP: agen.termin_hari = 7
+       GRAHA: agen.termin_hari = 10
+   atau set settings.invoice_batch_size jika seragam.
+5. Jalankan DeriveWorker sampai status derivasi FRESH.
+6. Pastikan batch_seq dihitung per agen dengan urutan master_id.
+7. Pastikan total_invoice batch = SUM(_to_num(jumlah)) per batch.
+8. Pastikan pembayaran dialokasikan FIFO per agen, atau sesuaikan
+   aturan jika spreadsheet memakai aturan lain.
+9. Bandingkan:
+       jumlah batch per agen,
+       total_invoice per batch,
+       amount_paid / outstanding,
+       status lunas,
+       piutang berjalan.
+10. Jika ada selisih, cek berurutan:
+       mapping kolom -> parsing angka/tanggal -> urutan baris ->
+       ukuran batch -> alokasi pembayaran -> definisi piutang berjalan.
+
+================================================================================
+10. RINGKASAN
+================================================================================
+- `staging_master` adalah mirror TEXT dari spreadsheet, bukan hasil akhir.
+- Sistem mengikuti spreadsheet melalui DeriveWorker yang:
+      membaca staging_master,
+      mem-parsing angka/tanggal,
+      menghitung batch_seq per agen,
+      membentuk batch_id dan batch_summary.
+- Rumus `COUNTIF($B$1:Bn,Bn)` setara dengan nomor urut per agen
+  berdasarkan urutan import (`master_id`).
+- Rumus `CEILING(K,7)` / `CEILING(K,10)` setara dengan batch_index
+  per agen dengan ukuran batch 7 atau 10.
+- Invoice tidak boleh tercampur antar agen; gunakan PARTITION BY nama_agen.
+- Status lunas otoritatif dihitung oleh invoice_status_service.py
+  dari batch_summary, bukan dari teks kolom G spreadsheet.
+- `v_ledger_b.piutang_berjalan` adalah piutang per agen,
+  sedangkan kolom L spreadsheet adalah running global per baris.
+  Jika ingin persis spreadsheet, buat view kompatibilitas running global.
+- Agar hasil sama, ukuran batch, urutan baris, mapping kolom,
+  parsing nilai, dan alokasi pembayaran harus disamakan.

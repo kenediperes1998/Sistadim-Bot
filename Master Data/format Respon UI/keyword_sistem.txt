@@ -1,0 +1,362 @@
+================================================================================
+DAFTAR SKENARIO PESAN USER — SEMUA LAPORAN (01–10)
+================================================================================
+
+Format:
+  <KODE> | <FRASA USER> | <METHOD/COMMAND>
+
+  File sumber:
+    01_laporan_produksi.txt
+    02_laporan_pengiriman.txt
+    03_laporan_penjualan.txt
+    04_laporan_jatuh_tempo.txt
+    05_laporan_piutang.txt
+    06_laporan_pembayaran.txt
+    07_laporan_invoice.txt
+    08_laporan_komisi.txt
+    09_laporan_penagihan.txt
+    10_laporan_customer_agen.txt (judul internal: 11_laporan_keterangan_agen.txt)
+================================================================================
+
+
+================================================================================
+01 — LAPORAN PRODUKSI
+================================================================================
+01-1    | "laporan produksi hari ini" / "produksi hari ini"                    | generate(parameter_type="today")
+01-2    | "laporan produksi kemarin" / "produksi kemarin"                      | generate(parameter_type="yesterday")
+01-3    | "produksi 15-10-2026" / "laporan produksi tanggal 15-10-2026"        | generate("15-10-2026","date")
+01-4    | "produksi tanggal 15" / "produksi day 15"                            | generate("15","day")
+01-5    | "produksi 7 hari terakhir" / "produksi 30 hari terakhir"             | generate(7,"last_days")
+01-6    | "produksi 01-10-2026 s/d 16-10-2026"                                 | generate("1|10-2026","range")
+01-7    | "produksi hari ini per shift" / "laporan produksi shift hari ini"    | generate(parameter_type="today_shift")
+01-8    | "produksi kemarin per shift"                                         | generate(parameter_type="yesterday_shift")
+01-9    | "produksi hari ini per produk" / "rekap produksi per produk hari ini"| generate(parameter_type="today_product")
+01-10   | "produksi kemarin per produk"                                        | generate(parameter_type="yesterday_product")
+01-11   | "produksi hari ini shift 1" / "produksi shift 2"                     | generate(filters={"shift":"1"})
+01-12   | "produksi es kristal" / "produksi kristal hari ini"                  | generate(filters={"produk":"Kristal"})
+01-13   | "produksi mesin M1" / "produksi M1 hari ini"                         | generate(filters={"mesin":"M1"})
+01-14   | "produksi hari ini shift 1 es kristal mesin M1"                      | generate(filters={"shift":"1","produk":"Kristal","mesin":"M1"})
+01-15   | "produksi 01-01-2026"                                                | generate("01-01-2020","date")  [empty]
+01-16   | "laporan produksi bulan ini" / "produksi tahun 2026"                 | generate(parameter_type="month")
+01-17   | "produksi tanggal abc"                                               | generate("abc","date")
+01-18   | "produksi tanggal 32 sampai 40"                                      | (invalid range)
+01-19   | "produksi 01-13-2026 s/d 16-13-2026"                                 | (invalid month range)
+
+R1      | "ringkasan produksi hari ini" / "total produksi hari ini"            | ProductionReport.summary()
+R2      | "rekap produksi per produk" / "total produksi per produk"            | ProductionReport.by_product()
+R3      | "rekap produksi per mesin" / "produksi M1 berapa?"                   | ProductionReport.by_mesin()
+R4      | "rekap produksi per shift" / "produksi shift 1"                      | ProductionReport.by_shift()
+R5      | "produksi terbesar hari ini" / "top produksi"                        | ProductionReport.top_production(limit=5)
+R6      | "bandingkan produksi hari ini vs kemarin"                            | ProductionReport.compare_periods()
+R7      | "download excel produksi" / "export csv produksi"                    | ProductionReport.export_excel() / export_csv()
+R8      | "kirim rekap produksi" / "reminder produksi"                         | ProductionReport.send_recap()
+R9      | "produk tanpa produksi" / "produk kosong"                            | ProductionReport.missing_products()
+R10     | "produksi M1 saja" / "hanya mesin M1"                                | ProductionReport.by_mesin(mesin="M1", only=True)
+R11     | "stok akhir produksi" / "sisa stok"                                  | ProductionReport.stok_akhir()
+R12     | "produksi per produk per shift" / "kristal shift 1 berapa?"          | ProductionReport.by_product_shift()
+R13     | "total susut hari ini" / "produksi pecah"                            | ProductionReport.losses()
+R14     | "produksi bersih" / "net produksi"                                   | ProductionReport.net_production()
+R15     | "rekap produksi harian" / "produksi 7 hari terakhir"                 | ProductionReport.daily_recap(days=7)
+R16     | "validasi stok akhir" / "cek stok produksi"                          | ProductionReport.validate_stock()
+
+
+================================================================================
+02 — LAPORAN PENGIRIMAN
+================================================================================
+02-1    | "laporan pengiriman hari ini" / "pengiriman hari ini"                 | generate(parameter_type="today")
+02-2    | "pengiriman kemarin" / "laporan pengiriman kemarin"                   | generate(parameter_type="yesterday")
+02-3    | "pengiriman 15-10-2026" / "laporan pengiriman tanggal 15-10-2026"     | generate("15-10-2026","date")
+02-4    | "pengiriman tanggal 15" / "pengiriman day 15"                         | generate("15","day")
+02-5    | "pengiriman 7 hari terakhir" / "pengiriman 30 hari terakhir"          | generate(7,"last_days")
+02-6    | "pengiriman 01-10-2026 s/d 16-10-2026"                                | generate("1|10-2026","range")
+02-7    | "pengiriman hari ini shift 1" / "pengiriman shift 2"                  | generate(filters={"shift":"1"})
+02-8    | "pengiriman mobil B 1234 XYZ" / "pengiriman B1234XYZ"                 | generate(filters={"mobil":"B 1234 XYZ"})
+02-9    | "pengiriman supir X" / "pengiriman driver X"                          | generate(filters={"supir":"X"})
+02-10   | "pengiriman Es Kristal" / "pengiriman es serut"                       | generate(filters={"produk":"Es Kristal"})
+02-11   | "pengiriman hari ini shift 1 mobil B 1234 XYZ supir X"                | generate(filters={"shift":"1","mobil":"B 1234 XYZ"})
+02-12   | "pengiriman mobil B 1234 XYZ dan B 5678 ABC"                          | generate(filters={"mobil":"B 1234 XYZ, B 5678 ABC"})
+02-13   | "pengiriman 01-01-2026"                                               | generate("01-01-2020","date")  [empty]
+02-14   | "pengiriman hari ini"                                                 | (sheet kosong)
+02-15   | "pengiriman supir XXX"                                                | generate(filters={"supir":"XXX"})
+02-16   | "pengiriman 30 hari terakhir"                                         | generate(30,"last_days")  [paging]
+
+R1      | "ringkasan pengiriman hari ini" / "total pengiriman hari ini"         | DeliveryReport.summary()
+R2      | "rekap pengiriman per shift" / "pengiriman shift 1"                   | DeliveryReport.by_shift()
+R3      | "rekap pengiriman per mobil" / "pengiriman per mobil"                 | DeliveryReport.by_mobil()
+R4      | "rekap pengiriman per supir" / "pengiriman per driver"                | DeliveryReport.by_supir()
+R5      | "rekap pengiriman per produk" / "total es kristal terkirim"           | DeliveryReport.by_product()
+R6      | "pengiriman terbesar hari ini" / "pickup terbesar"                    | DeliveryReport.top_pickups()
+R7      | "supir paling banyak kirim" / "top driver pengiriman"                 | DeliveryReport.top_driver()
+R8      | "mobil paling sering" / "top mobil pengiriman"                        | DeliveryReport.top_mobil()
+R9      | "bandingkan pengiriman hari ini vs kemarin"                           | DeliveryReport.compare_periods()
+R10     | "download excel pengiriman" / "export csv pengiriman"                 | DeliveryReport.export_excel() / export_csv()
+R11     | "daftar supir pengiriman" / "supir yang bertugas hari ini"            | DeliveryReport.daftar_supir()
+R12     | "daftar mobil pengiriman" / "mobil yang jalan hari ini"               | DeliveryReport.daftar_mobil()
+R13     | "pengiriman tanpa supir" / "mobil kosong"                             | DeliveryReport.missing_driver()
+R14     | "rekap pengiriman per tanggal" / "pengiriman harian"                  | DeliveryReport.daily_recap()
+R15     | "kirim rekap pengiriman" / "reminder pengiriman"                      | DeliveryReport.send_recap()
+
+
+================================================================================
+03 — LAPORAN PENJUALAN
+================================================================================
+03-1    | "laporan penjualan hari ini" / "penjualan hari ini"                   | generate(parameter_type="today")
+03-2    | "penjualan X" / "laporan penjualan X"                                 | generate("X","name")
+03-3    | "penjualan customer Y" / "penjualan Y"                                | generate(filters={"nama_customer":"Y"})
+03-4    | "penjualan 01-10-2026 s/d 16-10-2026"                                 | generate("1|10-2026","range")
+03-5    | "laporan penjualan hari ini"                                          | generate(parameter_type="today")  [db kosong]
+03-6    | "penjualan 01-01-2026"                                                | generate("01-01-2020","date")  [empty]
+03-7    | "total penjualan hari ini" / "berapa total penjualan hari ini?"       | generate(parameter_type="summary")
+03-8    | "total penjualan bulan ini" / "penjualan oktober"                     | (ringkasan bulan)
+03-9    | "penjualan terbesar hari ini" / "transaksi terbesar"                  | generate("5","top")
+03-10   | "rekap penjualan per agen" / "penjualan per agen"                     | generate(parameter_type="rekap_agen")
+03-11   | "rekap penjualan per tanggal" / "penjualan harian"                    | generate(parameter_type="rekap_tanggal")
+03-12   | "penjualan es kristal" / "berapa es serut terjual?"                   | generate(parameter_type="rekap_produk")
+03-13   | "detail penjualan X 16-10-2026" / "record 16-10-2026/X"               | (detail record)
+03-14   | "lanjut" / "halaman berikutnya" / "next"                              | (paging)
+03-15   | "penjualan X bulan ini" / "penjualan X 01-10 s/d 16-10"               | generate + filters
+03-16   | "agen yang pernah transaksi" / "daftar agen penjualan"                | generate(parameter_type="daftar_agen")
+03-17   | "agen yang belum ada penjualan hari ini" / "agen kosong hari ini"     | generate(parameter_type="agen_kosong")
+03-18   | "bandingkan penjualan hari ini vs kemarin" / "penjualan naik atau turun?" | generate("day","compare")
+03-19   | "cari penjualan X" / "penjualan dengan kata 'X'"                      | generate(filters={"q":"X"})
+03-20   | "penjualan agen X"                                                    | generate("X","name")
+03-21   | "penjualan X masuk batch berapa?" / "batch X 16-10"                   | generate("X","batch")
+03-22   | "komisi X berapa?" / "berapa komisi dari penjualan X?"                | generate("X","komisi")
+03-23   | "total komisi bulan ini" / "komisi oktober"                           | generate(parameter_type="komisi_bulan")
+03-24   | "komisi semua agen" / "rekap komisi agen"                             | generate(parameter_type="komisi_rekap")
+
+
+================================================================================
+04 — LAPORAN JATUH TEMPO
+================================================================================
+04-1    | "lihat invoice jatuh tempo" / "invoice jatuh tempo"                   | generate(parameter_type="due_soon")
+04-2    | "invoice outstanding" / "invoice belum lunas"                         | generate(parameter_type="outstanding")
+04-3    | "invoice jatuh tempo hari ini"                                        | generate(parameter_type="due_today")
+04-4    | "invoice jatuh tempo 7 hari" / "invoice jatuh tempo minggu ini"       | due_soon(7)
+04-5    | "invoice jatuh tempo bulan ini" / "invoice jatuh tempo oktober"       | this_month()
+04-6    | "invoice sudah lewat jatuh tempo" / "invoice overdue"                 | generate(parameter_type="overdue")
+04-7    | "invoice jatuh tempo X" / "invoice jatuh tempo agen X"                | list_due + filter agen
+04-8    | "invoice jatuh tempo customer Y"                                      | list_due + filter customer
+04-9    | "lanjut" / "halaman berikutnya"                                       | (paging)
+04-10   | "invoice jatuh tempo"                                                 | list_due  [empty]
+04-11   | "invoice belum ada jatuh tempo"                                       | generate(parameter_type="tanpa_jatuh_tempo")
+04-12   | "ringkasan invoice jatuh tempo" / "total invoice jatuh tempo"         | summary()
+04-13   | "kirim reminder invoice" / "reminder jatuh tempo"                     | overdue_reminder_response()
+04-14   | "kirim reminder invoice"                                              | (gagal kirim - preview)
+04-15   | "download excel invoice jatuh tempo"                                  | export_excel(filters={"due":True})
+04-16   | "export csv invoice jatuh tempo"                                      | export_csv(filters={"due":True})
+
+R1      | "invoice jatuh tempo batch 001" / "invoice jatuh tempo batch X 1"     | list_due + filter batch_index
+R2      | "invoice jatuh tempo hijau" / "invoice jatuh tempo warna pink"        | list_due + filter warna
+R3      | "invoice jatuh tempo bulan lalu" / "invoice jatuh tempo september"    | due_last_month()
+R4      | "invoice jatuh tempo 3 bulan ke depan" / "invoice jatuh tempo 90 hari"| due_soon(days=90)
+R5      | "invoice jatuh tempo hari ini jam berapa"                             | due_today_with_time()
+R6      | "invoice jatuh tempo urutkan nilai" / "invoice jatuh tempo terbesar dulu" | due_soon(sort="desc")
+R7      | "invoice jatuh tempo terkecil" / "invoice jatuh tempo terbesar"       | due_soon(sort asc/desc, limit)
+R8      | "invoice jatuh tempo per agen"                                        | due_soon(group_by="agen")
+R9      | "invoice jatuh tempo dengan catatan" / "invoice jatuh tempo ada catatan" | due_soon(has_note=True)
+R10     | "invoice jatuh tempo sudah dikirim reminder"                          | due_soon(reminded=True)
+R11     | "invoice jatuh tempo belum dikirim reminder"                          | due_soon(reminded=False)
+R12     | "top 5 invoice jatuh tempo" / "5 invoice jatuh tempo terbesar"        | due_soon(limit=5, sort="desc")
+R13     | "invoice jatuh tempo customer Y"                                      | due_soon(customer="Y")
+R14     | "invoice jatuh tempo yang sudah lunas"                                | paid_with_due_date()
+R15     | "invoice jatuh tempo belum dibayar" / "invoice jatuh tempo nol pembayaran" | due_soon(payment=0)
+
+
+================================================================================
+05 — LAPORAN PIUTANG
+================================================================================
+05-1    | "piutang X"                                                           | generate("X","name")
+05-2    | "piutang X"                                                           | generate("X","name")
+05-3    | "piutang X"                                                           | generate(...)  [lunas]
+05-4    | "piutang X"                                                           | generate(...)  [lebih bayar]
+05-5    | "laporan piutang hari ini" / "piutang hari ini"                       | generate(parameter_type="today")
+05-6    | "laporan piutang"                                                     | (fallback tanpa update hari ini)
+05-7    | "laporan piutang"                                                     | (database kosong)
+05-8    | "piutang X"                                                           | generate("X","drill_down")
+05-9    | "total piutang semua agen"                                            | generate(parameter_type="summary")
+05-10   | "laporan piutang semua agen" / "piutang semua agen"                   | generate(parameter_type="compact")
+
+
+================================================================================
+06 — LAPORAN PEMBAYARAN
+================================================================================
+06-1    | "laporan pembayaran X" / "pembayaran X"                               | generate("X","name")
+06-2    | "pembayaran X" / "sudah bayar belum X?"                               | generate("X","name")
+06-3    | "pembayaran X" / "X sudah lunas?"                                     | generate("X","name")
+06-4    | "pembayaran X" / "X lebih bayar?"                                     | generate("X","name")
+06-5    | "laporan pembayaran hari ini" / "pembayaran hari ini"                 | generate(parameter_type="today")
+06-6    | "laporan pembayaran hari ini"                                         | (fallback data terakhir)
+06-7    | "laporan pembayaran"                                                  | (database kosong)
+06-8    | "pembayaran X" / "detail pembayaran X"                                | generate("X","detail")
+06-9    | "total pembayaran semua agen" / "ringkasan pembayaran"                | generate(parameter_type="summary")
+06-10   | "laporan pembayaran semua agen" / "daftar pembayaran"                 | generate(parameter_type="compact")
+06-11   | "berapa jumlah pembayaran yang masuk hari ini?"                       | generate(parameter_type="today_total")
+06-12   | "berapa pembayaran masuk hari ini?"                                   | generate(parameter_type="today_total")  [empty fallback]
+06-13   | "pembayaran bulan ini" / "rekap pembayaran oktober"                   | generate(parameter_type="month_total")
+06-14   | "pembayaran terbesar hari ini" / "pembayaran terbesar bulan ini"      | generate(parameter_type="top")
+06-15   | "siapa agen yang belum bayar?" / "agen belum bayar"                   | generate(parameter_type="unpaid_agents")
+06-16   | "total pembayaran per agen"                                           | generate(parameter_type="per_agent")
+06-17   | "detail pembayaran X" / "riwayat pembayaran X"                        | generate("X","detail")
+06-18   | "pembayaran invoice INV/X/040"                                        | generate("INV/X/037","invoice")
+06-19   | "rekap pembayaran per tanggal" / "pembayaran 01-10 s/d 16-10"         | generate(parameter_type="rekap_tanggal")
+06-20   | "pembayaran agen X"                                                   | generate("X","name")
+
+
+================================================================================
+07 — LAPORAN INVOICE
+================================================================================
+07-9    | "ringkasan invoice" / "total invoice" / "summary invoice"             | summary()
+07-10A  | "invoice kemarin" / "invoice tanggal 15-10-2026"                      | generate(parameter_type="today"/"date")
+07-10B  | "invoice 01-10-2026 s/d 16-10-2026"                                   | generate("1|10-2026","range")
+07-11   | "invoice jatuh tempo detail" / "detail invoice jatuh tempo"           | due_window() / due_today() / due_soon()
+
+R1      | "invoice terbesar" / "invoice terbesar hari ini"                      | InvoiceReport.top_invoices(limit=10)
+R2      | "invoice per warna" / "invoice hijau"                                 | InvoiceReport.by_color(color="hijau")
+R3      | "download excel invoice X"                                            | InvoiceReport.export_excel(sheet_name="X")
+R4      | "invoice per batch" / "invoice batch 001"                             | InvoiceReport.by_batch(batch_index=1)
+R5      | "invoice jatuh tempo minggu ini"                                      | InvoiceReport.due_soon(days=7)
+R6      | "invoice sudah lewat jatuh tempo" / "invoice overdue"                 | InvoiceReport.overdue_only()
+R7      | "invoice belum ada jatuh tempo" / "invoice tanpa jatuh tempo"         | InvoiceReport.no_due_date()
+R8      | "invoice dengan catatan" / "invoice ada catatan"                      | InvoiceReport.with_note()
+R9      | "invoice per status peringatan"                                       | InvoiceReport.by_status(status="PERINGATAN")
+R10     | "export csv invoice"                                                  | InvoiceReport.export_csv()
+R11     | "kirim invoice ke customer"                                           | InvoiceReport.send_invoice_to_customer(no_inv, phone)
+R12     | "invoice outstanding per agen"                                        | InvoiceReport.outstanding_by_agent()
+R13     | "invoice jatuh tempo bulan ini"                                       | InvoiceReport.due_this_month()
+R14     | "invoice yang sudah dibayar"                                          | InvoiceReport.paid_invoices()
+R15     | "invoice yang belum dibayar sama sekali"                              | InvoiceReport.unpaid_no_payment()
+R16     | "invoice dengan diskon"                                               | InvoiceReport.with_discount()
+R17     | "invoice berdasarkan sales"                                           | InvoiceReport.by_sales(sales_name="...")
+R18     | "invoice tanpa agen" / "invoice agen kosong"                          | InvoiceReport.orphan_invoices()
+R19     | "invoice terbaru" / "5 invoice terakhir"                              | InvoiceReport.latest_invoices(limit=5)
+R20     | "bandingkan invoice bulan ini vs bulan lalu"                          | InvoiceReport.compare_periods()
+
+
+================================================================================
+08 — LAPORAN KOMISI
+================================================================================
+08-1    | "laporan komisi" / "komisi"                                           | generate()
+08-2    | "laporan komisi X" / "komisi X"                                       | generate("X","name")
+08-3    | "komisi Y" / "laporan komisi customer Y"                              | generate(filters={"sub_agent":"Y"})
+08-4    | "komisi belum cair" / "laporan komisi belum cair"                     | unpaid_list()  (komisi_unpaid_compact)
+08-5    | "komisi sudah cair" / "komisi lunas"                                  | generate(filters={"status":"lunas"})  (komisi_paid_compact)
+08-6    | "semua komisi" / "laporan komisi semua"                               | generate(filters={"status":"semua"})
+08-7    | "komisi saldo minimal 50000"                                          | generate(filters={"min_saldo":50000})
+08-8    | "komisi saldo maksimal 30000"                                         | generate(filters={"max_saldo":30000})
+08-9    | "komisi saldo 20000 sampai 60000"                                     | generate(filters={"min_saldo":20000,"max_saldo":60000})
+08-10   | "laporan komisi hari ini" / "komisi hari ini"                         | generate(parameter_type="today")
+08-11   | "komisi 16-10-2026" / "laporan komisi tanggal 16-10-2026"             | generate("16-10-2026","date")
+08-12   | "komisi 1 s/d 31 oktober 2026"                                        | generate("1|10-2026","range")
+08-13   | "komisi urutkan saldo terbesar"                                       | generate(filters={"sort_by":"saldo","sort_dir":"desc"})
+08-14   | "lanjut" / "halaman 2 komisi"                                         | generate(filters={"page":2,"size":1})
+08-15   | "cari komisi X"                                                       | generate(filters={"q":"X"})
+08-16   | "komisi agen X"                                                       | (empty)
+
+R1      | "ringkasan komisi" / "total komisi"                                   | KomisiReport.summary()
+R2      | "rekap komisi per agen" / "komisi semua agen"                         | KomisiReport.by_agent()
+R3      | "total debit komisi" / "total kredit komisi" / "total saldo komisi"   | KomisiReport.totals()
+R4      | "komisi bulan ini" / "komisi oktober"                                 | KomisiReport.this_month()
+R5      | "komisi belum cair" / "daftar komisi belum cair"                      | KomisiReport.unpaid_compact()
+R6      | "komisi sudah cair" / "komisi lunas"                                  | KomisiReport.paid_compact()
+R7      | "top saldo komisi" / "saldo komisi terbesar"                          | KomisiReport.top_saldo(limit=5)
+R8      | "komisi terbesar" / "komisi terbesar bulan ini"                       | KomisiReport.top_komisi(limit=5)
+R9      | "komisi per customer" / "rekap komisi customer"                       | KomisiReport.by_customer()
+R10     | "komisi per agen dan customer" / "detail komisi agen"                 | KomisiReport.by_agent_customer()
+R11     | "komisi per tanggal" / "rekap komisi harian"                          | KomisiReport.by_date()
+R12     | "bandingkan komisi bulan ini vs bulan lalu"                           | KomisiReport.compare_periods()
+R13     | "download excel komisi" / "export csv komisi"                         | KomisiReport.export_excel() / export_csv()
+R14     | "kirim rekap komisi" / "reminder komisi"                              | KomisiReport.send_recap()
+R15     | "komisi rate 500" / "komisi rate Rp500"                               | KomisiReport.by_rate(rate=500)
+R16     | "detail komisi X" / "riwayat komisi X"                                | KomisiReport.detail_agent("X")
+R17     | "detail komisi Y" / "komisi Y"                                        | KomisiReport.detail_customer("Y")
+R18     | "komisi sudah dibayar" / "komisi paid"                                | KomisiReport.paid_invoices()
+R19     | "komisi belum dibayar" / "komisi nol kredit"                          | KomisiReport.unpaid_no_payment()
+R20     | "validasi saldo komisi" / "cek saldo komisi"                          | KomisiReport.validate_saldo()
+
+
+================================================================================
+09 — LAPORAN PENAGIHAN
+================================================================================
+09-1    | "laporan penagihan" / "penagihan"                                     | generate()
+09-2    | "laporan penagihan X" / "penagihan X"                                 | generate("X","name")
+09-3    | "penagihan Y" / "laporan penagihan customer Y"                        | generate(filters={"sub_agent":"Y"})
+09-4    | "penagihan overdue" / "tagihan lewat jatuh tempo"                     | overdue_only()
+09-5    | "penagihan hari ini" / "tagihan jatuh tempo hari ini"                 | due_today()
+09-6    | "penagihan 7 hari ke depan" / "tagihan akan jatuh tempo"              | due_soon(7)
+09-7    | "penagihan 16-10-2026" / "laporan penagihan tanggal 16-10-2026"       | generate("16-10-2026","date")
+09-8    | "penagihan 01-10-2026 s/d 16-10-2026"                                 | generate("1|10-2026","range")
+09-9    | "penagihan bulan ini" / "penagihan oktober"                           | this_month()
+09-10   | "penagihan urutkan sisa terbesar"                                     | generate(filters={"sort_by":"sisa","sort_dir":"desc"})
+09-11   | "lanjut" / "halaman 2 penagihan"                                      | generate(filters={"page":2,"size":1})
+09-12   | "cari penagihan X"                                                    | generate(filters={"q":"X"})
+09-13   | "detail penagihan INV/X/037"                                          | detail_invoice("INV/X/037")
+09-14   | "penagihan agen X"                                                    | (empty)
+09-15   | "kirim reminder penagihan" / "reminder tagihan"                       | send_reminder()
+09-16   | "download excel penagihan" / "export csv penagihan"                   | export_excel() / export_csv()
+
+R1      | "ringkasan penagihan" / "total tagihan"                               | PenagihanReport.summary()
+R2      | "rekap penagihan per agen" / "penagihan semua agen"                   | PenagihanReport.by_agent()
+R3      | "rekap penagihan per customer" / "penagihan per customer"             | PenagihanReport.by_customer()
+R4      | "total tagihan" / "berapa total tagihan?"                             | PenagihanReport.totals()
+R5      | "penagihan prioritas" / "tagihan prioritas"                           | PenagihanReport.priority()
+R6      | "top tagihan" / "tagihan terbesar"                                    | PenagihanReport.top_tagihan(limit=5)
+R7      | "penagihan minggu ini" / "tagihan jatuh tempo minggu ini"             | PenagihanReport.due_this_week()
+R8      | "penagihan tanpa jatuh tempo" / "tagihan belum ada jatuh tempo"       | PenagihanReport.no_due_date()
+R9      | "penagihan dengan catatan" / "tagihan ada catatan"                    | PenagihanReport.with_note()
+R10     | "penagihan sudah diingatkan"                                          | PenagihanReport.reminded()
+R11     | "penagihan belum diingatkan"                                          | PenagihanReport.not_reminded()
+R12     | "penagihan batch 001" / "penagihan batch X 1"                         | PenagihanReport.by_batch(1)
+R13     | "penagihan hijau" / "penagihan warna pink"                            | PenagihanReport.by_color("hijau")
+R14     | "penagihan sudah dibayar sebagian"                                    | PenagihanReport.partially_paid()
+R15     | "penagihan belum dibayar" / "tagihan nol pembayaran"                  | PenagihanReport.unpaid_no_payment()
+R16     | "bandingkan penagihan bulan ini vs bulan lalu"                        | PenagihanReport.compare_periods()
+R17     | "penagihan sudah lunas" / "tagihan lunas"                             | PenagihanReport.paid_invoices()
+R18     | "validasi sisa tagihan" / "cek sisa tagihan"                          | PenagihanReport.validate_sisa()
+R19     | "kirim rekap penagihan" / "reminder penagihan"                        | PenagihanReport.send_recap()
+R20     | "penagihan dengan diskon" / "tagihan ada diskon"                      | PenagihanReport.with_discount()
+
+
+================================================================================
+10 — LAPORAN KETERANGAN AGEN
+File: 10_laporan_customer_agen.txt (judul internal: 11_laporan_keterangan_agen.txt)
+================================================================================
+10-1    | "laporan keterangan" / "keterangan agen"                              | KeteranganAgenReport.generate()
+10-2    | "agen peringatan" / "keterangan peringatan"                           | by_status("PERINGATAN")
+10-3    | "keterangan agen X" / "status agen X"                                 | generate(parameter="X")
+10-4    | "agen lancar" / "keterangan lancar"                                   | by_status("LANCAR")
+10-5    | "agen cash cpb" / "keterangan cash cpb"                               | by_status("CASH + CPB")
+10-6    | "agen tunggakan" / "agen ada tunggakan"                               | with_arrears()
+10-7    | "agen lewat jatuh tempo" / "agen overdue 3 hari"                      | overdue_3days()
+10-8    | "ringkasan keterangan" / "summary peringatan"                         | summary()
+10-9    | "rekap keterangan" / "keterangan per status"                          | by_status_all()
+10-10   | "agen invoice baru belum lunas"                                       | triggered_by_new_invoice()
+10-11   | "kirim reminder keterangan" / "kirim peringatan agen"                 | send_reminder()
+10-12   | "keterangan agen X"                                                   | (empty)
+10-13   | "download excel keterangan" / "export csv keterangan agen"            | export_excel() / export_csv()
+
+R1      | "keterangan agen per termin"                                          | KeteranganAgenReport.by_termin()
+R2      | "keterangan agen warna hijau" / "keterangan agen pink"                | KeteranganAgenReport.by_color(color="hijau")
+R3      | "top tunggakan agen" / "agen tunggakan terbesar"                       | KeteranganAgenReport.top_arrears(limit=5)
+R4      | "bandingkan keterangan bulan ini vs bulan lalu"                       | KeteranganAgenReport.compare_periods()
+R5      | "keterangan lengkap agen" / "detail keterangan agen"                  | KeteranganAgenReport.detail_agen("X")
+R6      | "agen cash naik peringatan"                                           | KeteranganAgenReport.escalated()
+R7      | "agen tanpa tunggakan" / "agen bersih"                                | KeteranganAgenReport.without_arrears()
+R8      | "kirim rekap keterangan" / "reminder keterangan"                      | KeteranganAgenReport.send_recap()
+
+
+================================================================================
+RINGKASAN JUMLAH
+================================================================================
+01 Produksi            : 35
+02 Pengiriman          : 31
+03 Penjualan           : 24
+04 Jatuh Tempo         : 31
+05 Piutang             : 10
+06 Pembayaran          : 20
+07 Invoice             : 24
+08 Komisi              : 36
+09 Penagihan           : 36
+10 Keterangan Agen     : 21
+--------------------------------------------------------------------------------
+TOTAL                  : 268 skenario

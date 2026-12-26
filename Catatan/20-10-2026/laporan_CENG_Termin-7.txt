@@ -1,0 +1,84 @@
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.fix_rebatch_all_agen --commit --agen "CENGKARENG 2"
+2026-10-27 11:26:17,345 [INFO] fix_rebatch_all_agen: Agen akan diproses: 1
+2026-10-27 11:26:17,354 [INFO] fix_rebatch_all_agen:   CENGKARENG 2                   SEBELUM rows=249   batch=48   avg=5.19
+2026-10-27 11:26:17,378 [INFO] src.services.derive_worker: derive_agen(CENGKARENG 2): memakai termin 7 hari dari DB (user override).
+2026-10-27 11:26:17,524 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=249   batch=48   avg=5.19 termin=7
+2026-10-27 11:26:17,526 [INFO] fix_rebatch_all_agen: ============================================================
+2026-10-27 11:26:17,526 [INFO] fix_rebatch_all_agen: SELESAI: 1 agen ok, 0 agen gagal.
+2026-10-27 11:26:17,526 [INFO] fix_rebatch_all_agen:   Suspicious per-customer sebelum: 0, sesudah: 0
+2026-10-27 11:26:17,526 [INFO] fix_rebatch_all_agen: ============================================================
+2026-10-27 11:26:17,526 [INFO] fix_rebatch_all_agen: Langkah berikutnya: jalankan verifikasi.
+2026-10-27 11:26:17,526 [INFO] fix_rebatch_all_agen:   python -m scripts.verify_batching_staging_master "<AGEN>"
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.show_invoice_unpaid "CENGKARENG 2"
+# Sheet     : CENGKARENG 2
+# Batch      : 3 BELUM LUNAS dari 48 total
+# Outstanding: Rp16.940.000
+
+==============================================================================
+BATCH  44   no_inv=INV/CENGKARENG 2/044   sub_agen=CENGKARENG 2
+Periode : 08-10-2026 s/d 14-10-2026
+Jatuh   : 21-10-2026   Status : PERINGATAN_3_HARI   Outstanding : Rp4.400.000
+------------------------------------------------------------------------------
+TANGGAL     NAMA                    KRISTAL  SERUT      HARGA         JUMLAH
+------------------------------------------------------------------------------
+08-10-2026  CENGKARENG 2                 85      0     11.000        935.000
+09-10-2026                              100      0     11.000      1.100.000
+10-10-2026                               95      0     11.000      1.045.000
+11-10-2026                              100      0     11.000      1.100.000
+12-10-2026                              100      0     11.000      1.100.000
+13-10-2026                              100      0     11.000      1.100.000
+14-10-2026                              100      0     11.000      1.100.000
+------------------------------------------------------------------------------
+TOTAL                                   680                        7.480.000
+TOTAL                                                              7.480.000
+------------------------------------------------------------------------------
+Note : Pembayaran Harap Transfer ke BANK BCA 287 2922777 A/N DINGIN ES BERSAMA CV
+==============================================================================
+
+==============================================================================
+BATCH  45   no_inv=INV/CENGKARENG 2/045   sub_agen=CENGKARENG 2
+Periode : 15-10-2026 s/d 21-10-2026
+Jatuh   : 28-10-2026   Status : LANCAR   Outstanding : Rp7.700.000
+------------------------------------------------------------------------------
+TANGGAL     NAMA                    KRISTAL  SERUT      HARGA         JUMLAH
+------------------------------------------------------------------------------
+15-10-2026  CENGKARENG 2                100      0     11.000      1.100.000
+16-10-2026                              100      0     11.000      1.100.000
+17-10-2026                              100      0     11.000      1.100.000
+18-10-2026                              100      0     11.000      1.100.000
+19-10-2026                              100      0     11.000      1.100.000
+20-10-2026                              100      0     11.000      1.100.000
+21-10-2026                              100      0     11.000      1.100.000
+------------------------------------------------------------------------------
+TOTAL                                   700                        7.700.000
+TOTAL                                                              7.700.000
+------------------------------------------------------------------------------
+Note : Pembayaran Harap Transfer ke BANK BCA 287 2922777 A/N DINGIN ES BERSAMA CV
+==============================================================================
+
+==============================================================================
+BATCH  46   no_inv=INV/CENGKARENG 2/046   sub_agen=CENGKARENG 2
+Periode : 22-10-2026 s/d 31-10-2026
+Jatuh   : 07-11-2026   Status : LANCAR   Outstanding : Rp4.840.000
+------------------------------------------------------------------------------
+TANGGAL     NAMA                    KRISTAL  SERUT      HARGA         JUMLAH
+------------------------------------------------------------------------------
+22-10-2026  CENGKARENG 2                100      0     11.000      1.100.000
+23-10-2026                              100      0     11.000      1.100.000
+24-10-2026                              100      0     11.000      1.100.000
+25-10-2026                              100      0     11.000      1.100.000
+26-10-2026                               40      0     11.000        440.000
+27-10-2026                                0      0     11.000              0
+28-10-2026                                0      0     11.000              0
+29-10-2026                                0      0     11.000              0
+30-10-2026                                0      0     11.000              0
+31-10-2026                                0      0     11.000              0
+------------------------------------------------------------------------------
+TOTAL                                   440                        4.840.000
+TOTAL                                                              4.840.000
+------------------------------------------------------------------------------
+Note : Pembayaran Harap Transfer ke BANK BCA 287 2922777 A/N DINGIN ES BERSAMA CV
+==============================================================================
+
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ 
+

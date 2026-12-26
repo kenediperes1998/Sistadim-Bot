@@ -1,0 +1,283 @@
+SKENARIO C — STATUS CASH_CPB
+====================================================================
+FOKUS SKENARIO:
+- Menampilkan proses terbentuknya status CASH_CPB.
+- AGEN                 : ACONG GROUP
+- SUB AGEN / CUSTOMER  : ACONG KIRIM dan ACONG AMBIL
+- sub_agen = customer
+- Status CASH_CPB dihitung per SUB AGEN / CUSTOMER.
+- Status AGEN ACONG GROUP diambil dari status terberat seluruh sub agen.
+====================================================================
+
+PARAMETER
+--------------------------------------------------------------------
+termin_hari       = 7 hari
+overdue           = 7 hari
+tanggal_terbit    = akhir periode batch
+due_date          = tanggal_terbit + termin_hari + overdue
+batas_peringatan  = due_date + 3 hari
+
+VARIABEL CUSTOM
+--------------------------------------------------------------------
+TOTAL_INVOICE_CUSTOM      = Rp18.000.000
+TOTAL_PEMBAYARAN_CUSTOM   = Rp14.500.000
+PIUTANG_BERJALAN_CUSTOM   = Rp3.500.000
+
+KONSISTENSI CUSTOM:
+Rp18.000.000 - Rp14.500.000 = Rp3.500.000  [OK]
+
+AGEN DAN SUB AGEN / CUSTOMER
+--------------------------------------------------------------------
+Nama Agen             : ACONG GROUP
+Sub Agen / Customer   : ACONG KIRIM
+Sub Agen / Customer   : ACONG AMBIL
+Berlaku untuk         : invoice Sub Agen Acong Kirim dan Sub Agen Acong Ambil
+
+ATURAN STATUS
+--------------------------------------------------------------------
+1. LANCAR
+   Jika tanggal evaluasi < due_date dan invoice belum lunas.
+
+2. JATUH_TEMPO
+   Jika due_date <= tanggal evaluasi < due_date + 3 hari
+   dan invoice belum lunas.
+
+3. PERINGATAN_3_HARI
+   Jika tanggal evaluasi >= due_date + 3 hari
+   dan masih ada sisa pembayaran atau belum pembayaran sama sekali.
+
+4. CASH_CPB
+   Jika invoice sudah berstatus PERINGATAN_3_HARI,
+   belum ada pembayaran pada invoice tersebut, dan invoice berikutnya
+   untuk SUB AGEN / CUSTOMER yang sama sudah terbit.
+
+5. LUNAS
+   Jika sisa pembayaran invoice = Rp0.
+
+STATUS SUB AGEN / CUSTOMER DAN AGEN
+--------------------------------------------------------------------
+Status SUB AGEN / CUSTOMER diambil dari status terberat invoice yang
+belum lunas milik sub agen tersebut:
+CASH_CPB > PERINGATAN_3_HARI > JATUH_TEMPO > LANCAR > LUNAS.
+
+Status AGEN ACONG GROUP diambil dari status terberat seluruh
+SUB AGEN / CUSTOMER di bawahnya.
+
+DAFTAR INVOICE PER BATCH — NOMINAL CUSTOM
+--------------------------------------------------------------------
+Total invoice custom = Rp18.000.000
+
+Batch  Periode                         Tgl Terbit    Due Date      Peringatan+3  Acong Kirim   Acong Ambil   Subtotal
+001    01-09-2026 s.d. 07-09-2026       07-09-2026    14-09-2026    17-09-2026    Rp1.000.000   Rp1.000.000   Rp2.000.000
+002    08-09-2026 s.d. 14-09-2026       14-09-2026    21-09-2026    24-09-2026    Rp1.000.000   Rp1.000.000   Rp2.000.000
+003    15-09-2026 s.d. 21-09-2026       21-09-2026    28-09-2026    01-10-2026    Rp1.000.000   Rp1.000.000   Rp2.000.000
+004    22-09-2026 s.d. 30-09-2026       30-09-2026    07-10-2026    10-10-2026    Rp1.000.000   Rp1.000.000   Rp2.000.000
+005    01-10-2026 s.d. 07-10-2026       07-10-2026    14-10-2026    17-10-2026    Rp1.125.000   Rp1.125.000   Rp2.250.000
+006    08-10-2026 s.d. 14-10-2026       14-10-2026    21-10-2026    24-10-2026    Rp1.625.000   Rp1.625.000   Rp3.250.000
+007    15-10-2026 s.d. 21-10-2026       21-10-2026    28-10-2026    31-10-2026    Rp1.000.000   Rp1.000.000   Rp2.000.000
+008    22-10-2026 s.d. 31-10-2026       31-10-2026    07-11-2026    10-11-2026    Rp1.250.000   Rp1.250.000   Rp2.500.000
+
+TOTAL ACONG KIRIM + ACONG AMBIL = Rp18.000.000
+
+RIWAYAT PEMBAYARAN DAN ALOKASI — CUSTOM
+--------------------------------------------------------------------
+Total pembayaran custom = Rp14.500.000
+Piutang berjalan custom = Rp3.500.000
+
+1. Tanggal 15-09-2026
+   Pembayaran masuk: Rp5.000.000
+
+   Invoice terbit sampai 15-09-2026:
+   - Batch 001 Acong Kirim dan Acong Ambil, terbit 07-09-2026, due 14-09-2026
+   - Batch 002 Acong Kirim dan Acong Ambil, terbit 14-09-2026, due 21-09-2026
+
+   Alokasi:
+   - Batch 001 Acong Kirim : Rp1.000.000
+   - Batch 001 Acong Ambil : Rp1.000.000
+   - Batch 002 Acong Kirim : Rp1.000.000
+   - Batch 002 Acong Ambil : Rp1.000.000
+   - Sisa                  : Rp1.000.000 dicatat sebagai uang muka/advance
+
+   Total alokasi invoice = Rp4.000.000
+   Advance               = Rp1.000.000
+
+2. Tanggal 30-09-2026
+   Pembayaran masuk: Rp5.000.000
+   Advance sebelumnya: Rp1.000.000
+   Dana tersedia: Rp6.000.000
+
+   Invoice terbit sampai 30-09-2026:
+   - Batch 003 Acong Kirim dan Acong Ambil, terbit 21-09-2026, due 28-09-2026
+   - Batch 004 Acong Kirim dan Acong Ambil, terbit 30-09-2026, due 07-10-2026
+
+   Alokasi:
+   - Batch 003 Acong Kirim : Rp1.000.000
+   - Batch 003 Acong Ambil : Rp1.000.000
+   - Batch 004 Acong Kirim : Rp1.000.000
+   - Batch 004 Acong Ambil : Rp1.000.000
+   - Sisa                  : Rp2.000.000 dicatat sebagai uang muka/advance
+
+   Total alokasi invoice = Rp4.000.000
+   Advance               = Rp2.000.000
+
+3. Tanggal 07-10-2026
+   Pembayaran masuk: Rp3.000.000
+   Advance sebelumnya: Rp2.000.000
+   Dana tersedia: Rp5.000.000
+
+   Invoice terbit pada 07-10-2026:
+   - Batch 005 Acong Kirim dan Acong Ambil, due 14-10-2026
+
+   Alokasi:
+   - Batch 005 Acong Kirim : Rp1.125.000
+   - Batch 005 Acong Ambil : Rp1.125.000
+   - Sisa                  : Rp2.750.000 dicatat sebagai uang muka/advance
+
+   Total alokasi invoice = Rp2.250.000
+   Advance               = Rp2.750.000
+
+4. Tanggal 14-10-2026
+   Pembayaran masuk: Rp1.500.000
+   Advance sebelumnya: Rp2.750.000
+   Dana tersedia: Rp4.250.000
+
+   Invoice terbit pada 14-10-2026:
+   - Batch 006 Acong Kirim dan Acong Ambil, due 21-10-2026
+
+   Alokasi:
+   - Batch 006 Acong Kirim : Rp1.625.000
+   - Batch 006 Acong Ambil : Rp1.625.000
+   - Sisa                  : Rp1.000.000 dicatat sebagai uang muka/advance
+
+   Total alokasi invoice = Rp3.250.000
+   Advance               = Rp1.000.000
+
+5. Tanggal 21-10-2026
+   Pembayaran masuk: Rp0
+   Advance sebelumnya: Rp1.000.000
+
+   Invoice terbit pada 21-10-2026:
+   - Batch 007 Acong Kirim dan Acong Ambil, due 28-10-2026
+
+   Alokasi advance:
+   - Batch 007 Acong Kirim : Rp1.000.000
+   - Batch 007 Acong Ambil : Rp0
+   - Advance akhir         : Rp0
+
+   Sisa invoice:
+   - Batch 007 Acong Ambil : Rp1.000.000 BELUM DIBAYAR
+   - Batch 008 Acong Kirim : Rp1.250.000 BELUM DIBAYAR
+   - Batch 008 Acong Ambil : Rp1.250.000 BELUM DIBAYAR
+
+REKAPITULASI CUSTOM
+--------------------------------------------------------------------
+Total invoice                 : Rp18.000.000
+Total pembayaran              : Rp14.500.000
+Total alokasi ke invoice      : Rp14.500.000
+Sisa advance                  : Rp0
+Piutang berjalan akhir        : Rp3.500.000
+
+Rincian piutang berjalan:
+- Batch 007 Acong Ambil : Rp1.000.000
+- Batch 008 Acong Kirim : Rp1.250.000
+- Batch 008 Acong Ambil : Rp1.250.000
+TOTAL                  : Rp3.500.000
+
+Rekap per Sub Agen / Customer:
+1. ACONG KIRIM
+   - Total invoice      : Rp9.000.000
+   - Total pembayaran   : Rp7.750.000
+   - Piutang berjalan   : Rp1.250.000
+   - Piutang            : Batch 008 Acong Kirim
+
+2. ACONG AMBIL
+   - Total invoice      : Rp9.000.000
+   - Total pembayaran   : Rp6.750.000
+   - Piutang berjalan   : Rp2.250.000
+   - Piutang            : Batch 007 Acong Ambil Rp1.000.000
+                          Batch 008 Acong Ambil Rp1.250.000
+
+PROSES TERBENTUKNYA CASH_CPB
+--------------------------------------------------------------------
+Tanggal 31-10-2026 — urutan proses:
+
+1. Evaluasi status invoice Batch 007 Acong Ambil:
+   - Due date        : 28-10-2026
+   - Batas +3 hari   : 31-10-2026
+   - Pembayaran      : Rp0
+   - Status          : PERINGATAN_3_HARI
+
+2. Penerbitan invoice Batch 008 Acong Ambil:
+   - Tanggal terbit  : 31-10-2026
+   - Invoice berikutnya untuk Sub Agen Acong Ambil sudah terbit.
+
+3. Cek aturan CASH_CPB:
+   - Invoice Batch 007 Acong Ambil sudah PERINGATAN_3_HARI  [YA]
+   - Invoice Batch 007 Acong Ambil belum ada pembayaran      [YA]
+   - Invoice berikutnya untuk Acong Ambil sudah terbit       [YA]
+   - Maka Sub Agen ACONG AMBIL masuk status CASH_CPB.
+
+AKSI CASH_CPB — ACONG AMBIL
+--------------------------------------------------------------------
+Pada 31-10-2026 setelah Batch 008 terbit:
+- Invoice baru Batch 008 Acong Ambil Rp1.250.000 wajib dibayar CASH.
+- Piutang berjalan Batch 007 Acong Ambil Rp1.000.000 dicicil.
+- Status Sub Agen Acong Ambil = CASH_CPB.
+- Status Agen Acong Group = CASH_CPB karena status terberat berasal
+  dari Sub Agen Acong Ambil.
+
+EVALUASI STATUS SUB AGEN / CUSTOMER DAN AGEN
+--------------------------------------------------------------------
+Tanggal Evaluasi   Sub Agen / Invoice              Status Invoice             Status Sub Agen / Customer        Status Agen Acong Group
+24-10-2026         Acong Ambil / Batch 007 Ambil   LANCAR                     LANCAR                            LANCAR
+28-10-2026         Acong Ambil / Batch 007 Ambil   JATUH_TEMPO                JATUH_TEMPO                       JATUH_TEMPO
+30-10-2026         Acong Ambil / Batch 007 Ambil   JATUH_TEMPO                JATUH_TEMPO                       JATUH_TEMPO
+31-10-2026         Acong Ambil / Batch 007 Ambil   PERINGATAN_3_HARI          PERINGATAN_3_HARI                 PERINGATAN_3_HARI
+31-10-2026         Acong Ambil / Batch 007 Ambil   PERINGATAN_3_HARI          CASH_CPB                          CASH_CPB
+(setelah Batch     Acong Ambil / Batch 008 Ambil   LANCAR                     karena Batch 008 Acong Ambil      karena Acong Ambil
+008 terbit)                                                                   sudah terbit dan 007 Ambil        masuk CASH_CPB
+                                                                              belum dibayar
+31-10-2026         Acong Kirim / Batch 008 Kirim   LANCAR                     LANCAR                            CASH_CPB
+(setelah Batch     Acong Ambil / Batch 007 Ambil   PERINGATAN_3_HARI          CASH_CPB                          (status terberat)
+008 terbit)
+10-11-2026         Acong Ambil / Batch 007 Ambil   PERINGATAN_3_HARI          CASH_CPB                          CASH_CPB
+                   Acong Ambil / Batch 008 Ambil   PERINGATAN_3_HARI          (status terberat dari Acong        (status terberat)
+                   Acong Kirim / Batch 008 Kirim   PERINGATAN_3_HARI          Ambil: CASH_CPB)
+                                                                              Acong Kirim: PERINGATAN_3_HARI
+
+KESIMPULAN SKENARIO C
+--------------------------------------------------------------------
+1. AGEN = ACONG GROUP.
+2. SUB AGEN / CUSTOMER = ACONG KIRIM dan ACONG AMBIL.
+3. Status CASH_CPB terbentuk pada 31-10-2026 untuk Sub Agen ACONG AMBIL.
+4. Pemicu CASH_CPB:
+   - Batch 007 Acong Ambil due date 28-10-2026.
+   - Batas PERINGATAN_3_HARI = 31-10-2026.
+   - Batch 007 Acong Ambil belum dibayar Rp0.
+   - Batch 008 Acong Ambil sudah terbit pada 31-10-2026.
+5. Aksi CASH_CPB:
+   - Batch 008 Acong Ambil Rp1.250.000 dibayar cash.
+   - Batch 007 Acong Ambil Rp1.000.000 dicicil.
+6. Status Agen Acong Group pada 31-10-2026 setelah Batch 008 terbit
+   adalah CASH_CPB.
+7. Total invoice custom      : Rp18.000.000
+   Total pembayaran custom   : Rp14.500.000
+   Piutang berjalan custom   : Rp3.500.000
+
+CATATAN PENGUBAHAN NILAI CUSTOM
+--------------------------------------------------------------------
+- Ubah TOTAL_INVOICE_CUSTOM, TOTAL_PEMBAYARAN_CUSTOM, dan
+  PIUTANG_BERJALAN_CUSTOM pada bagian VARIABEL CUSTOM.
+- Ubah nominal per invoice pada DAFTAR INVOICE PER BATCH agar totalnya
+  sama dengan TOTAL_INVOICE_CUSTOM.
+- Ubah riwayat pembayaran dan alokasi agar total alokasi sama dengan
+  TOTAL_PEMBAYARAN_CUSTOM.
+- Pastikan rumus berikut selalu benar:
+  TOTAL_INVOICE_CUSTOM - TOTAL_PEMBAYARAN_CUSTOM = PIUTANG_BERJALAN_CUSTOM.
+- Agar CASH_CPB terjadi, pastikan:
+  1) Ada invoice yang mencapai PERINGATAN_3_HARI.
+  2) Invoice tersebut belum dibayar.
+  3) Invoice berikutnya untuk sub agen/customer yang sama sudah terbit.
+====================================================================
+AKHIR FILE
+====================================================================

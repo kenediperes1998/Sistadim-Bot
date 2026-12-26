@@ -1,0 +1,363 @@
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python -c "
+from src.services.query_filter import find_parameter, find_filters
+
+# ─── Perubahan baru berfungsi ───
+assert find_parameter('piutang KAMAL') == ('KAMAL', 'name')
+assert find_parameter('piutang pak ovral') == ('ovral', 'name') or \
+       find_parameter('piutang pak ovral') == ('pak ovral', 'name') or \
+       find_parameter('piutang pak ovral') == ('ovral', 'name'), \
+       find_parameter('piutang pak ovral')
+print('[OK] find_parameter(piutang KAMAL) =', find_parameter('piutang KAMAL'))
+
+f = find_filters('piutang KAMAL', 'piutang')
+assert f.get('nama_customer', '').lower() == 'kamal', f
+print('[OK] find_filters(piutang KAMAL) =', f)
+
+# ─── Tidak regresi: 'piutang hari ini' tetap 'today' ───
+p, t = find_parameter('piutang hari ini')
+assert t == 'today', (p, t)
+print('[OK] find_parameter(piutang hari ini) =', (p, t), '(tidak regresi)')
+
+# ─── Tidak regresi: 'laporan piutang' tidak men-set nama_customer ───
+f = find_filters('laporan piutang', 'piutang')
+assert 'nama_customer' not in f, f
+print('[OK] find_filters(laporan piutang) =', f, '(tidak regresi)')
+
+# ─── Tidak regresi: 'piutang jatuh tempo' tetap 'invoice_jatuh_tempo' via caller ───
+# find_parameter tidak menangani 'jatuh tempo' (bukan wewenangnya), tapi
+# pastikan ia tidak salah return 'name' dengan value 'jatuh tempo'.
+p, t = find_parameter('piutang jatuh tempo')
+assert t != 'name', (p, t)
+print('[OK] find_parameter(piutang jatuh tempo) =', (p, t), '(bukan name)')
+"
+Traceback (most recent call last):
+  File "<string>", line 5, in <module>
+    assert find_parameter('piutang KAMAL') == ('KAMAL', 'name')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ # ─── 1. Import bersih (tidak ada syntax/import error) ───
+python -c "
+from src.reports.piutang_report import PiutangReport
+from src.services import query_filter as qf
+print('import OK')
+
+# Pastikan helper sentralisasi tersedia
+for name in ('search_values','search_any','search_sheets',
+             'search_values_multi','search_any_multi',
+             'parse_day_range','parse_date_range',
+             'resolve_period','filter_rows','sort_rows','paginate'):
+    assert hasattr(qf, name), name
+print('query_filter helpers OK')
+"
+import OK
+query_filter helpers OK
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ # ─── 2. Scenario 6: last_date_str harus MAX dari semua agen, bukan agen piutang terbesar ───
+python -c "
+from datetime import date
+from unittest.mock import patch
+from src.reports.piutang_report import PiutangReport
+
+# Data: KAMAL piutang TERBESAR (Rp5M) tapi tanggal LAMA (10-Okt).
+#       OTHER_AGEN piutang kecil tapi tanggal PALING BARU (15-Okt).
+agen_rows = [
+    {'agen':'KAMAL',     'tanggal':'2026-10-10', 'piutang_berjalan':5000000,
+     'jumlah':5000000, 'pembayaran':0, 'invoice_count':3,
+     'kristal':0,'serut':0,'harga':0},
+    {'agen':'CITRA',     'tanggal':'2026-10-14', 'piutang_berjalan':1500000,
+     'jumlah':1500000, 'pembayaran':0, 'invoice_count':2,
+     'kristal':0,'serut':0,'harga':0},
+    {'agen':'OTHER_AGEN','tanggal':'2026-10-15', 'piutang_berjalan':100000,
+     'jumlah':100000,'pembayaran':0,'invoice_count':1,
+     'kristal':0,'serut':0,'harga':0},
+]
+
+report = PiutangReport()
+# Cegah fetch invoice (tidak diperlukan untuk verifikasi ini)
+with patch.object(report, '_fetch_unpaid_invoices', return_value=[]):
+    r = report._render_multi(agen_rows, date(2026,10,16), parameter_type='today')
+
+msg = r['message']
+assert 'Tidak ada update Hari Ini' in msg, msg
+assert 'Data terakhir per 15-10-2026' in msg, f'BUG: {msg}'
+assert 'Menampilkan 3 piutang terkini' in msg
+print('[OK] Scenario 6 — last_date_str = MAX(15-Okt), bukan 10-Okt')
+print(msg)
+"
+[OK] Scenario 6 — last_date_str = MAX(15-Okt), bukan 10-Okt
+💰 *LAPORAN PIUTANG BERJALAN*
+📅 Tidak ada update Hari Ini. Data terakhir per 15-10-2026
+ℹ Menampilkan 3 piutang terkini (update terakhir: 15-10-2026).
+──────────
+📋 *KAMAL*
+👤 Agen                 : KAMAL
+📅 Transaksi terakhir   : 10-10-2026
+🧾 Invoice              : 3 invoice
+🧾 Jumlah_Invoice       : Rp5.000.000
+💰 Pembayaran           : tidak ada pembayaran
+📈 Piutang Berjalan     : Rp5.000.000
+📝 Keterangan           : Jumlah invoice Rp5.000.000 belum ada pembayaran, seluruhnya tercatat di piutang berjalan sebesar Rp5.000.000.
+──────────
+🧾 Invoice Belum Bayar : -
+──────────
+
+📋 *CITRA*
+👤 Agen                 : CITRA
+📅 Transaksi terakhir   : 14-10-2026
+🧾 Invoice              : 2 invoice
+🧾 Jumlah_Invoice       : Rp1.500.000
+💰 Pembayaran           : tidak ada pembayaran
+📈 Piutang Berjalan     : Rp1.500.000
+📝 Keterangan           : Jumlah invoice Rp1.500.000 belum ada pembayaran, seluruhnya tercatat di piutang berjalan sebesar Rp1.500.000.
+──────────
+🧾 Invoice Belum Bayar : -
+──────────
+
+📋 *OTHER_AGEN*
+👤 Agen                 : OTHER_AGEN
+📅 Transaksi terakhir   : 15-10-2026
+🧾 Invoice              : 1 invoice
+🧾 Jumlah_Invoice       : Rp100.000
+💰 Pembayaran           : tidak ada pembayaran
+📈 Piutang Berjalan     : Rp100.000
+📝 Keterangan           : Jumlah invoice Rp100.000 belum ada pembayaran, seluruhnya tercatat di piutang berjalan sebesar Rp100.000.
+──────────
+🧾 Invoice Belum Bayar : -
+──────────
+📈 Total Piutang Berjalan: Rp6.600.000
+📄 Halaman 1 · 3 dari 3 customer
+──────────
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ # ─── 3. Scenario 5: filter ke agen dengan update hari ini ───
+python -c "
+from datetime import date
+from unittest.mock import patch
+from src.reports.piutang_report import PiutangReport
+
+agen_rows = [
+    {'agen':'KAMAL','tanggal':'2026-10-16','piutang_berjalan':4000000,
+     'jumlah':4500000,'pembayaran':500000,'invoice_count':4,
+     'kristal':0,'serut':0,'harga':0},
+    {'agen':'CITRA','tanggal':'2026-10-14','piutang_berjalan':1500000,
+     'jumlah':1500000,'pembayaran':0,'invoice_count':2,
+     'kristal':0,'serut':0,'harga':0},
+]
+
+report = PiutangReport()
+with patch.object(report, '_fetch_unpaid_invoices', return_value=[]):
+    r = report._render_multi(agen_rows, date(2026,10,16), parameter_type='today')
+
+msg = r['message']
+assert 'Hari Ini (16-10-2026)' in msg, msg
+assert '*KAMAL*' in msg, msg
+assert '*CITRA*' not in msg, 'CITRA tidak update hari ini, tidak boleh tampil'
+assert '1 dari 1 customer' in msg, msg
+print('[OK] Scenario 5 — hanya KAMAL yang ditampilkan (update hari ini)')
+"
+[OK] Scenario 5 — hanya KAMAL yang ditampilkan (update hari ini)
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ # ─── 4. Scenario 7: tidak ada piutang sama sekali ───
+python -c "
+from datetime import date
+from src.reports.piutang_report import PiutangReport
+
+report = PiutangReport()
+# agen_rows kosong (semua piutang=0, atau tidak ada agen)
+r = report._render_multi([], date(2026,10,16), parameter_type='today')
+msg = r['message']
+assert 'Hari Ini (16-10-2026)' in msg
+assert 'Belum ada data piutang' in msg
+print('[OK] Scenario 7 — empty state')
+"
+[OK] Scenario 7 — empty state
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ # ─── 5. Parser: 'piutang KAMAL' sekarang memicu single-agen ───
+python -c "
+from src.services.query_filter import find_parameter, find_filters
+p, t = find_parameter('piutang KAMAL')
+assert (p, t) == ('KAMAL', 'name'), f'FIX gagal: {(p, t)}'
+f = find_filters('piutang KAMAL', 'piutang')
+assert f.get('nama_customer','').lower() == 'kamal', f'FIX gagal: {f}'
+print('[OK] piutang KAMAL → ({!r}, {!r}) filters={!r}'.format(p, t, f))
+
+# Pastikan 'piutang hari ini' TIDAK menjadi 'name' (prioritas periode)
+p2, t2 = find_parameter('piutang hari ini')
+assert t2 == 'today', f'Regresi: {(p2, t2)}'
+print('[OK] piutang hari ini → ({!r}, {!r}) (tidak regresi)'.format(p2, t2))
+
+# Pastikan 'laporan piutang' (tanpa nama) tidak men-set filter
+f3 = find_filters('laporan piutang', 'piutang')
+assert 'nama_customer' not in f3, f'Regresi: {f3}'
+print('[OK] laporan piutang → no nama_customer filter')
+"
+Traceback (most recent call last):
+  File "<string>", line 4, in <module>
+    assert (p, t) == ('KAMAL', 'name'), f'FIX gagal: {(p, t)}'
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: FIX gagal: ('kamal', 'name')
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ # ─── 6. Generate end-to-end: scenario 1 (single-agen, short labels) ───
+python -c "
+from datetime import date
+from unittest.mock import patch
+from src.reports.piutang_report import PiutangReport
+
+report = PiutangReport()
+# Mock service supaya tidak menyentuh DB
+class FakeService:
+    def list_sheets(self): return ['KAMAL','CITRA']
+    def summary_per_sub_agent(self, sheet):
+        if sheet == 'KAMAL':
+            return [{
+                'sub_agen': 'SUB-A', 'tanggal':'2026-09-20',
+                'kristal':0,'serut':0,'harga':0,
+                'jumlah':3500000,'pembayaran':500000,
+                'piutang_berjalan':3000000,'invoice_count':3,
+            }]
+        return [{
+            'sub_agen': 'SUB-B', 'tanggal':'2026-09-18',
+            'kristal':0,'serut':0,'harga':0,
+            'jumlah':1500000,'pembayaran':0,
+            'piutang_berjalan':1500000,'invoice_count':2,
+        }]
+report.service = FakeService()
+with patch.object(report, '_fetch_unpaid_invoices', return_value=[]):
+    r = report.generate('kamal', 'name',
+                        filters={'nama_customer':'kamal'})
+msg = r['message']
+assert '*KAMAL*' in msg, msg
+assert 'Tanggal' in msg, f'Label harus pendek (Tanggal), bukan panjang: {msg}'
+assert '*CITRA*' not in msg, 'CITRA harus difilter'
+assert 'Rp3.000.000' in msg and 'Rp500.000' in msg
+print('[OK] Scenario 1 — single-agen, short labels')
+print(msg[:400])
+"
+[OK] Scenario 1 — single-agen, short labels
+📋 *KAMAL*
+👤 Agen            : KAMAL
+📅 Tanggal         : 20-09-2026
+🧾 Invoice         : 3 invoice
+🧾 Jumlah_Invoice  : Rp3.500.000
+💰 Pembayaran      : Rp500.000
+📈 Piutang Berjalan: Rp3.000.000
+📝 Keterangan      : Jumlah invoice Rp3.500.000 dikurangi pembayaran sebesar Rp500.000, masih ada sisa Rp3.000.000 dan sudah ditambahkan ke piutang berjalan.
+──────────
+🧾 Invoice Belum Bayar : -
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ # ─── 7. Regresi — scenario 2, 3, 4 (semua varian single-agen) ───
+python -c "
+from datetime import date
+from unittest.mock import patch
+from src.reports.piutang_report import PiutangReport
+
+# Variasi keterangan
+cases = [
+    # (pembayaran, piutang, expected_fragment)
+    (0,     1500000,  'belum ada pembayaran'),
+    (4000000, 0,      'invoice sudah lunas'),
+    (1500000, -300000,'melebihi invoice. Sisa kredit'),
+]
+report = PiutangReport()
+for pemb, pii, frag in cases:
+    row = {'agen':'X','tanggal':'2026-09-20',
+           'kristal':0,'serut':0,'harga':0,
+           'jumlah':1500000,'pembayaran':pemb,
+           'piutang_berjalan':pii,'invoice_count':1}
+    with patch.object(report, '_fetch_unpaid_invoices', return_value=[]):
+        lines = report._render_agen_block(row, long_labels=False)
+    msg = '\n'.join(lines)
+    assert frag in msg, f'FIX gagal: {frag!r} tidak ada di {msg[:300]}'
+print('[OK] Scenario 2, 3, 4 — semua varian keterangan')
+"
+[OK] Scenario 2, 3, 4 — semua varian keterangan
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ 
+
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python -c "
+from src.services.query_filter import find_parameter, find_filters
+
+# ─── Perubahan baru berfungsi (case-insensitive; parser normalisasi ke lowercase) ───
+p, t = find_parameter('piutang KAMAL')
+assert (p, t) == ('kamal', 'name'), f'FIX gagal: {(p, t)}'
+print('[OK] find_parameter(piutang KAMAL) =', (p, t))
+
+# Honorific 'pak' di-strip oleh clean_name → 'ovral'
+p, t = find_parameter('piutang pak ovral')
+assert (p, t) == ('ovral', 'name'), f'FIX gagal: {(p, t)}'
+print('[OK] find_parameter(piutang pak ovral) =', (p, t))
+
+f = find_filters('piutang KAMAL', 'piutang')
+assert f.get('nama_customer', '').lower() == 'kamal', f
+print('[OK] find_filters(piutang KAMAL) =', f)
+
+# ─── Tidak regresi ───
+p, t = find_parameter('piutang hari ini')
+assert t == 'today', (p, t)
+print('[OK] find_parameter(piutang hari ini) =', (p, t))
+
+f = find_filters('laporan piutang', 'piutang')
+assert 'nama_customer' not in f, f
+print('[OK] find_filters(laporan piutang) =', f)
+
+p, t = find_parameter('piutang jatuh tempo')
+assert t != 'name', (p, t)
+print('[OK] find_parameter(piutang jatuh tempo) =', (p, t))
+"
+[OK] find_parameter(piutang KAMAL) = ('kamal', 'name')
+[OK] find_parameter(piutang pak ovral) = ('ovral', 'name')
+Traceback (most recent call last):
+  File "<string>", line 15, in <module>
+    assert f.get('nama_customer', '').lower() == 'kamal', f
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {}
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python -c "
+from src.services.query_filter import find_parameter, find_filters
+
+# ─── FIX bekerja (case-insensitive; parser normalisasi ke lowercase) ───
+p, t = find_parameter('piutang KAMAL')
+assert (p, t) == ('kamal', 'name'), f'FIX gagal: {(p, t)}'
+print('[OK] find_parameter(piutang KAMAL) =', (p, t))
+
+p, t = find_parameter('piutang pak ovral')
+assert (p, t) == ('ovral', 'name'), f'FIX gagal: {(p, t)}'
+print('[OK] find_parameter(piutang pak ovral) =', (p, t))
+
+f = find_filters('piutang KAMAL', 'piutang')
+assert f.get('nama_customer', '') == 'kamal', f'FIX gagal: {f}'
+print('[OK] find_filters(piutang KAMAL) =', f)
+
+f = find_filters('piutang pak ovral', 'piutang')
+assert f.get('nama_customer', '') == 'ovral', f'FIX gagal: {f}'
+print('[OK] find_filters(piutang pak ovral) =', f)
+
+# ─── Qualifier tetap membatasi capture ───
+f = find_filters('piutang kamal hari ini', 'piutang')
+assert f.get('nama_customer', '') == 'kamal', f'FIX gagal: {f}'
+print('[OK] find_filters(piutang kamal hari ini) =', f)
+
+f = find_filters('piutang kamal yang penting', 'piutang')
+assert f.get('nama_customer', '') == 'kamal', f'FIX gagal: {f}'
+print('[OK] find_filters(piutang kamal yang penting) =', f)
+
+# ─── Tidak regresi ───
+p, t = find_parameter('piutang hari ini')
+assert t == 'today', (p, t)
+print('[OK] find_parameter(piutang hari ini) =', (p, t))
+
+f = find_filters('laporan piutang', 'piutang')
+assert 'nama_customer' not in f, f
+print('[OK] find_filters(laporan piutang) =', f)
+
+p, t = find_parameter('piutang jatuh tempo')
+assert t != 'name', (p, t)
+print('[OK] find_parameter(piutang jatuh tempo) =', (p, t))
+
+# ─── Multi-agen (tanpa nama) tetap jalan ───
+p, t = find_parameter('laporan piutang')
+assert (p, t) == (None, None), (p, t)
+print('[OK] find_parameter(laporan piutang) =', (p, t))
+"
+[OK] find_parameter(piutang KAMAL) = ('kamal', 'name')
+[OK] find_parameter(piutang pak ovral) = ('ovral', 'name')
+[OK] find_filters(piutang KAMAL) = {'nama_customer': 'kamal'}
+[OK] find_filters(piutang pak ovral) = {'nama_customer': 'ovral'}
+[OK] find_filters(piutang kamal hari ini) = {'nama_customer': 'kamal'}
+[OK] find_filters(piutang kamal yang penting) = {'nama_customer': 'kamal'}
+[OK] find_parameter(piutang hari ini) = ('hari ini', 'today')
+[OK] find_filters(laporan piutang) = {}
+[OK] find_parameter(piutang jatuh tempo) = (None, None)
+[OK] find_parameter(laporan piutang) = (None, None)
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ 

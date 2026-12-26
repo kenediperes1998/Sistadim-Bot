@@ -1,0 +1,11 @@
+A. FOKUS MASALAH
+1. Lakukan audit dan analisis source code secara mendetail untuk mengidentifikasi masalah, risiko, dan area yang perlu diperbaiki.
+2. Fokus pada logika alur proses data.
+
+B. TINDAKAN
+1. Rewrite source codebase lengkap dan terbaru hanya untuk file yang berubah dan Setiap kode harus berbasis data; jangan berasumsi. harus berdasarkan point C.1
+2. jika mengunakan patch berikan informasi lebih detail terkait before dan after serta alasannya harus berdasarkan point C.1
+
+C. BATASAN MASALAH ( Wajib Di-Patuhi )
+1. Jangan mengubah, mengurangi, atau menambahkan codebase di luar cakupan poin A.1
+2. Jika data pendukung tidak tersedia, jangan mengarang. Nyatakan bahwa data kurang dan minta data yang diperlukan.

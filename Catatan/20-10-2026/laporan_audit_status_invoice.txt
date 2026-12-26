@@ -1,0 +1,866 @@
+====================================================================
+LAPORAN AUDIT STATUS INVOICE — FOKUS 4 STATUS KRITIS
+====================================================================
+Fokus masalah:
+  - LUNAS / BELUM_LUNAS
+  - JATUH_TEMPO
+  - BELUM_LUNAS
+  - CASH_CPB
+
+Sumber kebenaran:
+  - SKENARIO-00.txt (Skenario A)
+  - SKENARIO-01.txt (Skenario B)
+  - SKENARIO-02.txt (Skenario C)
+  - SKENARIO-03.txt (Skenario D)
+  - Perintah.txt
+  - codebase_python.txt
+  - codebase_sql.txt
+
+Metode audit:
+  - Self-audit statis terhadap kode Python & DDL SQL
+  - Runtime check read-only ke view transaksi.v_ledger_b
+  - Data aktual skenario A-D TIDAK tersedia di codebase,
+    sehingga PASS per tanggal/invoice tidak dapat dibuktikan.
+  - Kesimpulan berbasis bukti kode, bukan asumsi.
+
+Tanggal audit: <isi-tanggal-audit>
+Auditor: Self-audit codebase
+====================================================================
+
+
+====================================================================
+BAGIAN 1 — RINGKASAN EKSEKUTIF
+====================================================================
+Status final: TIDAK MENGIKUTI SKENARIO A, B, C, D
+              untuk 4 status kritis yang diaudit.
+
+Ringkasan per status:
+
+| Status           | Wajib oleh Skenario | Ada di Sistem? | Hasil    |
+|------------------|---------------------|----------------|----------|
+| LUNAS            | A, B, C, D          | Ya (sebagian)  | PASS     |
+|                  |                     |                | sebagian  |
+| BELUM_LUNAS      | A, D, dan B/C implisit | Tidak (string)| FAIL     |
+|                  |                     | (hanya flag)   |          |
+| JATUH_TEMPO      | A, B, C, D          | Tidak          | FAIL     |
+| CASH_CPB         | B, C                | Tidak          | FAIL     |
+
+Temuan kritis (K-level):
+  K1. Status BELUM_LUNAS tidak pernah dihasilkan sebagai string.
+      Hanya flag boolean __is_unpaid.
+  K2. Status JATUH_TEMPO tidak pernah dihasilkan. View melompat
+      dari LUNAS ke PERINGATAN/LANCAR tanpa cabang "due <= hari
+      ini < due+3".
+  K3. Status CASH_CPB tidak pernah dihasilkan. View tidak
+      memeriksa pembayaran saat next_invoice_exists; dan CASE
+      order menempatkan PERINGATAN (3+ HARI) lebih dulu.
+  K4. LUNAS dihasilkan, tetapi dengan basis due_date yang salah
+      (batch.tanggal_mulai, bukan tanggal_terbit/akhir periode),
+      sehingga batas waktu PERINGATAN (3+ HARI) ikut meleset.
+  K5. Logika status berada di SQL view (v_ledger_b), bukan di
+      src/services/*, melanggar batasan C.3.
+  K6. Nama status tidak konsisten antar modul:
+      PERINGATAN_3_HARI vs PERINGATAN (3+ HARI)
+      CASH_CPB vs CASH + CPB
+  K7. Ada fungsi get_status() di pendapatan_service.py yang
+      MENGANDUNG string "Jatuh Tempo", "Belum Lunas", "Lunas",
+      tetapi TIDAK DIPANGGIL di manapun (dead code).
+
+Dampak langsung:
+  - Uji kunci SKENARIO D (29-09-2026, 14-10-2026) pasti gagal
+    karena JATUH_TEMPO tidak ada.
+  - Uji kunci SKENARIO B/C (28-10-2026, 30-10-2026, 31-10-2026)
+    gagal karena JATUH_TEMPO & CASH_CPB tidak ada.
+  - SKENARIO A (status invoice per alokasi pembayaran) tidak
+    dapat dievaluasi karena status pelunasan (BELUM_LUNAS) tidak
+    menjadi string yang dapat dilaporkan.
+
+
+====================================================================
+BAGIAN 2 — DEFINISI STATUS (DOKUMEN) vs IMPLEMENTASI AKTUAL
+====================================================================
+
+--------------------------------------------------------------------
+2.1  LUNAS
+--------------------------------------------------------------------
+Definisi dokumen (SKENARIO A-D):
+  sisa pembayaran invoice = Rp0  →  LUNAS
+
+Definisi tambahan pelunasan (Perintah.txt R3):
+  Status pelunasan LUNAS jika sisa = Rp0.
+  Status pelunasan BELUM_LUNAS jika sisa > Rp0.
+
+Implementasi aktual:
+  (a) View v_ledger_b (scripts/db/003_transaksi_tables.sql):
+        WHEN bs.outstanding <= 0.001
+             AND bs.running_balance >= -0.001  THEN 'LUNAS'
+        WHEN bs.running_balance < -0.001       THEN 'LUNAS'
+      → LUNAS dihasilkan dari outstanding/overpaid. Benar
+        secara semantik "sisa = 0", tetapi tidak membedakan
+        "sudah bayar penuh" vs "kelebihan bayar".
+
+  (b) CustomerService.classify_agent_status
+      (src/services/customer_service.py):
+        if sisa <= 0.001:
+            return "CASH + CPB" if row_count > 1 else "LUNAS"
+      → Menghasilkan "LUNAS" per customer, tetapi juga
+        "CASH + CPB" (nama berbeda dari CASH_CPB di skenario).
+
+  (c) InvoiceReport._STATUS_EMOJI
+      (src/reports/invoice_report.py):
+        "LUNAS": "✅"
+      → Hanya peta emoji; tidak menghitung status.
+
+  (d) PenerimaanReport (pendapatan_service.get_status):
+        if sisa_piutang <= 0 and piutang_berjalan <= 0:
+            return "Lunas"
+      → String "Lunas" (kapitalisasi beda), dan FUNGSI INI
+        TIDAK DIPANGGIL di manapun. Dormant.
+
+Hasil untuk LUNAS: PASS sebagian.
+  - Semantik "sisa = 0" tercapai.
+  - Nama konsisten huruf besar HANYA di view.
+  - Basis due_date salah → tapi tidak memengaruhi LUNAS itu
+    sendiri; memengaruhi transisi ke status umur lain.
+
+
+--------------------------------------------------------------------
+2.2  BELUM_LUNAS
+--------------------------------------------------------------------
+Definisi dokumen:
+  sisa pembayaran invoice > Rp0 → BELUM_LUNAS.
+  BELUM_LUNAS adalah STATUS PELUNASAN (Perintah.txt R3).
+  Berdampingan dengan status umur invoice (LANCAR,
+  JATUH_TEMPO, PERINGATAN_3_HARI, CASH_CPB).
+
+Implementasi aktual:
+  - Tidak ada string "BELUM_LUNAS" sebagai nilai status di
+    view, service, maupun report.
+  - View hanya punya flag boolean:
+        bs.is_unpaid = (bs.outstanding > 0.001)
+        (via DeriveWorker._materialize_batch_summary)
+  - Service CustomerService.classify_agent_status:
+        tidak menghasilkan BELUM_LUNAS.
+  - PenerimaanReport.get_status (dormant):
+        menghasilkan "Belum Lunas" — tapi tidak dipanggil.
+  - grep "BELUM_LUNAS" di codebase hanya menemukan
+        query_filter.hanya_belum_lunas (FILTER key, bukan
+        status).
+  - grep "BELUM_LUNAS" di view: tidak ada.
+
+Kesimpulan: FAIL. Tidak ada representasi string status
+pelunasan BELUM_LUNAS yang dapat dilaporkan/diuji.
+
+
+--------------------------------------------------------------------
+2.3  JATUH_TEMPO
+--------------------------------------------------------------------
+Definisi dokumen (Perintah.txt R3):
+  due_date <= tanggal_evaluasi < due_date + 3 hari
+  DAN invoice BELUM_LUNAS
+  → status invoice = JATUH_TEMPO
+
+Implementasi aktual:
+  - View v_ledger_b: TIDAK ada string 'JATUH_TEMPO'.
+    CASE hanya berisi:
+        NULL
+        LUNAS
+        LUNAS
+        PERINGATAN (3+ HARI)   ← jika due+3 sudah lewat
+        PERINGATAN             ← jika next_invoice_exists
+        LANCAR                 ← else
+    → tidak ada cabang untuk "due <= hari ini < due+3".
+
+  - InvoiceReport._STATUS_EMOJI:
+        dict TIDAK memuat key "JATUH_TEMPO".
+        Hanya: LUNAS, CASH + CPB, LANCAR, PERINGATAN (3+ HARI),
+        PERINGATAN.
+
+  - CustomerService.classify_agent_status:
+        tidak menghasilkan JATUH_TEMPO.
+
+  - Yang bernama "JATUH_TEMPO" di codebase hanyalah:
+        * intent_key invoice_jatuh_tempo (route NLU, bukan status)
+        * param type invoice_due_today (filter, bukan status)
+        * method InvoiceReport.due_window (report, bukan status)
+        * kolom DB jatuh_tempo_computed (date, bukan status)
+
+  - PenerimaanReport.get_status (dormant):
+        if 0 <= delta <= horizon_days:
+            return "Jatuh Tempo"
+        → ada di kode tetapi TIDAK DIPANGGIL.
+        Selain itu:
+          - horizon_days default 30, bukan 3.
+          - Tidak ada cabang untuk "due+3 yang sudah lewat".
+
+Kesimpulan: FAIL. Status JATUH_TEMPO tidak akan pernah
+muncul sebagai hasil view/service yang dipakai report.
+
+
+--------------------------------------------------------------------
+2.4  CASH_CPB
+--------------------------------------------------------------------
+Definisi dokumen (SKENARIO B, C, Perintah.txt R3):
+  Suatu invoice berstatus PERINGATAN_3_HARI
+  DAN belum ada pembayaran pada invoice tersebut
+  DAN invoice berikutnya untuk customer yang sama
+       sudah terbit
+  → customer tersebut masuk CASH_CPB
+  → AGEN yang menaungi juga masuk CASH_CPB
+       (status terberat).
+
+Implementasi aktual:
+  - View v_ledger_b: TIDAK memeriksa kondisi "belum ada
+    pembayaran" saat next_invoice_exists. CASE-nya:
+
+        WHEN bs.jatuh_tempo IS NOT NULL
+             AND CURRENT_DATE >= bs.jatuh_tempo
+             AND (CURRENT_DATE - bs.jatuh_tempo) >= 3
+             THEN 'PERINGATAN (3+ HARI)'
+        WHEN bs.next_invoice_exists
+             THEN 'PERINGATAN'
+        ELSE 'LANCAR'
+
+    → PERINGATAN (3+ HARI) di-evaluasi LEBIH DULU,
+      sehingga CASH_CPB tidak akan pernah bisa menang.
+    → next_invoice_exists hanya menghasilkan "PERINGATAN",
+      bukan "CASH_CPB", dan tidak memeriksa
+      total_pembayaran atau amount_paid.
+
+  - CustomerService.classify_agent_status:
+        if sisa <= 0.001:
+            return "CASH + CPB" if row_count > 1 else "LUNAS"
+      → menghasilkan "CASH + CPB" dengan MAKNA BERBEDA dari
+        skenario:
+          - Service: LUNAS + lebih dari 1 batch.
+          - Skenario: PERINGATAN_3_HARI + belum bayar +
+                      invoice berikutnya terbit.
+      → Kebetulan nama mirip; semantik berbeda. Menyesatkan.
+
+  - Tidak ada kode yang memeriksa ketiga syarat sekaligus
+    (PERINGATAN_3_HARI + belum bayar + next_invoice_exists).
+
+Kesimpulan: FAIL. CASH_CPB tidak dapat muncul baik dari view
+maupun service yang aktif.
+
+
+====================================================================
+BAGIAN 3 — BUKTI TRACE PER FILE
+====================================================================
+
+--------------------------------------------------------------------
+3.1  scripts/db/003_transaksi_tables.sql — view v_ledger_b
+--------------------------------------------------------------------
+Blok CASE __status (tidak berubah):
+    CASE
+        WHEN bs.batch_id IS NULL                        THEN NULL
+        WHEN bs.outstanding <= 0.001
+             AND bs.running_balance >= -0.001           THEN 'LUNAS'
+        WHEN bs.running_balance < -0.001                THEN 'LUNAS'
+        WHEN bs.jatuh_tempo IS NOT NULL
+             AND CURRENT_DATE >= bs.jatuh_tempo
+             AND (CURRENT_DATE - bs.jatuh_tempo) >= 3   THEN 'PERINGATAN (3+ HARI)'
+        WHEN bs.next_invoice_exists                     THEN 'PERINGATAN'
+        ELSE 'LANCAR'
+    END AS __status
+
+Analisis:
+  (a) Hanya 4 nilai string status: LUNAS, PERINGATAN (3+ HARI),
+      PERINGATAN, LANCAR.
+  (b) Tidak ada BELUM_LUNAS, JATUH_TEMPO, PERINGATAN_3_HARI,
+      CASH_CPB.
+  (c) Cabang PERINGATAN (3+ HARI) memakai due_date = 
+      bs.jatuh_tempo yang dihitung dari:
+        b.tanggal_mulai + COALESCE(a.duedate, b.termin_hari)
+      bukan dari akhir periode batch / tanggal_terbit.
+  (d) Cabang PERINGATAN dipicu murni oleh next_invoice_exists
+      tanpa melihat status bayar.
+  (e) CURRENT_DATE membuat status tidak dapat diaudit per
+      tanggal historis (29-09, 28-10, 30-10, 31-10).
+  (f) Melanggar C.3 "file sql tidak mengandung logika bisnis".
+
+--------------------------------------------------------------------
+3.2  src/services/invoice_service.py
+--------------------------------------------------------------------
+  - _settle_batches_fifo(batches):
+        Menghitung amount_paid, outstanding, running_balance
+        per batch dengan algoritma FIFO + pass-1 lunas.
+        TIDAK memetakan hasil ini ke string status LUNAS /
+        BELUM_LUNAS / JATUH_TEMPO / CASH_CPB.
+  - _to_batch_row(ledger_row):
+        "status":        d.get("__status")
+        "is_unpaid":     bool(d.get("__is_unpaid"))
+        "warning":       bool(d.get("__warning"))
+      → Status batch adalah hasil view (bukan hitung sendiri).
+      → __is_unpaid adalah boolean, bukan string BELUM_LUNAS.
+
+--------------------------------------------------------------------
+3.3  src/services/customer_service.py
+--------------------------------------------------------------------
+  classify_agent_status(...):
+    if sisa <= 0.001:
+        return "CASH + CPB" if row_count > 1 else "LUNAS"
+    if overdue_count > 0:
+        return ("PERINGATAN (3+ HARI)" if total_pembayaran <= 0
+                else "PERINGATAN")
+    return "LANCAR"
+
+  - Tidak menghasilkan JATUH_TEMPO, CASH_CPB, BELUM_LUNAS.
+  - Nama "CASH + CPB" (dengan spasi) memiliki semantik
+    berbeda dari skenario.
+
+--------------------------------------------------------------------
+3.4  src/services/pendapatan_service.py — get_status() (DORMANT)
+--------------------------------------------------------------------
+    def get_status(sisa_piutang, piutang_berjalan, catatan,
+                   jt_date, *, today=None, horizon_days=30) -> str:
+        if "batal" in catatan:      return "Batal"
+        if sisa_piutang <= 0 and piutang_berjalan <= 0:
+            return "Lunas"
+        if jt_date is not None:
+            delta = (jt_date.date() - base).days
+            if 0 <= delta <= horizon_days:
+                return "Jatuh Tempo"
+        return "Belum Lunas"
+
+Analisis:
+  - Satu-satunya fungsi di codebase yang menghasilkan string
+    "Lunas", "Jatuh Tempo", "Belum Lunas", "Batal".
+  - Tidak dipanggil dari file mana pun (dead code).
+  - horizon_days=30, bukan 3.
+  - Hanya menangani due_date di masa depan; tidak ada cabang
+    "lewat 3 hari" → CASH_CPB.
+  - Kapitalisasi berbeda (Title Case vs UPPER_SNAKE).
+
+--------------------------------------------------------------------
+3.5  src/reports/invoice_report.py
+--------------------------------------------------------------------
+    _STATUS_EMOJI = {
+        "LUNAS": "✅",
+        "CASH + CPB": "💳",
+        "LANCAR": "📈",
+        "PERINGATAN (3+ HARI)": "⚠️",
+        "PERINGATAN": "⚠️",
+    }
+
+Analisis:
+  - Kunci "JATUH_TEMPO", "BELUM_LUNAS", "PERINGATAN_3_HARI",
+    "CASH_CPB" TIDAK ADA.
+  - "CASH + CPB" (bukan "CASH_CPB").
+  - Diharapkan oleh _render_row → _status_emoji fallback "•"
+    untuk status yang tidak terdaftar.
+
+--------------------------------------------------------------------
+3.6  src/services/penagihan_service.py — classify_status()
+--------------------------------------------------------------------
+    def classify_status(due, today):
+        if due is None:  return "TANPA JATUH TEMPO"
+        if due < today:  return "OVERDUE"
+        if due == today: return "HARI INI"
+        return "AKAN DATANG"
+
+Analisis:
+  - Ini adalah SEMANTIK BERBEDA: klasifikasi usia jatuh tempo
+    (maturity), bukan status pembayaran invoice.
+  - Juga tidak boleh dicampur dengan status skenario.
+  - Menambah kesan berantakan (3 domain status berbeda dalam
+    satu codebase).
+
+--------------------------------------------------------------------
+3.7  src/services/derivasi.py — _compute_jatuh_tempo()
+--------------------------------------------------------------------
+    def _compute_jatuh_tempo(batch, termin_hari):
+        if batch.tanggal_mulai is None:
+            return None
+        return batch.tanggal_mulai + timedelta(days=termin_hari)
+
+Analisis:
+  - Basis: batch.tanggal_mulai (awal periode).
+  - Skenario meminta: batch.tanggal_selesai / tanggal_terbit
+    (akhir periode).
+  - Efek: due_date 7 hari lebih cepat dari skenario untuk
+    semua batch.
+  - Parameter `overdue` dari Perintah.txt R1/R2 tidak dipakai.
+
+
+====================================================================
+BAGIAN 4 — GAP RINGKAS PER STATUS
+====================================================================
+
+4.1 LUNAS
+---------
+  Gap:
+    G-L1. Duplikasi definisi LUNAS di 3 modul (view,
+          customer_service, dormant get_status). Berpotensi
+          drift.
+    G-L2. "LUNAS karena overpaid" (running_balance < 0) bukan
+          kebutuhan skenario A-D. Bisa dianggap bug pelaporan
+          ke user.
+    G-L3. Tidak ada representasi bahwa "LUNAS" adalah SUATU
+          STATUS PELUNASAN terpisah dari status umur.
+
+4.2 BELUM_LUNAS
+---------------
+  Gap:
+    G-BL1. Tidak ada string "BELUM_LUNAS" sebagai status
+           pelunasan.
+    G-BL2. Pengganti yang ada hanya boolean __is_unpaid.
+    G-BL3. Tidak bisa dilaporkan sebagai status pembayaran
+           di WhatsApp; user hanya melihat selisih nominal.
+    G-BL4. CustomerService.classify_agent_status salah
+           menggabungkan "lunas" dengan CASH + CPB berdasarkan
+           row_count > 1 (semantik yang tidak sesuai skenario).
+
+4.3 JATUH_TEMPO
+---------------
+  Gap:
+    G-JT1. Tidak ada cabang "due_date <= hari ini < due_date+3".
+    G-JT2. Tidak ada entri "JATUH_TEMPO" di _STATUS_EMOJI.
+    G-JT3. get_status() yang punya logika JATUH_TEMPO adalah
+           dead code dan horizon-nya 30 bukan 3.
+    G-JT4. Semua uji kunci (29-09, 28-10, 30-10, 14-10, 10-11)
+           akan gagal.
+
+4.4 CASH_CPB
+------------
+  Gap:
+    G-CC1. Tidak ada pengecekan "belum ada pembayaran pada
+           invoice tersebut".
+    G-CC2. next_invoice_exists hanya menghasilkan "PERINGATAN".
+    G-CC3. CASE order menempatkan PERINGATAN (3+ HARI) lebih
+           dulu → CASH_CPB tidak pernah bisa menang.
+    G-CC4. Nama "CASH + CPB" di customer_service memakai
+           definisi berbeda; menyesatkan auditor.
+    G-CC5. Status Agen ACONG GROUP = CASH_CPB tidak bisa
+           diproduksi karena agregator status agen tidak ada.
+
+
+====================================================================
+BAGIAN 5 — UJI KASUS KUNCI (per tanggal & invoice)
+====================================================================
+
+Setiap uji mengasumsikan "tanggal evaluasi" sebagai hari ini
+(supaya view bisa dihitung). Ekspektasi sesuai SKENARIO. Kondisi
+sistem = yang benar-benar akan dihasilkan view/service saat ini.
+
+--------------------------------------------------------------------
+D-29-09-2026  Batch 003 Kirim & Ambil
+--------------------------------------------------------------------
+  Ekspektasi:  JATUH_TEMPO, BELUM_LUNAS, sisa Rp1.000.000/baris
+  Kondisi sistem:
+    due_date view = 15-09 + 7 = 22-09 (SALAH, harusnya 28-09)
+    CURRENT_DATE - jatuh_tempo = 7 hari (>= 3)
+    → __status = PERINGATAN (3+ HARI)
+    → is_unpaid = TRUE (flag, bukan string status)
+  Hasil: FAIL (nama & basis tanggal salah).
+
+--------------------------------------------------------------------
+D-14-10-2026  Batch 005 Ambil
+--------------------------------------------------------------------
+  Ekspektasi:  JATUH_TEMPO, BELUM_LUNAS, sisa Rp1.000.000
+  Kondisi sistem:
+    due_date view = 01-10 + 7 = 08-10 (SALAH, harusnya 14-10)
+    CURRENT_DATE - jatuh_tempo = 6 hari (>= 3)
+    → __status = PERINGATAN (3+ HARI)
+  Hasil: FAIL.
+
+--------------------------------------------------------------------
+D-14-10-2026  Batch 006 Kirim & Ambil (baru terbit)
+--------------------------------------------------------------------
+  Ekspektasi:  LANCAR, BELUM_LUNAS
+  Kondisi sistem:
+    due_date view = 08-10 + 7 = 15-10 (mendekati benar, tapi
+                                        tetap salah; skenario 21-10)
+    CURRENT_DATE - jatuh_tempo = -1 hari (< 3)
+    next_invoice_exists = FALSE
+    → __status = LANCAR
+  Hasil: PASS sebagian (LANCAR benar; BELUM_LUNAS tidak ada
+         sebagai string).
+
+--------------------------------------------------------------------
+B/C-28-10-2026  Batch 007 Ambil
+--------------------------------------------------------------------
+  Ekspektasi:  JATUH_TEMPO, BELUM_LUNAS
+  Kondisi sistem:
+    due_date view = 15-10 + 7 = 22-10 (SALAH, harusnya 28-10)
+    CURRENT_DATE - jatuh_tempo = 6 hari (>= 3)
+    → __status = PERINGATAN (3+ HARI)
+    → is_unpaid = TRUE
+  Hasil: FAIL (nama status salah, tanggal salah).
+
+--------------------------------------------------------------------
+B/C-30-10-2026  Batch 007 Ambil
+--------------------------------------------------------------------
+  Ekspektasi:  JATUH_TEMPO, BELUM_LUNAS
+  Kondisi sistem:
+    dengan due view = 22-10: delta = 8 hari (>= 3)
+    → __status = PERINGATAN (3+ HARI)
+  Hasil: FAIL.
+
+  Catatan: bahkan jika due_date benar (28-10) dan evaluasi
+  30-10, cabang PERINGATAN (3+ HARI) membutuhkan
+  (30-10 - 28-10 = 2) >= 3 → FALSE. next_invoice_exists =
+  FALSE (Batch 008 belum terbit 31-10) → LANCAR. Status
+  yang keluar akan LANCAR, bukan JATUH_TEMPO. Lebih salah
+  lagi.
+
+--------------------------------------------------------------------
+B/C-31-10-2026  Batch 007 Ambil — SEBELUM Batch 008 terbit
+--------------------------------------------------------------------
+  Ekspektasi:  PERINGATAN_3_HARI
+  Kondisi sistem:
+    dengan due view = 22-10: delta = 9 hari (>= 3)
+    → __status = PERINGATAN (3+ HARI)
+  Hasil: FAIL (nama status beda dari PERINGATAN_3_HARI).
+
+--------------------------------------------------------------------
+B/C-31-10-2026  Batch 007 Ambil — SETELAH Batch 008 terbit
+--------------------------------------------------------------------
+  Ekspektasi:  CASH_CPB (karena PERINGATAN_3_HARI, belum
+               bayar, invoice berikutnya terbit)
+  Kondisi sistem:
+    - next_invoice_exists = TRUE
+    - CASE __status: cabang PERINGATAN (3+ HARI) MENANG lebih
+      dulu (karena due+3 sudah lewat)
+    - Cabang "next_invoice_exists THEN PERINGATAN" tidak
+      dievaluasi.
+    → __status = PERINGATAN (3+ HARI)
+    → Customer ACONG AMBIL tidak masuk CASH_CPB.
+    → Agen ACONG GROUP = PERINGATAN (3+ HARI) — bukan
+      CASH_CPB.
+  Hasil: FAIL kritis.
+
+--------------------------------------------------------------------
+B/C-10-11-2026  Batch 008 (Kirim dan Ambil)
+--------------------------------------------------------------------
+  Ekspektasi:
+    - ACONG KIRIM = PERINGATAN_3_HARI (belum CASH_CPB karena
+      belum ada invoice berikutnya)
+    - ACONG AMBIL = CASH_CPB
+    - Agen = CASH_CPB
+  Kondisi sistem:
+    - Batch 008 due view = 22-10 + 7 = 29-10 (SALAH)
+    - Delta 10-11 minus 29-10 = 12 hari (>= 3)
+    - next_invoice_exists = FALSE (untuk Batch 008)
+    → __status = PERINGATAN (3+ HARI) untuk kedua sub.
+    → Tidak ada beda antara Kirim (belum CASH_CPB) dan Ambil
+      (CASH_CPB).
+  Hasil: FAIL.
+
+--------------------------------------------------------------------
+Total uji kasus: 8
+  PASS sebagian: 1 (LANCAR salah satu)
+  FAIL: 7
+====================================================================
+
+
+====================================================================
+BAGIAN 6 — DAMPAK
+====================================================================
+
+Dampak langsung (fungsional):
+  D1. Pengguna WhatsApp tidak akan pernah melihat label
+      "BELUM_LUNAS", "JATUH_TEMPO", "PERINGATAN_3_HARI",
+      "CASH_CPB" untuk invoice yang bersangkutan. Yang
+      muncul hanya "LUNAS", "PERINGATAN (3+ HARI)",
+      "PERINGATAN", "LANCAR".
+
+  D2. Aksi CASH_CPB (bayar cash + cicil piutang berjalan)
+      tidak pernah dapat dipicu dari sistem. Ini kegagalan
+      fundamental SKENARIO B dan C.
+
+  D3. Laporan InvoiceReport._render_row akan menampilkan
+      emoji fallback "•" untuk status yang tidak terdaftar,
+      memberi kesan sistem "tidak tahu" status.
+
+  D4. Penomoran due_date yang lebih cepat 7 hari menyebabkan
+      semua laporan berbasis tanggal jatuh tempo
+      (due_today, due_soon, overdue) menghasilkan daftar
+      yang berbeda dari dokumen.
+
+Dampak regulasi & audit:
+  A1. Laporan tidak dapat dipertanggungjawabkan terhadap
+      Perintah.txt R3 "Deteksi status invoice". Setiap audit
+      berikutnya akan menemukan gap yang sama selama logic
+      berada di SQL view.
+
+  A2. Pelanggaran batasan C.3 "file sql tidak mengandung
+      logika bisnis" — blok CASE __status adalah logic bisnis
+      yang seharusnya di src/services/*.
+
+Dampak teknis:
+  T1. Dua sumber kebenaran (view + customer_service) dengan
+      semantik berbeda (CASH_CPB ≠ CASH + CPB).
+
+  T2. Basis due_date salah menular ke semua modul yang
+      membaca view: InvoiceReport, PenagihanReport,
+      PiutangReport, Dashboard, report dashboard.
+
+  T3. Dead code get_status() di pendapatan_service.py
+      menyesatkan: menunjukkan "logic ada", padahal tidak
+      diaktifkan.
+
+
+====================================================================
+BAGIAN 7 — REKOMENDASI PERBAIKAN
+====================================================================
+
+Tujuan: memindahkan seluruh aturan 4 status ke src/services/*,
+mengaktifkan JATUH_TEMPO, BELUM_LUNAS, CASH_CPB, dan
+memperbaiki basis due_date.
+
+--------------------------------------------------------------------
+7.1  SERVICE BARU: src/services/invoice_status_service.py
+--------------------------------------------------------------------
+Kontrak publik:
+  compute_invoice_status(outstanding, amount_paid, due_date,
+                         evaluation_date, next_invoice_exists) -> str
+  compute_customer_status(list_of_statuses) -> str
+  compute_agent_status(list_of_customer_statuses) -> str
+
+Aturan eksplisit (constants, bukan magic string):
+  STATUS_LUNAS              = "LUNAS"
+  STATUS_BELUM_LUNAS        = "BELUM_LUNAS"
+  STATUS_LANCAR             = "LANCAR"
+  STATUS_JATUH_TEMPO        = "JATUH_TEMPO"
+  STATUS_PERINGATAN_3_HARI  = "PERINGATAN_3_HARI"
+  STATUS_CASH_CPB           = "CASH_CPB"
+
+  PRIORITAS_STATUS = (
+      "CASH_CPB",
+      "PERINGATAN_3_HARI",
+      "JATUH_TEMPO",
+      "LANCAR",
+      "BELUM_LUNAS",
+      "LUNAS",
+  )
+
+Fungsi compute_invoice_status (pseudo):
+  if outstanding <= 0.001:
+      return "LUNAS"
+  if due_date is None:
+      return "BELUM_LUNAS"       # belum punya jatuh tempo
+  if evaluation_date < due_date:
+      return "LANCAR"
+  if due_date <= evaluation_date < due_date + 3 hari:
+      return "JATUH_TEMPO"
+  if evaluation_date >= due_date + 3:
+      if amount_paid <= 0.001 and next_invoice_exists:
+          return "CASH_CPB"
+      return "PERINGATAN_3_HARI"
+  return "BELUM_LUNAS"           # fallback
+
+Status pelunasan independen (dipakai terpisah):
+  status_pelunasan(outstanding):
+      return "LUNAS" if outstanding <= 0.001 else "BELUM_LUNAS"
+
+Fungsi compute_customer_status:
+  ambil nilai status invoice yang belum lunas, kembalikan yang
+  teratas menurut PRIORITAS_STATUS.
+
+Fungsi compute_agent_status:
+  sama, atas status customer.
+
+--------------------------------------------------------------------
+7.2  HAPUS LOGIC BISNIS DARI SQL VIEW
+--------------------------------------------------------------------
+File: scripts/db/003_transaksi_tables.sql
+Before: view memuat CASE __status, __catatan, __warning.
+After:  view hanya memproyeksikan kolom materialisasi:
+        __tanggal_awal, __tanggal_akhir, __transaction_count,
+        __batch_index, __no_inv, __total_invoice,
+        __total_pembayaran, __amount_paid, __outstanding,
+        __running_balance, __next_invoice_exists,
+        __jatuh_tempo, __is_unpaid, __is_overpaid,
+        __fifo_source, __raw_source_marks_lunas,
+        __nama_customer, __sub_agen.
+        CASE __status, __catatan, __warning DIHAPUS.
+Alasan: C.3 — logic bisnis harus di src/services/*.
+
+--------------------------------------------------------------------
+7.3  PERBAIKI BASIS DUE_DATE
+--------------------------------------------------------------------
+File: src/services/derivasi.py
+Before:
+  def _compute_jatuh_tempo(batch, termin_hari):
+      if batch.tanggal_mulai is None:
+          return None
+      return batch.tanggal_mulai + timedelta(days=termin_hari)
+
+After (setelah parameter overdue ditambahkan):
+  def _compute_jatuh_tempo(batch, termin_hari, overdue_hari=0):
+      base = batch.tanggal_selesai or batch.tanggal_mulai
+      if base is None:
+          return None
+      return base + timedelta(days=termin_hari + overdue_hari)
+
+Alasan:
+  - Skenario memakai tanggal_terbit = akhir periode batch
+    (batch.tanggal_selesai).
+  - Parameter teks meminta `due = tanggal_terbit + termin +
+    overdue`, contoh A/D meminta `+7`. Nilai overdue_hari
+    harus DIKONFIRMASI ke pemilik skenario sebelum patch
+    diterapkan:
+      * Jika ikut contoh A/D: overdue_hari = 0, termin = 7.
+      * Jika ikut teks parameter: overdue_hari = 7, termin = 7.
+
+--------------------------------------------------------------------
+7.4  TAMBAHKAN settings.overdue_hari
+--------------------------------------------------------------------
+File: src/config/settings.py
+Tambah:
+    overdue_hari: int = _int("OVERDUE_HARI", 7)
+Dipakai di invoice_status_service / derivasi, bukan di SQL.
+
+--------------------------------------------------------------------
+7.5  IMPLEMENTASI ALOKASI PEMBAYARAN + ADVANCE
+--------------------------------------------------------------------
+Wajib karena SKENARIO A & D memerlukan:
+  - Alokasi hanya ke invoice yang sudah terbit.
+  - Sisa pembayaran = advance.
+  - Advance dialokasikan ke invoice berikutnya.
+  - total alokasi + advance = total pembayaran.
+
+Belum ada di codebase. Perlu penambahan:
+  - Tabel `transaksi.payment_allocation` (payment_id,
+    invoice_id, amount, allocated_at, evaluation_date).
+  - Tabel `transaksi.advance_balance` (customer_id, amount,
+    updated_at).
+  - Service baru: src/services/payment_allocation_service.py
+    dengan alur FIFO-by-date.
+
+--------------------------------------------------------------------
+7.6  PERBAIKI _STATUS_EMOJI
+--------------------------------------------------------------------
+File: src/reports/invoice_report.py
+After (kunci ditambah):
+    _STATUS_EMOJI = {
+        "LUNAS":              "✅",
+        "BELUM_LUNAS":        "⏳",
+        "LANCAR":             "📈",
+        "JATUH_TEMPO":        "⏰",
+        "PERINGATAN_3_HARI":  "⚠️",
+        "CASH_CPB":           "💳",
+    }
+Alasan: nama status mengikuti service (satu sumber kebenaran).
+
+--------------------------------------------------------------------
+7.7  HAPUS ATAU AKTIFKAN DORMANT CODE
+--------------------------------------------------------------------
+File: src/services/pendapatan_service.py
+- get_status() saat ini dead code dengan semantic berbeda
+  (horizon_days=30, nama "Jatuh Tempo", "Belum Lunas").
+- Pilih salah satu:
+    (a) Hapus, konsumen pakai invoice_status_service.
+    (b) Biarkan sebagai dokumentasi dengan docstring
+        [DEPRECATED] yang eksplisit — jangan dipanggil.
+
+Rekomendasi: (a) — hapus agar tidak menyesatkan auditor.
+
+--------------------------------------------------------------------
+7.8  PENGUJIAN UNIT
+--------------------------------------------------------------------
+File: tests/test_invoice_status_service.py (baru).
+Fixture minimal:
+  1. 29-09-2026 Batch 003 (due 28-09, belum bayar,
+     next_invoice_exists False)
+     → expect JATUH_TEMPO, BELUM_LUNAS
+  2. 30-09-2026 Batch 003 (setelah bayar)
+     → expect LUNAS
+  3. 14-10-2026 Batch 005 Ambil (due 14-10, belum bayar)
+     → expect JATUH_TEMPO
+  4. 14-10-2026 Batch 006 Kirim/Ambil (due 21-10)
+     → expect LANCAR, BELUM_LUNAS
+  5. 28-10-2026 dan 30-10-2026 Batch 007 Ambil
+     → expect JATUH_TEMPO
+  6. 31-10-2026 Batch 007 Ambil + Batch 008 terbit,
+     belum bayar → expect CASH_CPB
+  7. 10-11-2026 ACONG KIRIM (Batch 008 terakhir, belum
+     bayar) → expect PERINGATAN_3_HARI (BUKAN CASH_CPB,
+     karena tidak ada invoice berikutnya)
+  8. 10-11-2026 ACONG AMBIL (Batch 007 CASH_CPB) →
+     expect agen = CASH_CPB
+
+
+====================================================================
+BAGIAN 8 — AMBIGUITAS & INKONSISTENSI DOKUMEN
+====================================================================
+
+A.1 Rumus due_date bertentangan di dokumen sendiri:
+      - Parameter:  tanggal_terbit + termin + overdue
+      - Contoh A/D: tanggal_terbit + 7
+    Konfirmasi ke pemilik skenario sebelum mengubah kode.
+
+A.2 Nama status tidak baku:
+      - PERINGATAN_3_HARI (skenario) vs PERINGATAN (3+ HARI)
+        (view) vs PERINGATAN (dormant get_status).
+      - CASH_CPB (skenario) vs CASH + CPB (customer_service).
+      - BELUM_LUNAS (skenario) vs is_unpaid (flag view) vs
+        "Belum Lunas" (dormant get_status).
+
+A.3 Semantik "CASH + CPB" berbeda antara customer_service
+    (LUNAS + multi-batch) dan skenario (PERINGATAN_3_HARI +
+    belum bayar + next invoice).
+
+A.4 Tidak ada data seed/fixture SKENARIO A-D di codebase.
+    PASS per tanggal/invoice TIDAK dapat dibuktikan hanya
+    dengan membaca kode. Audit ini menyimpulkan FAIL
+    berdasarkan ketiadaan kode, bukan ketiadaan data.
+
+A.5 Status "Batal" muncul di dormant get_status tetapi
+    tidak ada di skenario. Perlu keputusan apakah tetap
+    disimpan sebagai status terpisah.
+
+A.6 Tiga domain status berbeda di codebase:
+      - status invoice skenario (yang diaudit)
+      - status aging penagihan (OVERDUE/HARI INI/AKAN DATANG/
+        TANPA JATUH TEMPO)
+      - status customer_service (LUNAS/CASH + CPB/
+        PERINGATAN/LANCAR)
+    Perlu standarisasi agar tidak saling menyesatkan.
+
+
+====================================================================
+BAGIAN 9 — KESIMPULAN PER STATUS
+====================================================================
+
+| Status       | Kesimpulan | Alasan utama |
+|--------------|------------|--------------|
+| LUNAS        | PASS       | Di view & service; namun basis |
+|              | sebagian   | due_date salah & duplikasi     |
+|              |            | definisi.                       |
+|--------------|------------|---------------------------------|
+| BELUM_LUNAS  | FAIL       | Tidak ada string. Hanya boolean |
+|              |            | __is_unpaid.                    |
+|--------------|------------|---------------------------------|
+| JATUH_TEMPO  | FAIL       | Tidak ada cabang "due <= hari |
+|              |            | ini < due+3". Hanya dead code  |
+|              |            | get_status() dengan semantic   |
+|              |            | berbeda.                        |
+|--------------|------------|---------------------------------|
+| CASH_CPB     | FAIL       | CASE order memihak PERINGATAN |
+|              |            | (3+ HARI). next_invoice_exists |
+|              |            | hanya menghasilkan PERINGATAN. |
+|              |            | Tidak ada pengecekan pembayaran|
+|              |            | saat next_invoice_exists.       |
+
+Kesimpulan akhir untuk 4 status:
+  - Status pelunasan (LUNAS / BELUM_LUNAS):
+      LUNAS PASS sebagian; BELUM_LUNAS FAIL.
+      Kombinasi dinilai FAIL karena skenario membutuhkan
+      keduanya sebagai STATUS PELUNASAN.
+
+  - Status umur invoice (JATUH_TEMPO / CASH_CPB):
+      Keduanya FAIL karena tidak pernah diproduksi sistem.
+
+  - Rekomendasi: TIDAK ADA satu pun dari 4 status yang boleh
+    dinyatakan PASS sampai:
+      (a) invoice_status_service.py dibuat,
+      (b) CASE __status dari view dihapus,
+      (c) due_date memakai batch.tanggal_selesai / tanggal_terbit,
+      (d) settings.overdue_hari dikonfirmasi,
+      (e) alokasi pembayaran + advance diimplementasikan.
+
+====================================================================
+AKHIR LAPORAN
+====================================================================

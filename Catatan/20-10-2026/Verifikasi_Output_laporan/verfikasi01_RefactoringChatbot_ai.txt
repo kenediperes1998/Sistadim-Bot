@@ -1,0 +1,137 @@
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -c "
+from src.services import query_filter as qf
+from datetime import date
+today = date.today()
+mm_prev = today.month - 1 or 12
+yyyy_prev = today.year if today.month > 1 else today.year - 1
+expected = f'{mm_prev:02d}-{yyyy_prev}'
+cases = {
+    'laporan piutang bulan lalu': (expected, 'month'),
+    'laporan penjualan bulan lalu': (expected, 'month'),
+    'bulan lalu': (expected, 'month'),
+}
+for text, want in cases.items():
+    got = qf.find_parameter(text)
+    status = 'OK' if got == want else 'FAIL'
+    print(f'[{status}] {text!r:40} -> {got}  (expected {want})')
+"
+[OK] 'laporan piutang bulan lalu'             -> ('09-2026', 'month')  (expected ('09-2026', 'month'))
+[OK] 'laporan penjualan bulan lalu'           -> ('09-2026', 'month')  (expected ('09-2026', 'month'))
+[OK] 'bulan lalu'                             -> ('09-2026', 'month')  (expected ('09-2026', 'month'))
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -c "
+from src.services import query_filter as qf
+from datetime import date
+today = date.today()
+month_index = today.year * 12 + (today.month - 1) - 3
+y, m0 = divmod(month_index, 12)
+expected = f'{m0+1:02d}-{y:04d}'
+got = qf.find_parameter('data penjualan 3 bulan lalu')
+status = 'OK' if got == (expected, 'month') else 'FAIL'
+print(f'[{status}] 3 bulan lalu -> {got}  (expected {(expected, \"month\")})')
+"
+[OK] 3 bulan lalu -> ('07-2026', 'month')  (expected ('07-2026', 'month'))
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -c "
+from src.services import query_filter as qf
+checks = [
+    ('kemarin',       ('kemarin', 'yesterday')),
+    ('hari ini',      ('hari ini', 'today')),
+    ('20-09-2026',    ('20-09-2026', 'date')),
+    ('20/09/2026',    ('20-09-2026', 'date')),
+    ('20 September 2026', ('20-09-2026', 'date')),
+    ('bulan 08-2026', ('08-2026', 'month')),
+    ('tahun 2026',    ('2026', 'year')),
+    ('3 hari lalu',   ('3', 'last_days')),
+    ('5 data terakhir', ('5', 'latest')),
+]
+for text, want in checks:
+    got = qf.find_parameter(text)
+    status = 'OK' if got == want else 'FAIL'
+    print(f'[{status}] {text!r:28} -> {got}  (expected {want})')
+"
+[OK] 'kemarin'                    -> ('kemarin', 'yesterday')  (expected ('kemarin', 'yesterday'))
+[OK] 'hari ini'                   -> ('hari ini', 'today')  (expected ('hari ini', 'today'))
+[OK] '20-09-2026'                 -> ('20-09-2026', 'date')  (expected ('20-09-2026', 'date'))
+[OK] '20/09/2026'                 -> ('20-09-2026', 'date')  (expected ('20-09-2026', 'date'))
+[OK] '20 September 2026'          -> ('20-09-2026', 'date')  (expected ('20-09-2026', 'date'))
+[OK] 'bulan 08-2026'              -> ('08-2026', 'month')  (expected ('08-2026', 'month'))
+[OK] 'tahun 2026'                 -> ('2026', 'year')  (expected ('2026', 'year'))
+[OK] '3 hari lalu'                -> ('3', 'last_days')  (expected ('3', 'last_days'))
+[OK] '5 data terakhir'            -> ('5', 'latest')  (expected ('5', 'latest'))
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -c "
+from src.ai.intent_pattern_resolver import IntentPatternResolver
+from src.services import query_filter as qf
+samples = [
+    'laporan piutang kemarin',
+    'laporan penjualan bulan lalu',
+    'laporan penjualan 3 bulan lalu',
+    'laporan produksi 20-09-2026',
+    'laporan komisi 5 data terakhir',
+]
+for text in samples:
+    r = IntentPatternResolver._extract_parameter(text)
+    q = qf.find_parameter(text)
+    status = 'OK' if r == q else 'FAIL'
+    print(f'[{status}] {text!r:40} -> resolver={r}  qf={q}')
+"
+[OK] 'laporan piutang kemarin'                -> resolver=('kemarin', 'yesterday')  qf=('kemarin', 'yesterday')
+[OK] 'laporan penjualan bulan lalu'           -> resolver=('09-2026', 'month')  qf=('09-2026', 'month')
+[OK] 'laporan penjualan 3 bulan lalu'         -> resolver=('07-2026', 'month')  qf=('07-2026', 'month')
+[OK] 'laporan produksi 20-09-2026'            -> resolver=('20-09-2026', 'date')  qf=('20-09-2026', 'date')
+[OK] 'laporan komisi 5 data terakhir'         -> resolver=('5', 'latest')  qf=('5', 'latest')
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -c "
+from src.ai.intent_pattern_resolver import IntentPatternResolver
+cases = [
+    ('0.85', 1.0, 0.85),
+    ('abc',  1.0, 1.0),
+    (None,   1.0, 1.0),
+    ('1jt',  1.0, 1000000.0),
+]
+for value, default, want in cases:
+    got = IntentPatternResolver._to_float(value, default)
+    status = 'OK' if got == want else 'FAIL'
+    print(f'[{status}] _to_float({value!r}, {default}) -> {got}  (expected {want})')
+"
+[OK] _to_float('0.85', 1.0) -> 0.85  (expected 0.85)
+[OK] _to_float('abc', 1.0) -> 1.0  (expected 1.0)
+[OK] _to_float(None, 1.0) -> 1.0  (expected 1.0)
+[OK] _to_float('1jt', 1.0) -> 1000000.0  (expected 1000000.0)
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -c "
+from src.chatbot.application import ChatBotApplication
+
+class _FakeRepo:
+    def all(self): return []
+
+# Instantiate tanpa memicu jaringan; MemoryManager & IntentTrainer
+# akan jatuh ke fallback (None / NoopTrainer) bila gateway tidak siap.
+app = ChatBotApplication(repository=_FakeRepo())
+print('memory_manager:', type(app.memory_manager).__name__)
+print('intent_trainer:', type(app.intent_trainer).__name__)
+# Akses dua kali: kalau masih rekursif, RecursionError akan dilempar
+_ = app.memory_manager
+_ = app.intent_trainer
+print('OK: property tidak rekursif')
+"
+memory_manager: MemoryManager
+intent_trainer: IntentTrainer
+OK: property tidak rekursif
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -c "import src.ai.intent_pattern_resolver; print('intent_pattern_resolver OK')"
+python -c "from src.services import query_filter; print('query_filter OK')"
+python -c "from src.chatbot.application import ChatBotApplication; print('application OK')"
+intent_pattern_resolver OK
+query_filter OK
+application OK
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -c "
+from src.reports.piutang_report import PiutangReport
+from src.services import query_filter as qf
+param, ptype = qf.find_parameter('laporan piutang bulan lalu')
+print('param =', param, '| ptype =', ptype)
+period = qf.resolve_period(param, ptype, {})
+print('period =', period.label, '|', period.start, '→', period.end)
+assert ptype == 'month', 'ptype harus month'
+assert period.is_bounded, 'period harus bounded'
+print('OK: laporan piutang bulan lalu terfilter dengan benar')
+"
+param = 09-2026 | ptype = month
+period = Bulan 09-2026 | 2026-09-01 → 2026-09-30
+OK: laporan piutang bulan lalu terfilter dengan benar
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ 

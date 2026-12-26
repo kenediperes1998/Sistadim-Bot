@@ -1,0 +1,13 @@
+a. sebelum user mendownload excel, sistem harus bertanya jenis warna invoice excel, pilih.
+1. Hijau kode warna invoice untuk DINGIN ES BERSAMA CV
+2. Pink	kode warna invoice untuk SEJUK ES PERKASA CV
+3. Biru kode warna invoice untuk MURNI ES KRISTAL CV
+
+"Hijau"maka note dalam excel menjadi
+Note : Pembayaran Harap Transfer ke BANK BCA 287 2922777 A/N DINGIN ES BERSAMA CV
+
+"Pink" maka note dalam excel menjadi
+Note : Pembayaran Harap Transfer ke BANK BCA 287 3333880 A/N SEJUK ES PERKASA CV
+
+"Biru" maka note dalam excel menjadi
+Note : Pembayaran Harap Transfer ke BANK BCA 287 5339999 A/N MURNI ES KRISTAL CV

@@ -1,0 +1,414 @@
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from src.services import query_filter as qf
+
+cases = [
+    ("penagihan kamal", ("kamal", "name")),
+    ("penagihan toko jaya", ("toko jaya", "name")),
+    ("laporan penagihan kamal", ("kamal", "name")),
+    ("penagihan 16-10-2026", ("16-10-2026", "date")),
+    ("penagihan 01-10-2026 s/d 16-10-2026", None),  # range via regex
+    ("penagihan", (None, None)),
+    ("penagihan overdue", (None, None)),
+]
+for text, expected in cases:
+    param, ptype = qf.find_parameter(text)
+    print(f"{text!r:45} -> param={param!r:30} ptype={ptype!r}")
+PY
+'penagihan kamal'                             -> param=None                           ptype=None
+'penagihan toko jaya'                         -> param=None                           ptype=None
+'laporan penagihan kamal'                     -> param=None                           ptype=None
+'penagihan 16-10-2026'                        -> param='16-10-2026'                   ptype='date'
+'penagihan 01-10-2026 s/d 16-10-2026'         -> param='01-10-2026 s/d 16-10-2026'    ptype='range'
+'penagihan'                                   -> param=None                           ptype=None
+'penagihan overdue'                           -> param=None                           ptype=None
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from src.services import query_filter as qf
+
+f = qf.find_filters("penagihan urutkan sisa terbesar")
+print("sisa terbesar ->", f)
+assert f.get("sort_by") == "sisa", f
+assert f.get("sort_dir") == "desc", f
+
+f = qf.find_filters("penagihan urutkan sisa terkecil")
+print("sisa terkecil ->", f)
+assert f.get("sort_by") == "sisa"
+assert f.get("sort_dir") == "asc"
+print("OK")
+PY
+sisa terbesar -> {'sort_by': 'sisa', 'sort_dir': 'desc'}
+sisa terkecil -> {'sort_by': 'sisa', 'sort_dir': 'asc'}
+OK
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from src.reports.penagihan_report import PenagihanReport
+
+r = PenagihanReport()
+result = r.generate()
+msg = result.get("message", "")
+print(msg.splitlines()[:5])
+assert "📅 Semua" in msg or "Semua" in msg, "default harus 'Semua', bukan 'Hari Ini'"
+assert "Hari Ini" not in msg.splitlines()[1], "default TIDAK boleh 'Hari Ini'"
+print("OK default = Semua")
+PY
+['📭 Tidak ada data penagihan untuk filter yang diminta.']
+Traceback (most recent call last):
+  File "<stdin>", line 7, in <module>
+AssertionError: default harus 'Semua', bukan 'Hari Ini'
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from src.reports.penagihan_report import PenagihanReport
+r = PenagihanReport()
+
+for name, method in [
+    ("overdue", r.overdue_only),
+    ("due_today", r.due_today),
+    ("due_soon", lambda: r.due_soon(7)),
+]:
+    out = method()
+    msg = out.get("message", "")
+    head = msg.splitlines()[:3]
+    print(f"{name}: {head}")
+    # Tidak boleh ada baris "🔎 Status:" pada header
+    assert not any("Status:" in line for line in head), f"{name} tidak boleh punya filter line"
+print("OK")
+PY
+overdue: ['📢 *LAPORAN PENAGIHAN — OVERDUE*', '📅 Snapshot: 17-10-2026', '🔎 Status: OVERDUE']
+Traceback (most recent call last):
+  File "<stdin>", line 14, in <module>
+AssertionError: overdue tidak boleh punya filter line
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from datetime import date, timedelta
+from src.reports.penagihan_report import PenagihanReport
+
+r = PenagihanReport()
+out = r.due_this_week()
+msg = out.get("message", "")
+today = date.today()
+expected_range = f"{today.strftime('%d-%m-%Y')} s/d {(today + timedelta(days=6)).strftime('%d-%m-%Y')}"
+print("expected period line:", expected_range)
+assert expected_range in msg, f"Label minggu ini salah: {msg.splitlines()[:3]}"
+print("OK")
+PY
+expected period line: 17-10-2026 s/d 23-10-2026
+Traceback (most recent call last):
+  File "<stdin>", line 10, in <module>
+AssertionError: Label minggu ini salah: ['📢 *PENAGIHAN JATUH TEMPO MINGGU INI*', '📅 12-10-2026 s/d 18-10-2026', '📊 Total: 21 invoice · Rp65.898.500']
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from datetime import date
+from src.reports.penagihan_report import PenagihanReport
+
+r = PenagihanReport()
+out = r.this_month()
+msg = out.get("message", "")
+today = date.today()
+expected = {
+    1: "Januari", 2: "Februari", 3: "Maret", 4: "April",
+    5: "Mei", 6: "Juni", 7: "Juli", 8: "Agustus",
+    9: "September", 10: "Oktober", 11: "November", 12: "Desember",
+}[today.month]
+print("expected bulan:", expected)
+assert expected in msg, f"Label bulan salah: {msg.splitlines()[:3]}"
+assert "Bulan 10-" not in msg
+print("OK")
+PY
+expected bulan: Oktober
+Traceback (most recent call last):
+  File "<stdin>", line 14, in <module>
+AssertionError: Label bulan salah: ['📢 *LAPORAN PENAGIHAN — BULAN INI*', '📅 Bulan 10-2026', '🔎 Periode: 10-2026']
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from src.reports.penagihan_report import PenagihanReport
+
+r = PenagihanReport()
+
+for text in [
+    "penagihan kamal",
+    "laporan penagihan kamal",
+    "penagihan toko jaya",
+    "penagihan 16-10-2026",
+    "penagihan 01-10-2026 s/d 16-10-2026",
+    "ringkasan penagihan",
+    "rekap penagihan per agen",
+    "rekap penagihan per customer",
+    "total tagihan",
+    "penagihan overdue",
+    "penagihan hari ini",
+    "penagihan minggu ini",
+    "penagihan 7 hari ke depan",
+    "penagihan tanpa jatuh tempo",
+    "penagihan dengan catatan",
+    "penagihan sudah diingatkan",
+    "penagihan belum diingatkan",
+    "penagihan batch 1",
+    "penagihan prioritas",
+    "top 3 tagihan",
+    "bandingkan penagihan",
+    "validasi sisa tagihan",
+    "penagihan sudah lunas",
+    "reminder penagihan",
+    "download excel penagihan",
+    "export csv penagihan",
+]:
+    out = r.try_handle_chat(text)
+    if out is None:
+        print(f"FAIL: {text!r} → None")
+    else:
+        print(f"OK:   {text!r:45} status={out.get('status')}")
+PY
+OK:   'penagihan kamal'                             status=SUCCESS
+OK:   'laporan penagihan kamal'                     status=SUCCESS
+OK:   'penagihan toko jaya'                         status=SUCCESS
+OK:   'penagihan 16-10-2026'                        status=SUCCESS
+OK:   'penagihan 01-10-2026 s/d 16-10-2026'         status=SUCCESS
+OK:   'ringkasan penagihan'                         status=SUCCESS
+OK:   'rekap penagihan per agen'                    status=SUCCESS
+OK:   'rekap penagihan per customer'                status=SUCCESS
+OK:   'total tagihan'                               status=SUCCESS
+OK:   'penagihan overdue'                           status=SUCCESS
+OK:   'penagihan hari ini'                          status=SUCCESS
+OK:   'penagihan minggu ini'                        status=SUCCESS
+OK:   'penagihan 7 hari ke depan'                   status=SUCCESS
+Traceback (most recent call last):
+  File "<stdin>", line 33, in <module>
+  File "/home/nitesane98/Documents/ChatBot-MPA/src/reports/penagihan_report.py", line 1469, in try_handle_chat
+    return self.no_due_date()
+           ~~~~~~~~~~~~~~~~^^
+  File "/home/nitesane98/Documents/ChatBot-MPA/src/reports/penagihan_report.py", line 1048, in no_due_date
+    if qf.parse_date(r.get("jatuh_tempo"), iso_search=True, serial=True) is None
+       ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: parse_date() got an unexpected keyword argument 'iso_search'
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from src.whatsapp.command_handler import WhatsAppCommandHandler
+
+class _DummyRepo:
+    def all(self): return []
+    def find(self, *a, **k): return []
+
+h = WhatsAppCommandHandler(repository=_DummyRepo())
+assert hasattr(h, "penagihan_report"), "property penagihan_report belum terpasang"
+rpt = h.penagihan_report
+print("OK property penagihan_report ->", type(rpt).__name__)
+
+# Pastikan hook tidak crash pada input "penagihan" kosong
+out = rpt.try_handle_chat("penagihan")
+assert out is not None, "try_handle_chat('penagihan') harus non-None"
+print("OK hook 'penagihan' -> status", out.get("status"))
+PY
+OK property penagihan_report -> PenagihanReport
+OK hook 'penagihan' -> status SUCCESS
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+# Smoke test: pastikan modul lain tetap dapat diimport tanpa error
+mods = [
+    "src.reports.invoice_report",
+    "src.reports.penjualan_report",
+    "src.reports.piutang_report",
+    "src.reports.pembayaran_report",
+    "src.reports.komisi_report",
+    "src.reports.pengiriman_report",
+    "src.reports.produksi_report",
+    "src.reports.penagihan_report",
+    "src.services.query_filter",
+    "src.whatsapp.command_handler",
+]
+for m in mods:
+    __import__(m)
+    print("OK import", m)
+PY
+OK import src.reports.invoice_report
+OK import src.reports.penjualan_report
+OK import src.reports.piutang_report
+OK import src.reports.pembayaran_report
+OK import src.reports.komisi_report
+OK import src.reports.pengiriman_report
+OK import src.reports.produksi_report
+OK import src.reports.penagihan_report
+OK import src.services.query_filter
+OK import src.whatsapp.command_handler
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from src.reports.penagihan_report import PenagihanReport
+r = PenagihanReport()
+msg = r.generate().get("message", "")
+assert msg.splitlines()[1].strip().endswith("Semua"), msg.splitlines()[:2]
+print("Header line 2:", msg.splitlines()[1])
+print("OK")
+PY
+Traceback (most recent call last):
+  File "<stdin>", line 4, in <module>
+IndexError: list index out of range
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ 
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+"""Auto-insert Patch 1b ke src/services/query_filter.py — idempotent."""
+from pathlib import Path
+
+PATH = Path("src/services/query_filter.py")
+if not PATH.is_file():
+    raise SystemExit(f"FAIL: {PATH} tidak ditemukan")
+
+src = PATH.read_text(encoding="utf-8")
+
+if "tanpa_jatuh_tempo_q" in src:
+    print("SKIP: patch 1b sudah ada di file.")
+    raise SystemExit(0)
+
+# --- Anchor A: variabel ---
+ANCHOR_VARS = '    inv_q = _first_filter(f, "invoice_id", "no_inv", "record_id")\n'
+if ANCHOR_VARS not in src:
+    print("FAIL: anchor vars tidak ditemukan.")
+    print("Cari manual:", repr(ANCHOR_VARS))
+    raise SystemExit(1)
+
+VARS_BLOCK = (
+    '    # [FIX-PENAGIHAN-CENTRAL] filter baru untuk laporan penagihan.\n'
+    '    tanpa_jatuh_tempo_q = _first_filter(\n'
+    '        f, "tanpa_jatuh_tempo", "no_due_date",\n'
+    '    )\n'
+    '    has_due_date_q = _first_filter(f, "has_due_date")\n'
+    '    partially_paid_q = _first_filter(f, "partially_paid")\n'
+)
+src = src.replace(ANCHOR_VARS, ANCHOR_VARS + VARS_BLOCK, 1)
+
+# --- Anchor B: per-row checks (di dalam loop) ---
+ANCHOR_LOOP = '        if not _row_in_period(row, period, col, sheet_day=sheet_day):\n'
+if ANCHOR_LOOP not in src:
+    print("FAIL: anchor loop tidak ditemukan.")
+    print("Cari manual:", repr(ANCHOR_LOOP))
+    raise SystemExit(1)
+
+LOOP_BLOCK = (
+    '        # [FIX-PENAGIHAN-CENTRAL] filter baru (tanpa_jatuh_tempo / partially_paid).\n'
+    '        if tanpa_jatuh_tempo_q is not None and col.due:\n'
+    '            _want = _as_bool(tanpa_jatuh_tempo_q, name="tanpa_jatuh_tempo")\n'
+    '            _val = _get(row, col.due)\n'
+    '            _has = (_val not in (None, "")) and parse_date(_val) is not None\n'
+    '            if _want and _has:\n'
+    '                continue\n'
+    '            if not _want and not _has:\n'
+    '                continue\n'
+    '        if has_due_date_q is not None and col.due:\n'
+    '            _want = _as_bool(has_due_date_q, name="has_due_date")\n'
+    '            _val = _get(row, col.due)\n'
+    '            _has = (_val not in (None, "")) and parse_date(_val) is not None\n'
+    '            if _has != _want:\n'
+    '                continue\n'
+    '        if partially_paid_q is not None:\n'
+    '            _want = _as_bool(partially_paid_q, name="partially_paid")\n'
+    '            _tot = to_number(_get(row, col.total_invoice))\n'
+    '            _paid = to_number(_get(row, col.payment))\n'
+    '            _t = float(_tot) if _tot is not None else 0.0\n'
+    '            _p = float(_paid) if _paid is not None else 0.0\n'
+    '            _is_partial = (_p > 0) and (_p < _t)\n'
+    '            if _is_partial != _want:\n'
+    '                continue\n'
+    '\n'
+)
+src = src.replace(ANCHOR_LOOP, LOOP_BLOCK + ANCHOR_LOOP, 1)
+
+PATH.write_text(src, encoding="utf-8")
+print("OK: patch 1b teraplikasi.")
+print("  - ANCHOR_VARS  ditemukan & disisipkan 1 blok (variabel).")
+print("  - ANCHOR_LOOP  ditemukan & disisipkan 1 blok (per-row).")
+PY
+SKIP: patch 1b sudah ada di file.
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+import inspect
+from src.services import query_filter as qf
+
+src = inspect.getsource(qf.filter_rows)
+
+# Variabel dideklarasi
+for var in ("tanpa_jatuh_tempo_q", "has_due_date_q", "partially_paid_q"):
+    assert var in src, f"{var} tidak ada di filter_rows"
+    print(f"OK var: {var}")
+
+# Per-row: blok baru harus berada SEBELUM _row_in_period
+i_new = src.find("# [FIX-PENAGIHAN-CENTRAL] filter baru")
+i_row = src.find("if not _row_in_period(row, period, col, sheet_day=sheet_day):")
+assert i_new > 0, "blok per-row tidak ada"
+assert i_row > i_new, "blok per-row harus SEBELUM _row_in_period"
+print("OK urutan: blok baru < _row_in_period")
+
+# Harus di dalam loop `for row in rows:`
+i_loop = src.find("for row in rows:")
+assert i_loop > 0 and i_loop < i_new, "blok per-row harus DI DALAM loop"
+print("OK posisi: di dalam for-loop")
+PY
+OK var: tanpa_jatuh_tempo_q
+OK var: has_due_date_q
+OK var: partially_paid_q
+OK urutan: blok baru < _row_in_period
+Traceback (most recent call last):
+  File "<stdin>", line 20, in <module>
+AssertionError: blok per-row harus DI DALAM loop
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from src.services import query_filter as qf
+
+# Data dummy dengan variasi due & pembayaran
+rows = [
+    {"jatuh_tempo": "2026-10-01", "tanggal": "2026-09-01",
+     "total_invoice": 1000, "pembayaran": 0,    "outstanding": 1000},
+    {"jatuh_tempo": "2026-10-05", "tanggal": "2026-09-05",
+     "total_invoice": 1000, "pembayaran": 500,  "outstanding": 500},
+    {"jatuh_tempo": "2026-10-10", "tanggal": "2026-09-10",
+     "total_invoice": 1000, "pembayaran": 1000, "outstanding": 0},
+    {"jatuh_tempo": "",           "tanggal": "2026-09-15",
+     "total_invoice": 1000, "pembayaran": 0,    "outstanding": 1000},
+]
+
+col = qf.ColumnMap(
+    date="tanggal", due="jatuh_tempo",
+    total_invoice="total_invoice", payment="pembayaran",
+    outstanding="outstanding",
+)
+period = qf.Period(None, None, "", "")
+
+# Tanpa filter
+n_all = len(qf.filter_rows(rows, filters={}, period=period, col=col))
+assert n_all == 4, n_all
+print(f"OK tanpa filter: {n_all} baris")
+
+# tanpa_jatuh_tempo=True → hanya baris ke-4
+res = qf.filter_rows(rows, filters={"tanpa_jatuh_tempo": True},
+                     period=period, col=col)
+assert len(res) == 1 and res[0]["jatuh_tempo"] == "", res
+print(f"OK tanpa_jatuh_tempo=True: {len(res)} baris (baris ke-4)")
+
+# partially_paid=True → hanya baris ke-2 (0 < 500 < 1000)
+res = qf.filter_rows(rows, filters={"partially_paid": True},
+                     period=period, col=col)
+assert len(res) == 1 and res[0]["pembayaran"] == 500, res
+print(f"OK partially_paid=True: {len(res)} baris (baris ke-2)")
+
+# has_due_date=True → baris ke-1,2,3 (bukan ke-4)
+res = qf.filter_rows(rows, filters={"has_due_date": True},
+                     period=period, col=col)
+assert len(res) == 3, len(res)
+print(f"OK has_due_date=True: {len(res)} baris (baris 1-3)")
+PY
+OK tanpa filter: 4 baris
+OK tanpa_jatuh_tempo=True: 1 baris (baris ke-4)
+OK partially_paid=True: 1 baris (baris ke-2)
+OK has_due_date=True: 3 baris (baris 1-3)
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from src.reports.penagihan_report import PenagihanReport
+r = PenagihanReport()
+
+# Semua method tidak boleh raise TypeError
+for name, method in [
+    ("no_due_date",       r.no_due_date),
+    ("partially_paid",    r.partially_paid),
+    ("unpaid_no_payment", r.unpaid_no_payment),
+    ("with_note",         r.with_note),
+    ("reminded",          r.reminded),
+    ("not_reminded",      r.not_reminded),
+    ("paid_invoices",     r.paid_invoices),
+]:
+    out = method()
+    status = out.get("status")
+    print(f"OK {name:20} status={status}")
+    assert status in {"SUCCESS", "INFO"}, (name, status)
+print("OK semua method berjalan")
+PY
+Traceback (most recent call last):
+  File "<stdin>", line 14, in <module>
+  File "/home/nitesane98/Documents/ChatBot-MPA/src/reports/penagihan_report.py", line 1048, in no_due_date
+    if qf.parse_date(r.get("jatuh_tempo"), iso_search=True, serial=True) is None
+       ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: parse_date() got an unexpected keyword argument 'iso_search'
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ 

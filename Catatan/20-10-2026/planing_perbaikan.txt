@@ -1,0 +1,4 @@
+1. memperluas cakupan NLU
+2. sistem harus bisa mengerti apa yang di minta user dan memberikan data yang sesuai dengan request
+3. tampilan proses chatbot mengunakan Quick Reply Button / Reply Markup buttons
+4. proses learning by conversaion with user and then save to the memory for use in next conversation

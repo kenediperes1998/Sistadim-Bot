@@ -1,0 +1,543 @@
+# ============================================================
+# TAMBAHAN SKENARIO — LAPORAN INVOICE (LENGKAP DENGAN OUTPUT)
+# ============================================================
+
+9. Skenario — user minta ringkasan total invoice
+   User: "ringkasan invoice" / "total invoice" / "summary invoice"
+   Command: `InvoiceReport.summary()`
+
+	🧾 *RINGKASAN INVOICE*
+	📅 Snapshot: 16-10-2026
+	──────────
+	📊 Total Invoice       : 27
+	💰 Total Nilai         : Rp42.500.000
+	📈 Total Outstanding   : Rp15.000.000
+	✅ Total Lunas         : Rp27.500.000
+	──────────
+	📝 Rincian Status:
+	   • ✅ LUNAS          : 10 invoice · Rp27.500.000
+	   • ⚠️ PERINGATAN     :  8 invoice · Rp 8.000.000
+	   • 📈 LANCAR         :  5 invoice · Rp 5.000.000
+	   • 💳 CASH + CPB     :  4 invoice · Rp 2.000.000
+	──────────
+	📊 3 Agen dengan Outstanding Terbesar:
+	   1. *KAMAL* · Rp4.000.000 (4 inv)
+	   2. *CITRA* · Rp1.500.000 (2 inv)
+	   3. *PAK OVRAL* · Rp500.000 (1 inv)
+	──────────
+
+   Jika tidak ada data:
+
+	🧾 *RINGKASAN INVOICE*
+	📅 Snapshot: 16-10-2026
+	──────────
+	📭 Belum ada data invoice.
+	──────────
+
+
+10. Skenario — user minta invoice per tanggal
+
+    A. User: "invoice kemarin" / "invoice tanggal 15-10-2026"
+
+	🧾 *LAPORAN INVOICE*
+	📅 Kemarin (15-10-2026)
+	──────────
+
+	📎 *KAMAL*
+	👤 Nama agen        : KAMAL
+	📎 Nama Customer    : TOKO JAYA
+	🧾 No. Invoice      : INV/KAMAL/036
+	📄 Termin/siklus    : Batch 1
+	💎 Kristal          : 80 qty
+	💎 Serut            : 20 qty
+	💵 Harga            : Rp10.000
+	💰 Total Invoice    : Rp1.000.000
+	📅 Jatuh Tempo      : 15-10-2026
+	ℹ️ Status           : ✅ LUNAS
+	✏️ Catatan          : -
+	📥 *Download Excel*: http://localhost:8000/invoice/xlsx/KAMAL/1
+	──────────
+
+	📎 *CITRA*
+	👤 Nama agen        : CITRA
+	📎 Nama Customer    : TOKO MAKMUR
+	🧾 No. Invoice      : INV/CITRA/014
+	📄 Termin/siklus    : Batch 2
+	💎 Kristal          : 70 qty
+	💎 Serut            : 30 qty
+	💵 Harga            : Rp10.000
+	💰 Total Invoice    : Rp1.000.000
+	📅 Jatuh Tempo      : 22-10-2026
+	ℹ️ Status           : 📈 LANCAR
+	✏️ Catatan          : -
+	📥 *Download Excel*: http://localhost:8000/invoice/xlsx/CITRA/2
+	──────────
+
+	📄 Halaman 1 · 2 dari 2 invoice
+
+   Jika tidak ada data untuk tanggal tersebut:
+
+	🧾 *LAPORAN INVOICE*
+	📅 15-10-2026
+	──────────
+
+	📭 Tidak ada invoice untuk tanggal 15-10-2026.
+
+
+    B. User: "invoice 01-10-2026 s/d 16-10-2026"
+
+	🧾 *LAPORAN INVOICE*
+	📅 01-10-2026 s/d 16-10-2026
+	📊 Total Data: 5
+	──────────
+
+	📎 *KAMAL*
+	👤 Nama agen        : KAMAL
+	📎 Nama Customer    : TOKO JAYA
+	🧾 No. Invoice      : INV/KAMAL/040
+	📄 Termin/siklus    : Batch 2
+	💎 Kristal          : 100 qty
+	💎 Serut            : 50 qty
+	💵 Harga            : Rp10.000
+	💰 Total Invoice    : Rp1.500.000
+	📅 Jatuh Tempo      : 16-10-2026
+	ℹ️ Status           : ✅ LUNAS
+	✏️ Catatan          : -
+	📥 *Download Excel*: http://localhost:8000/invoice/xlsx/KAMAL/2
+	──────────
+
+	📎 *CITRA*
+	👤 Nama agen        : CITRA
+	📎 Nama Customer    : TOKO MAKMUR
+	🧾 No. Invoice      : INV/CITRA/013
+	📄 Termin/siklus    : Batch 1
+	💎 Kristal          : 70 qty
+	💎 Serut            : 30 qty
+	💵 Harga            : Rp10.000
+	💰 Total Invoice    : Rp1.000.000
+	📅 Jatuh Tempo      : 02-10-2026
+	ℹ️ Status           : ⚠️ PERINGATAN
+	✏️ Catatan          : -
+	📥 *Download Excel*: http://localhost:8000/invoice/xlsx/CITRA/1
+	──────────
+
+	… dan 3 invoice lain.
+
+	📄 Halaman 1 · 2 dari 5 invoice
+
+
+11. Skenario — user minta invoice jatuh tempo detail (bukan compact)
+    User: "invoice jatuh tempo detail" / "detail invoice jatuh tempo"
+    Command: `InvoiceReport.due_window()` / `due_today()` / `due_soon()`
+    Format: detail per invoice, diurutkan berdasarkan jatuh tempo terdekat.
+
+	🧾 *INVOICE JATUH TEMPO*
+	📅 Overdue 2 · Hari ini 1 · Mendekati 3
+	──────────
+
+	📎 *AHO*
+	👤 Nama agen        : AHO
+	📎 Nama Customer    : TOKO AHO
+	🧾 No. Invoice      : INV/AHO/010
+	📄 Termin/siklus    : Batch 1
+	💎 Kristal          : 10 qty
+	💎 Serut            : 2 qty
+	💵 Harga            : Rp11.000
+	💰 Total Invoice    : Rp132.000
+	📅 Jatuh Tempo      : 17-08-2026
+	ℹ️ Status           : ⚠️ PERINGATAN (3+ HARI)
+	✏️ Catatan          : -
+	📥 *Download Excel*: http://localhost:8000/invoice/xlsx/AHO/1
+	⚠️ Peringatan: cek status & catatan invoice ini.
+	──────────
+
+	📎 *PAK OVRAL*
+	👤 Nama agen        : PAK OVRAL
+	📎 Nama Customer    : TOKO SENTOSA
+	🧾 No. Invoice      : INV/PAK OVRAL/005
+	📄 Termin/siklus    : Batch 1
+	💎 Kristal          : 60 qty
+	💎 Serut            : 20 qty
+	💵 Harga            : Rp10.000
+	💰 Total Invoice    : Rp800.000
+	📅 Jatuh Tempo      : 20-09-2026
+	ℹ️ Status           : ⚠️ PERINGATAN (3+ HARI)
+	✏️ Catatan          : -
+	📥 *Download Excel*: http://localhost:8000/invoice/xlsx/PAK OVRAL/1
+	⚠️ Peringatan: cek status & catatan invoice ini.
+	──────────
+
+	📎 *KAMAL*
+	👤 Nama agen        : KAMAL
+	📎 Nama Customer    : TOKO JAYA
+	🧾 No. Invoice      : INV/KAMAL/037
+	📄 Termin/siklus    : Batch 1
+	💎 Kristal          : 100 qty
+	💎 Serut            : 50 qty
+	💵 Harga            : Rp10.000
+	💰 Total Invoice    : Rp1.500.000
+	📅 Jatuh Tempo      : 22-09-2026
+	ℹ️ Status           : ⚠️ PERINGATAN (3+ HARI)
+	✏️ Catatan          : -
+	📥 *Download Excel*: http://localhost:8000/invoice/xlsx/KAMAL/1
+	⚠️ Peringatan: cek status & catatan invoice ini.
+	──────────
+
+	… dan 3 invoice lain.
+
+	📄 Halaman 1 · 3 dari 6 invoice
+
+   Jika tidak ada:
+
+	🧾 *INVOICE JATUH TEMPO*
+	📅 Overdue 0 · Hari ini 0 · Mendekati 0
+	──────────
+
+	📭 Tidak ada invoice jatuh tempo / mendekati jatuh tempo.
+	──────────
+
+
+# ============================================================
+# REKOMENDASI SKENARIO — DENGAN OUTPUT NYATA
+# ============================================================
+
+R1. User: "invoice terbesar" / "invoice terbesar hari ini"
+    Command baru: `InvoiceReport.top_invoices(limit=10)`
+
+	🧾 *INVOICE TERBESAR*
+	📅 Snapshot: 16-10-2026
+	──────────
+	1. *KAMAL* · Rp1.500.000 · INV/KAMAL/037 · 100 qty · ⚠️ PERINGATAN
+	2. *KAMAL* · Rp1.500.000 · INV/KAMAL/040 · 100 qty · ✅ LUNAS
+	3. *KAMAL* · Rp1.200.000 · INV/KAMAL/036 ·  80 qty · ✅ LUNAS
+	4. *CITRA* · Rp1.000.000 · INV/CITRA/012 ·  80 qty · ⚠️ PERINGATAN
+	5. *CITRA* · Rp1.000.000 · INV/CITRA/013 ·  80 qty · ⚠️ PERINGATAN
+	──────────
+	📈 Total Top 5: Rp6.200.000
+	──────────
+
+
+R2. User: "invoice per warna" / "invoice hijau"
+    Command baru: `InvoiceReport.by_color(color="hijau")`
+
+	🧾 *INVOICE WARNA HIJAU*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 3 invoice · Rp3.500.000
+	──────────
+	📎 *KAMAL*
+	🧾 No. Invoice      : INV/KAMAL/037
+	💰 Total Invoice    : Rp1.500.000
+	📅 Jatuh Tempo      : 22-09-2026
+	ℹ️ Status           : ⚠️ PERINGATAN
+	──────────
+	📎 *KAMAL*
+	🧾 No. Invoice      : INV/KAMAL/038
+	💰 Total Invoice    : Rp1.000.000
+	📅 Jatuh Tempo      : 29-09-2026
+	ℹ️ Status           : ⚠️ PERINGATAN
+	──────────
+	📎 *KAMAL*
+	🧾 No. Invoice      : INV/KAMAL/039
+	💰 Total Invoice    : Rp700.000
+	📅 Jatuh Tempo      : 05-10-2026
+	ℹ️ Status           : 📈 LANCAR
+	──────────
+
+	🏢 Perusahaan : DINGIN ES BERSAMA CV
+	🏦 Bank       : BANK BCA 287 2922777
+	📝 Note       : Pembayaran Harap Transfer ke BANK BCA
+	                287 2922777 A/N DINGIN ES BERSAMA CV
+	──────────
+
+
+R3. User: "download excel invoice kamal"
+    Command: `InvoiceReport.export_excel(sheet_name="KAMAL")`
+
+	📥 *DOWNLOAD EXCEL INVOICE*
+	👤 Agen       : KAMAL
+	📅 Periode    : Semua
+	🧾 Jumlah     : 4 invoice
+	──────────
+	🔗 Link       : http://localhost:8000/invoice/xlsx/KAMAL/1
+	──────────
+	ℹ️ File berisi detail invoice, harga, qty, dan note bank
+	   untuk transfer pembayaran.
+	──────────
+
+
+R4. User: "invoice per batch" / "invoice batch 001"
+    Command: `InvoiceReport.by_batch(batch_index=1)`
+
+	🧾 *INVOICE PER BATCH*
+	📅 Batch 001 · Snapshot: 16-10-2026
+	📊 Total: 3 invoice · Rp3.400.000
+	──────────
+	1. INV/KAMAL/037 · Rp1.200.000 · 22-09-2026 · ⚠️ PERINGATAN
+	2. INV/KAMAL/038 · Rp1.100.000 · 29-09-2026 · ⚠️ PERINGATAN
+	3. INV/KAMAL/039 · Rp  700.000 · 05-10-2026 · 📈 LANCAR
+	──────────
+	📈 Total Batch: Rp3.000.000
+	💰 Total Outstanding: Rp3.000.000
+	──────────
+
+
+R5. User: "invoice jatuh tempo minggu ini"
+    Command: `InvoiceReport.due_soon(days=7)`
+
+	🧾 *INVOICE JATUH TEMPO*
+	📅 7 Hari Ke Depan
+	──────────
+	1. INV/KAMAL/038 · Rp1.000.000 · 29-09-2026 · ⚠️ PERINGATAN
+	2. INV/CITRA/013 · Rp  600.000 · 02-10-2026 · ⚠️ PERINGATAN
+	3. INV/KAMAL/039 · Rp  700.000 · 05-10-2026 · 📈 LANCAR
+	──────────
+	📊 Total: 3 invoice · Rp2.300.000
+	──────────
+
+
+R6. User: "invoice sudah lewat jatuh tempo" / "invoice overdue"
+    Command: `InvoiceReport.overdue_only()`
+
+	🧾 *INVOICE OVERDUE*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 2 invoice · Rp932.000
+	──────────
+	1. INV/AHO/010 · Rp132.000 · 17-08-2026 · (60 hari lewat)
+	2. INV/PAK OVRAL/005 · Rp800.000 · 20-09-2026 · (26 hari lewat)
+	──────────
+	⚠️ Segera lakukan penagihan.
+	──────────
+
+
+R7. User: "invoice belum ada jatuh tempo" / "invoice tanpa jatuh tempo"
+    Command: `InvoiceReport.no_due_date()`
+
+	🧾 *INVOICE TANPA JATUH TEMPO*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 2 invoice · Rp1.400.000
+	──────────
+	1. INV/HAUS/005 · Rp600.000 · Belum Di Input Admin
+	2. INV/KAPUK/002 · Rp800.000 · Belum Di Input Admin
+	──────────
+	ℹ️ Hubungi admin untuk melengkapi tanggal jatuh tempo.
+	──────────
+
+
+R8. User: "invoice dengan catatan" / "invoice ada catatan"
+    Command: `InvoiceReport.with_note()`
+
+	🧾 *INVOICE DENGAN CATATAN*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 2 invoice
+	──────────
+	1. INV/KAMAL/037 · Rp1.500.000
+	   📝 Catatan: Sudah diingatkan via WA 3x
+	──────────
+	2. INV/CITRA/012 · Rp900.000
+	   📝 Catatan: Customer minta perpanjangan 7 hari
+	──────────
+
+
+R9. User: "invoice per status peringatan"
+    Command: `InvoiceReport.by_status(status="PERINGATAN")`
+
+	🧾 *INVOICE STATUS PERINGATAN*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 5 invoice · Rp5.500.000
+	──────────
+	1. INV/AHO/010 · Rp132.000 · AHO · 17-08-2026
+	2. INV/PAK OVRAL/005 · Rp800.000 · PAK OVRAL · 20-09-2026
+	3. INV/KAMAL/037 · Rp1.500.000 · KAMAL · 22-09-2026
+	4. INV/KAMAL/038 · Rp1.000.000 · KAMAL · 29-09-2026
+	5. INV/CITRA/012 · Rp900.000 · CITRA · 25-09-2026
+	──────────
+
+
+R10. User: "export csv invoice"
+     Command: `InvoiceReport.export_csv()`
+
+	📥 *EXPORT CSV INVOICE*
+	📅 Periode  : Semua
+	🧾 Jumlah   : 27 invoice
+	──────────
+	🔗 Link     : http://localhost:8000/invoice/csv
+	──────────
+	ℹ️ Kolom: no_inv, tanggal, agen, sub_agen, kristal, serut,
+	          harga, jumlah, total, jatuh_tempo
+	──────────
+
+
+R11. User: "kirim invoice ke customer"
+     Command: `InvoiceReport.send_invoice_to_customer(no_inv, phone)`
+
+	📤 *KIRIM INVOICE*
+	🧾 Invoice   : INV/KAMAL/037
+	👥 Customer  : TOKO JAYA
+	📱 Tujuan    : 6281234567890
+	──────────
+	✅ Invoice berhasil dikirim via WhatsApp.
+	──────────
+
+
+R12. User: "invoice outstanding per agen"
+     Command: `InvoiceReport.outstanding_by_agent()`
+
+	🧾 *OUTSTANDING PER AGEN*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 5 agen · Rp8.400.000
+	──────────
+	1. *KAMAL* · Rp4.000.000 (4 inv · 3.000.000 overdue)
+	2. *CITRA* · Rp1.500.000 (2 inv)
+	3. *PAK OVRAL* · Rp500.000 (1 inv · 800.000 overdue)
+	4. *AHO* · Rp132.000 (1 inv · 132.000 overdue)
+	5. *HAUS* · Rp375.000 (2 inv)
+	──────────
+	📈 Total Outstanding: Rp6.507.000
+	⚠️ Overdue           : Rp3.932.000
+	──────────
+
+
+R13. User: "invoice jatuh tempo bulan ini"
+     Command: `InvoiceReport.due_this_month()`
+
+	🧾 *INVOICE JATUH TEMPO BULAN INI*
+	📅 Oktober 2026
+	📊 Total: 8 invoice · Rp7.500.000
+	──────────
+	1. INV/KAMAL/039 · Rp700.000 · 05-10-2026 · 📈 LANCAR
+	2. INV/KAMAL/040 · Rp1.500.000 · 16-10-2026 · ✅ LUNAS
+	3. INV/CITRA/013 · Rp600.000 · 02-10-2026 · ⚠️ PERINGATAN
+	… dan 5 invoice lain.
+	──────────
+	📈 Total Nilai: Rp7.500.000
+	💰 Outstanding: Rp2.500.000
+	──────────
+
+
+R14. User: "invoice yang sudah dibayar"
+     Command: `InvoiceReport.paid_invoices()`
+
+	🧾 *INVOICE SUDAH DIBAYAR*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 10 invoice · Rp27.500.000
+	──────────
+	1. INV/KAMAL/036 · Rp1.000.000 · 15-10-2026 · ✅ LUNAS
+	2. INV/KAMAL/040 · Rp1.500.000 · 16-10-2026 · ✅ LUNAS
+	3. INV/PUSPITEX/010 · Rp800.000 · 15-09-2026 · ✅ LUNAS
+	… dan 7 invoice lain.
+	──────────
+	📈 Total Dibayar: Rp27.500.000
+	──────────
+
+
+R15. User: "invoice yang belum dibayar sama sekali"
+     Command: `InvoiceReport.unpaid_no_payment()`
+
+	🧾 *INVOICE BELUM ADA PEMBAYARAN*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 5 invoice · Rp4.500.000
+	──────────
+	1. INV/CITRA/012 · Rp900.000 · 25-09-2026 · ⚠️ PERINGATAN
+	2. INV/CITRA/013 · Rp600.000 · 02-10-2026 · ⚠️ PERINGATAN
+	3. INV/PAK OVRAL/005 · Rp800.000 · 20-09-2026 · ⚠️ PERINGATAN
+	4. INV/AHO/010 · Rp132.000 · 17-08-2026 · ⚠️ PERINGATAN
+	5. INV/HAUS/005 · Rp600.000 · 15-09-2026 · 📈 LANCAR
+	──────────
+	📈 Total: Rp3.032.000
+	──────────
+
+
+R16. User: "invoice dengan diskon"
+     Command: `InvoiceReport.with_discount()` (jika field diskon tersedia)
+
+	🧾 *INVOICE DENGAN DISKON*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 2 invoice
+	──────────
+	1. INV/KAMAL/037 · Rp1.500.000
+	   💸 Diskon: Rp100.000 (6.67%)
+	   💰 Netto: Rp1.400.000
+	──────────
+	2. INV/CITRA/012 · Rp900.000
+	   💸 Diskon: Rp50.000 (5.56%)
+	   💰 Netto: Rp850.000
+	──────────
+
+
+R17. User: "invoice berdasarkan sales"
+     Command: `InvoiceReport.by_sales(sales_name="...")` (jika field sales ada)
+
+	🧾 *INVOICE SALES: ANDI*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 4 invoice · Rp4.500.000
+	──────────
+	1. INV/KAMAL/037 · Rp1.500.000 · KAMAL · 22-09-2026
+	2. INV/KAMAL/038 · Rp1.000.000 · KAMAL · 29-09-2026
+	3. INV/CITRA/012 · Rp900.000 · CITRA · 25-09-2026
+	4. INV/CITRA/013 · Rp600.000 · CITRA · 02-10-2026
+	──────────
+	📈 Total: Rp4.000.000
+	💰 Komisi Sales: Rp200.000 (5%)
+	──────────
+
+
+R18. User: "invoice tanpa agen" / "invoice agen kosong"
+     Command: `InvoiceReport.orphan_invoices()`
+
+	🧾 *INVOICE TANPA AGEN*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 1 invoice
+	──────────
+	1. INV/UNKNOWN/001 · Rp500.000 · 10-10-2026
+	⚠️ Sheet tidak ditemukan untuk agen ini.
+	──────────
+
+
+R19. User: "invoice terbaru" / "5 invoice terakhir"
+     Command: `InvoiceReport.latest_invoices(limit=5)`
+
+	🧾 *INVOICE TERBARU*
+	📅 Snapshot: 16-10-2026
+	──────────
+	1. INV/KAMAL/040 · Rp1.500.000 · 16-10-2026 · ✅ LUNAS
+	2. INV/CITRA/014 · Rp1.000.000 · 15-10-2026 · 📈 LANCAR
+	3. INV/PAK OVRAL/006 · Rp600.000 · 12-10-2026 · 📈 LANCAR
+	4. INV/HAUS/005 · Rp600.000 · 10-10-2026 · 📈 LANCAR
+	5. INV/KAPUK/002 · Rp800.000 · 08-10-2026 · 📈 LANCAR
+	──────────
+	📈 Total: Rp4.500.000
+	──────────
+
+
+R20. User: "bandingkan invoice bulan ini vs bulan lalu"
+     Command: `InvoiceReport.compare_periods()`
+
+	🧾 *PERBANDINGAN INVOICE*
+	📅 Oktober 2026 vs September 2026
+	──────────
+	Oktober 2026   : 27 invoice · Rp42.500.000
+	September 2026 : 22 invoice · Rp35.000.000
+	──────────
+	📈 Selisih Invoice : +5 (+22.7%)
+	💰 Selisih Nilai   : +Rp7.500.000 (+21.4%)
+	📊 Status          : NAIK
+	──────────
+
+
+# ============================================================
+# CATATAN IMPLEMENTASI
+# ============================================================
+# - Skenario 9 (ringkasan): perlu method baru `InvoiceReport.summary()`.
+# - Skenario 10A (per tanggal): parameter_type="date" sudah didukung
+#   via `generate()` dengan parameter DD-MM-YYYY.
+# - Skenario 10B (detail jatuh tempo): `due_window()` sudah ada.
+# - Skenario R1..R20: sebagian perlu method baru di `InvoiceReport`:
+#     • summary(), top_invoices(), by_color(), by_batch(),
+#     • overdue_only(), no_due_date(), with_note(), by_status(),
+#     • outstanding_by_agent(), due_this_month(), paid_invoices(),
+#     • unpaid_no_payment(), with_discount(), by_sales(),
+#     • orphan_invoices(), latest_invoices(), compare_periods()
+# - Format compact jatuh tempo WAJIB:
+#     <no>. <DD/MM/YYYY>, INV/<AGEN>/<kode>, Rp. <ribuan>
+# - Export: `export_csv()` & `export_excel()` sudah ada.
+# - Reminder: `overdue_reminder_response()` sudah ada.

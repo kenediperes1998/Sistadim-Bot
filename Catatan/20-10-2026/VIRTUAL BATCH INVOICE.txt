@@ -1,0 +1,1467 @@
+================================================================================
+LAPORAN IMPLEMENTASI
+VIRTUAL BATCH INVOICE - AD-HOC RANGE REPORT
+================================================================================
+
+Kode Proyek    : [FITUR-INVOICE-CUSTOM-RANGE]
+Konsep         : Virtual Batch Invoice (Ad-Hoc Range Aggregation)
+Pattern        : Polymorphic Handler via Parameter Type
+Bypass         : transaksi.batch + transaksi.batch_summary + v_ledger_b
+Sumber Data    : transaksi.staging_master (indexed: nama_agen, tanggal)
+Kelas Perubahan: Additive (tidak mengubah alur existing)
+Estimasi       : ~4-6 jam (1 developer)
+Risk Level     : LOW (read-only, revert-able, zero migration)
+
+================================================================================
+BAGIAN 1 - RINGKASAN PROSES
+================================================================================
+
+Implementasi dibagi menjadi 7 fase berurutan. Setiap fase dirancang agar
+dapat diverifikasi secara independen sebelum lanjut ke fase berikutnya.
+Pendekatan ini memastikan kegagalan di satu fase tidak merusak fase lain.
+
+    FASE 1 - Parser Layer          (src/services/query_filter.py)
+    FASE 2 - Data Access Layer     (src/services/invoice_service.py)
+    FASE 3 - Report Layer          (src/reports/invoice_report.py)
+    FASE 4 - HTTP Layer            (api/routes/invoice.py + middleware)
+    FASE 5 - DB Seeding            (scripts/db/seed_intent_registry.py)
+    FASE 6 - Verification          (smoke test end-to-end)
+    FASE 7 - Documentation         (changelog + commit)
+
+Urutan ini WAJIB. FASE 5 bergantung pada FASE 1-3 sudah selesai. FASE 6
+memvalidasi seluruh FASE 1-5. Rollback dapat dilakukan per-fase tanpa
+menyentuh fase lain.
+
+================================================================================
+BAGIAN 2 - PRASYARAT
+================================================================================
+
+2.1 Environment
+----------------
+    [ ] PostgreSQL accessible (settings.pg_dsn valid)
+    [ ] File Google Service Account tersedia (hanya untuk sanity check)
+    [ ] FastAPI running di port 8000 (untuk uji HTTP)
+    [ ] Akses psql atau DBeaver untuk verifikasi DB
+    [ ] Backup database: pg_dump erp_sistadim > backup_pre_vbi.sql
+
+2.2 Data
+--------
+    [ ] Tabel transaksi.staging_master memiliki data
+    [ ] Minimal ada 1 agen dengan transaksi >= 2 baris dalam range 1 minggu
+    [ ] Index (nama_agen, tanggal) ada di staging_master
+        Verifikasi: SELECT indexname FROM pg_indexes
+                    WHERE tablename = 'staging_master';
+        Jika belum ada, tambahkan manual (tidak menyentuh migrasi resmi):
+            CREATE INDEX CONCURRENTLY idx_sm_agen_tgl
+            ON transaksi.staging_master (nama_agen, tanggal);
+
+2.3 Akses
+---------
+    [ ] Developer punya akses SSH ke server production (rollback)
+    [ ] Developer punya permission UPDATE security.parameter_grammar
+    [ ] Developer punya permission UPDATE security.intent_command
+
+2.4 Tools
+---------
+    [ ] python -m scripts.db.seed_intent_registry (dari repo)
+    [ ] curl / Postman (untuk uji endpoint)
+    [ ] WhatsApp test number (untuk uji chat)
+
+================================================================================
+BAGIAN 3 - FASE 1: PARSER LAYER
+================================================================================
+
+TUJUAN
+------
+Menambah kemampuan mendeteksi pola "buatkan invoice agen X dari tanggal
+D1 sampai D2" dan mengekstrak tiga komponen: nama agen, start_date,
+end_date. Hasil ekstraksi dipakai oleh fase-fase berikutnya.
+
+FILE YANG DIUBAH
+----------------
+    src/services/query_filter.py
+
+3.1 LOKASI SISIPAN
+------------------
+Cari komentar:
+    # [REFACTOR-CENTRALIZED-REPORT-MODE]
+    RE_PIUTANG_SUMMARY = re.compile(
+
+Sisipkan TEPAT SEBELUM blok tersebut:
+
+    # ====================================================================
+    # [FITUR-INVOICE-CUSTOM-RANGE] Parser perintah invoice custom range
+    # ====================================================================
+    RE_INVOICE_CUSTOM_RANGE = re.compile(
+        r"\b(?:buat(?:kan)?|bikin|generate|terbitkan)\s+"
+        r"(?:saya\s+)?invoice\s+"
+        r"(?:agen|customer|pelanggan)?\s*"
+        r"([a-zA-Z][a-zA-Z0-9 .&'/-]+?)\s+"
+        r"(?:dari\s+(?:tanggal\s+)?)?"
+        r"(\d{1,2})[/-](\d{1,2})[/-](\d{4})\s+"
+        r"(?:sampai(?:\s+dengan)?|s/d|s\.d\.?|hingga|-|to)\s+"
+        r"(?:tanggal\s+)?"
+        r"(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b",
+        re.IGNORECASE,
+    )
+
+
+    def parse_invoice_custom_range(text):
+        """Return dict {"agen", "start", "end"} atau None.
+
+        Return None bila bukan pola custom-range invoice.
+        """
+        m = RE_INVOICE_CUSTOM_RANGE.search(str(text or ""))
+        if not m:
+            return None
+        agen = " ".join(m.group(1).strip().split())
+        if not agen or is_all_stopwords(agen):
+            return None
+        return {
+            "agen":  agen,
+            "start": "{:02d}-{:02d}-{}".format(
+                int(m.group(2)), int(m.group(3)), m.group(4)
+            ),
+            "end":   "{:02d}-{:02d}-{}".format(
+                int(m.group(5)), int(m.group(6)), m.group(7)
+            ),
+        }
+
+3.2 INTEGRASI DI find_parameter()
+---------------------------------
+Cari fungsi:
+    def find_parameter(value: str) -> tuple[str | None, str | None]:
+
+Cari baris (setelah _db_result check):
+    # =================================================================
+    # 1. KOMISI MODES
+    # =================================================================
+
+Sisipkan TEPAT SEBELUM blok KOMISI:
+
+    # -----------------------------------------------------------------
+    # [FITUR-INVOICE-CUSTOM-RANGE] HARUS dicek SEBELUM invoice due modes
+    # agar "buatkan invoice ..." tidak tertangkap sebagai due_soon.
+    # -----------------------------------------------------------------
+    _custom = parse_invoice_custom_range(low)
+    if _custom:
+        return _custom["agen"], "invoice_custom_range"
+
+3.3 INTEGRASI DI find_filters()
+-------------------------------
+Cari fungsi:
+    def find_filters(text, entity=None, *, today=None):
+
+Cari baris:
+    static_filters = dict(_regex_parse_nlq(text, today=today).get("filters") or {})
+
+Sisipkan TEPAT SETELAH baris tersebut:
+
+    # -----------------------------------------------------------------
+    # [FITUR-INVOICE-CUSTOM-RANGE] Inject start_date/end_date sebagai
+    # filter kanonik. Buang catch-all `q` karena pola custom-range
+    # sudah dikenali secara eksplisit.
+    # -----------------------------------------------------------------
+    _custom_filters = parse_invoice_custom_range(text)
+    if _custom_filters:
+        static_filters["start_date"] = _custom_filters["start"]
+        static_filters["end_date"]   = _custom_filters["end"]
+        static_filters.pop("q", None)
+
+3.4 EKSPOR DI __all__
+---------------------
+Tambahkan ke list __all__ di bawah file:
+
+    "RE_INVOICE_CUSTOM_RANGE",
+    "parse_invoice_custom_range",
+
+3.5 CARA VERIFIKASI FASE 1
+--------------------------
+Jalankan python interpreter:
+
+    $ python
+    >>> from src.services import query_filter as qf
+
+    >>> qf.parse_invoice_custom_range(
+    ...     "buatkan saya invoice agen acong dari tanggal "
+    ...     "12-10-2026 sampai dengan 17-10-2026"
+    ... )
+    {'agen': 'acong', 'start': '12-10-2026', 'end': '17-10-2026'}
+
+    >>> qf.find_parameter(
+    ...     "buatkan saya invoice agen acong dari "
+    ...     "12-10-2026 sampai 17-10-2026"
+    ... )
+    ('acong', 'invoice_custom_range')
+
+    >>> qf.find_filters(
+    ...     "buatkan saya invoice agen acong dari "
+    ...     "12-10-2026 sampai 17-10-2026"
+    ... )
+    {'start_date': '12-10-2026', 'end_date': '17-10-2026'}
+
+    # Kasus negatif (tidak boleh match):
+    >>> qf.parse_invoice_custom_range("laporan invoice hari ini")
+    None
+
+    >>> qf.parse_invoice_custom_range("invoice jatuh tempo")
+    None
+
+Kriteria lulus: keempat output di atas sesuai. Jika tidak, periksa
+regex atau urutan sisipan (harus SEBELUM blok invoice due modes).
+
+================================================================================
+BAGIAN 4 - FASE 2: DATA ACCESS LAYER
+================================================================================
+
+TUJUAN
+------
+Menyediakan method pure-read untuk mengambil baris staging_master
+dalam rentang tanggal, tanpa menyentuh view v_ledger_b maupun tabel
+batch_summary.
+
+FILE YANG DIUBAH
+----------------
+    src/services/invoice_service.py
+
+4.1 LOKASI SISIPAN
+------------------
+Cari method:
+    def resolve_export_batch_id(
+
+Sisipkan method BARU TEPAT SEBELUM method tersebut:
+
+    def staging_rows_range(
+        self,
+        sheet_name,
+        start_date,
+        end_date,
+        *,
+        sub_agent=None,
+    ):
+        """Query transaksi.staging_master untuk range tanggal custom.
+
+        [FITUR-INVOICE-CUSTOM-RANGE]
+        Bypass v_ledger_b karena range bisa memotong batch materialized.
+        Tidak ada FIFO settlement di sini — agregasi dilakukan di
+        InvoiceReport._render_custom_range().
+        """
+        from src.services import query_filter as _qf
+        from sqlalchemy import text as _sql_text
+
+        start_d = _qf.parse_date(start_date)
+        end_d = _qf.parse_date(end_date)
+        if start_d is None or end_d is None:
+            raise ValueError(
+                "start_date/end_date tidak valid (DD-MM-YYYY)."
+            )
+        if start_d > end_d:
+            raise ValueError("start_date harus <= end_date.")
+
+        where = [
+            "nama_agen = :sheet",
+            "tanggal IS NOT NULL",
+            "tanggal >= :start",
+            "tanggal <= :end",
+        ]
+        params = {
+            "sheet": sheet_name,
+            "start": start_d.isoformat(),
+            "end":   end_d.isoformat(),
+        }
+        if sub_agent:
+            where.append("nama_customer = :sub")
+            params["sub"] = str(sub_agent).strip()
+
+        sql = _sql_text(
+            "SELECT master_id, tanggal, nama_agen, nama_customer, "
+            "       kristal, serut, harga, jumlah, "
+            "       pembayaran, total_invoice, status_invoice, "
+            "       batch_id, catatan "
+            "  FROM transaksi.staging_master "
+            " WHERE " + " AND ".join(where) + " "
+            " ORDER BY nama_customer, tanggal, master_id"
+        )
+        with self._pg_engine().connect() as conn:
+            return [dict(r._mapping) for r in conn.execute(sql, params)]
+
+4.2 CARA VERIFIKASI FASE 2
+--------------------------
+    $ python
+    >>> from src.services.invoice_service import InvoiceService
+    >>> svc = InvoiceService()
+
+    >>> rows = svc.staging_rows_range(
+    ...     "ACONG GROUP", "12-10-2026", "17-10-2026"
+    ... )
+    >>> len(rows)
+    6                    # (angka aktual tergantung data)
+    >>> rows[0].keys()
+    dict_keys(['master_id', 'tanggal', 'nama_agen', 'nama_customer',
+               'kristal', 'serut', 'harga', 'jumlah', 'pembayaran',
+               'total_invoice', 'status_invoice', 'batch_id', 'catatan'])
+
+    # Kasus error:
+    >>> svc.staging_rows_range("ACONG GROUP", "17-10-2026", "12-10-2026")
+    ValueError: start_date harus <= end_date.
+
+    >>> svc.staging_rows_range("ACONG GROUP", "xx-yy-zzzz", "12-10-2026")
+    ValueError: start_date/end_date tidak valid (DD-MM-YYYY).
+
+    # Kasus tidak ada data:
+    >>> svc.staging_rows_range("ACONG GROUP", "01-01-2020", "02-01-2020")
+    []
+
+Kriteria lulus: query SQL hanya menyentuh staging_master, tidak
+menyentuh batch atau batch_summary. Periksa via log PostgreSQL
+(SET log_statement = 'all') bila perlu.
+
+================================================================================
+BAGIAN 5 - FASE 3: REPORT LAYER
+================================================================================
+
+TUJUAN
+------
+Menambah renderer WhatsApp dan exporter Excel yang memakai pseudo-batch
+in-memory, dengan format identik dengan invoice standar.
+
+FILE YANG DIUBAH
+----------------
+    src/reports/invoice_report.py
+
+Tiga perubahan dalam satu file:
+    3.1 Modul-level  : tambah _build_range_download_url()
+    3.2 Method baru  : _render_custom_range()
+    3.3 Method baru  : export_excel_range()
+    3.4 Branch       : generate() tambah routing ptype
+    3.5 Helper       : _write_excel_workbook() (refactor export_excel)
+
+5.1 TAMBAH _build_range_download_url() (modul-level)
+----------------------------------------------------
+Lokasi: SETELAH fungsi _build_download_url() (yang sudah ada).
+
+    # [FITUR-INVOICE-CUSTOM-RANGE]
+    def _build_range_download_url(
+        sheet,
+        start_date,
+        end_date,
+        *,
+        sub_agent=None,
+        base_url=None,
+    ):
+        base = (
+            base_url if base_url is not None else _resolve_base_url()
+        ).strip().rstrip("/")
+        if not base or not (
+            base.startswith("http://") or base.startswith("https://")
+        ):
+            return ""
+        safe_sheet = quote(str(sheet or ""), safe="")
+        if not safe_sheet:
+            return ""
+        url = "{}/invoice/xlsx-range/{}/{}/{}".format(
+            base, safe_sheet, start_date, end_date
+        )
+        if sub_agent:
+            url += "?sub_agent=" + quote(str(sub_agent), safe="")
+        return url
+
+5.2 REFACTOR export_excel() -> helper bersama
+---------------------------------------------
+TUJUAN: hindari duplikasi 200+ baris kode workbook.
+
+Strategi:
+  1. Rename body method export_excel() menjadi helper privat
+     _write_excel_workbook(tx_rows, header_fill_hex, note,
+                            grand_total_override, sub_agen_display).
+  2. export_excel() lama cukup memanggil helper tersebut.
+  3. export_excel_range() juga memanggil helper yang sama.
+
+Pseudocode perubahan:
+
+    # SEBELUM:
+    def export_excel(self, ...):
+        # ... 200+ baris bangun workbook dari tx_rows ...
+        return buf.getvalue()
+
+    # SESUDAH:
+    def _write_excel_workbook(
+        self, tx_rows, *, header_fill_hex, note,
+        grand_total_override=None, sub_agen_display=None,
+    ):
+        from openpyxl import Workbook
+        from openpyxl.styles import Alignment, Border, Font, \
+                                    PatternFill, Side
+        # ... (isi lama dipindah ke sini) ...
+        # grand_total = grand_total_override if not None else sum_jumlah
+        return buf.getvalue()
+
+    def export_excel(self, ...):
+        # validasi & resolve target_batch tetap di sini (sama)
+        # ... tx_rows & sub_agen_display diambil dari batch ...
+        return self._write_excel_workbook(
+            tx_rows,
+            header_fill_hex=_COLOR_FILL_HEX.get(
+                self.resolve_color(color), "E0457B"
+            ),
+            note=note,
+            sub_agen_display=target_batch.get("sub_agen"),
+        )
+
+    def export_excel_range(self, sheet_name, start_date, end_date, *,
+                           sub_agent=None, note=None, color=None):
+        target_sheet = str(sheet_name or "").strip()
+        if not target_sheet:
+            raise ValueError("sheet_name wajib diisi.")
+        rows = self.service.staging_rows_range(
+            target_sheet, start_date, end_date, sub_agent=sub_agent,
+        )
+        if not rows:
+            raise ValueError(
+                "Tidak ada transaksi {} pada {} s/d {}.".format(
+                    target_sheet, start_date, end_date
+                )
+            )
+        if note is None:
+            note = self.note_for_color(color)
+        header_fill_hex = _COLOR_FILL_HEX.get(
+            self.resolve_color(color), "E0457B"
+        )
+        return self._write_excel_workbook(
+            rows,
+            header_fill_hex=header_fill_hex,
+            note=note,
+            grand_total_override=sum(
+                float(r.get("jumlah") or 0) for r in rows
+            ),
+            sub_agen_display=sub_agent,
+        )
+
+5.3 TAMBAH _render_custom_range() (method kelas)
+------------------------------------------------
+Lokasi: SETELAH method _render_compact_list().
+
+    # =================================================================
+    # [FITUR-INVOICE-CUSTOM-RANGE]
+    # =================================================================
+    def _render_custom_range(self, agen_name, filters):
+        from datetime import date as _date
+        from collections import defaultdict
+        from src.services import invoice_status_service as _iss
+
+        # ---------- STEP 1: resolusi agen ----------
+        all_sheets = self.service.list_sheets()
+        target = str(agen_name or "").strip().lower()
+        if not target:
+            return {
+                "status": "SUCCESS",
+                "message": empty_state(
+                    "Nama agen wajib disebutkan."
+                ),
+            }
+        exact = [s for s in all_sheets if s.lower() == target]
+        if exact:
+            matched = exact
+        else:
+            matched = [s for s in all_sheets if target in s.lower()]
+        if not matched:
+            return {
+                "status": "SUCCESS",
+                "message": empty_state(
+                    "Agen '{}' tidak ditemukan di ledger B.".format(
+                        agen_name
+                    )
+                ),
+            }
+        if len(matched) > 1:
+            return {
+                "status": "SUCCESS",
+                "message": empty_state(
+                    "Beberapa agen cocok: {}. Sebutkan nama lebih "
+                    "spesifik.".format(", ".join(matched))
+                ),
+            }
+        sheet = matched[0]
+
+        # ---------- STEP 2: validasi filter ----------
+        start = str(filters.get("start_date") or "").strip()
+        end = str(filters.get("end_date") or "").strip()
+        if not start or not end:
+            return {
+                "status": "SUCCESS",
+                "message": empty_state(
+                    "Rentang tanggal tidak terdeteksi. Contoh: "
+                    "'dari 12-10-2026 sampai 17-10-2026'."
+                ),
+            }
+
+        # ---------- STEP 3: query staging_master ----------
+        try:
+            rows = self.service.staging_rows_range(sheet, start, end)
+        except ValueError as exc:
+            return {
+                "status": "SUCCESS",
+                "message": empty_state(str(exc)),
+            }
+        if not rows:
+            return {
+                "status": "SUCCESS",
+                "message": empty_state(
+                    "Tidak ada transaksi {} pada {} s/d {}.".format(
+                        sheet, start, end
+                    )
+                ),
+            }
+
+        # ---------- STEP 4: agregasi per sub_agen ----------
+        by_cust = defaultdict(list)
+        for r in rows:
+            cust = str(r.get("nama_customer") or "").strip() or sheet
+            by_cust[cust].append(r)
+
+        today = _date.today()
+        base_url = _resolve_base_url()
+        pseudo_batches = []
+        termin = self.service._read_existing_termin(sheet) or 30
+        end_d = qf.parse_date(end)
+
+        for cust in sorted(by_cust.keys(), key=lambda s: s.casefold()):
+            cust_rows = by_cust[cust]
+            total_inv = sum(float(r.get("jumlah") or 0) for r in cust_rows)
+            total_byr = sum(
+                float(r.get("pembayaran") or 0) for r in cust_rows
+            )
+            outstanding = total_inv - total_byr
+            jt_iso = (
+                (end_d + timedelta(days=int(termin))).isoformat()
+                if end_d else None
+            )
+
+            status = _iss.compute_invoice_status(
+                total_invoice=total_inv,
+                outstanding=outstanding,
+                amount_paid=total_byr,
+                due_date=end_d,
+                evaluation_date=today,
+                next_invoice_exists=False,
+            )
+            catatan = _iss.invoice_catatan(
+                status,
+                outstanding=outstanding,
+                total_pembayaran=total_byr,
+            )
+
+            pseudo_batches.append({
+                "sheet":         sheet,
+                "agen":          sheet,
+                "sub_agen":      cust,
+                "nama_customer": cust,
+                "batch_id":      None,
+                "batch_index":   None,
+                "no_inv": (
+                    "CUSTOM/{}/{}_{}".format(sheet, start, end)
+                ),
+                "tanggal":       cust_rows[-1].get("tanggal"),
+                "tanggal_awal":  start,
+                "tanggal_akhir": end,
+                "kristal": sum(
+                    float(r.get("kristal") or 0) for r in cust_rows
+                ),
+                "serut": sum(
+                    float(r.get("serut") or 0) for r in cust_rows
+                ),
+                "harga":         cust_rows[-1].get("harga"),
+                "jumlah":        total_inv,
+                "total_invoice": total_inv,
+                "pembayaran":    total_byr,
+                "outstanding":   outstanding,
+                "jatuh_tempo":   jt_iso,
+                "tanggal_terbit_invoice": end,
+                "status":        status,
+                "catatan":       catatan,
+                "warning":       _iss.invoice_warning(status),
+                "is_unpaid":     outstanding > 0.001,
+                "fifo_source":   "CUSTOM_RANGE",
+                "is_custom_range": True,
+                "custom_start":  start,
+                "custom_end":    end,
+                "transaction_count": len(cust_rows),
+            })
+
+        # ---------- STEP 5: render ----------
+        lines = [
+            "INVOICE {}".format(sheet.upper()),
+            "Periode: {} s/d {}".format(start, end),
+            "Total: {} transaksi - {} sub-agen".format(
+                len(rows), len(pseudo_batches)
+            ),
+            SEPARATOR_LIGHT,
+            "",
+        ]
+        for idx, row in enumerate(pseudo_batches):
+            lines.extend(self._render_row(row, base_url=base_url))
+            if idx < len(pseudo_batches) - 1:
+                lines.append("")
+
+        grand_inv = sum(b["total_invoice"] for b in pseudo_batches)
+        grand_byr = sum(b["pembayaran"]   for b in pseudo_batches)
+        grand_out = sum(b["outstanding"]  for b in pseudo_batches)
+        lines.extend([
+            SEPARATOR_LIGHT,
+            "Grand Total Invoice : {}".format(format_idr(grand_inv)),
+            "Grand Total Bayar   : {}".format(format_idr(grand_byr)),
+            "Grand Outstanding   : {}".format(format_idr(grand_out)),
+            SEPARATOR_LIGHT,
+        ])
+        return {"status": "SUCCESS", "message": "\n".join(lines)}
+
+5.4 TAMBAH BRANCH DI generate()
+-------------------------------
+Cari method:
+    def generate(self, parameter=None, parameter_type=None, *,
+                 sheet_name=None, sub_agent=None, filters=None):
+
+Cari baris setelah `due_marker = bool(filters.get("due"))`:
+    if ptype in {"outstanding", "invoice_list_agent"}:
+
+Sisipkan TEPAT SEBELUM baris tersebut:
+
+    # ---------- [FITUR-INVOICE-CUSTOM-RANGE] ----------
+    if ptype == "invoice_custom_range":
+        return self._render_custom_range(parameter, filters)
+
+5.5 CARA VERIFIKASI FASE 3
+--------------------------
+    $ python
+    >>> from src.reports.invoice_report import InvoiceReport
+    >>> rep = InvoiceReport()
+
+    >>> r = rep.generate(
+    ...     "acong", "invoice_custom_range",
+    ...     filters={"start_date": "12-10-2026",
+    ...              "end_date": "17-10-2026"},
+    ... )
+    >>> print(r["message"])
+    INVOICE ACONG GROUP
+    Periode: 12-10-2026 s/d 17-10-2026
+    Total: 6 transaksi - 2 sub-agen
+    ----------
+    ... (dst)
+
+    >>> xlsx_bytes = rep.export_excel_range(
+    ...     "ACONG GROUP", "12-10-2026", "17-10-2026"
+    ... )
+    >>> len(xlsx_bytes) > 0
+    True
+
+Kriteria lulus: output WhatsApp menampilkan pseudo-batch per
+sub-agen dengan status komputasi lengkap, dan file Excel valid
+(dapat dibuka dengan openpyxl / Excel desktop).
+
+================================================================================
+BAGIAN 6 - FASE 4: HTTP LAYER
+================================================================================
+
+TUJUAN
+------
+Mengekspos pseudo-batch ke user melalui URL download yang bisa
+diklik dari WhatsApp in-app browser (tanpa header Authorization).
+
+FILE YANG DIUBAH
+----------------
+    6.1 api/routes/invoice.py    (endpoint baru)
+    6.2 src/security/middleware.py (public prefix)
+
+6.1 ENDPOINT /invoice/xlsx-range/...
+------------------------------------
+Lokasi: SETELAH fungsi export_invoice_xlsx_batch().
+
+    # =================================================================
+    # [FITUR-INVOICE-CUSTOM-RANGE] Export Excel dengan rentang tanggal
+    # =================================================================
+    @router.get("/xlsx-range/{sheet_name}/{start_date}/{end_date}")
+    def export_invoice_xlsx_range(
+        sheet_name: str,
+        start_date: str,
+        end_date: str,
+        color: str | None = None,
+        sub_agent: str | None = None,
+    ):
+        target = str(sheet_name or "").strip()
+        if not target:
+            raise HTTPException(
+                status_code=422, detail="sheet_name wajib diisi."
+            )
+
+        from src.services import query_filter as _qf
+        if (
+            _qf.parse_date(start_date) is None
+            or _qf.parse_date(end_date) is None
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail="start_date/end_date harus berformat DD-MM-YYYY.",
+            )
+
+        try:
+            available = service.list_sheets()
+        except Exception as exc:
+            raise HTTPException(
+                status_code=503,
+                detail="Ledger Spreadsheet B tidak dapat diakses: {}".format(
+                    exc
+                ),
+            ) from exc
+
+        if target not in available:
+            raise HTTPException(
+                status_code=404,
+                detail="Sheet '{}' tidak ditemukan.".format(target),
+            )
+
+        report = InvoiceReport()
+        try:
+            content = report.export_excel_range(
+                sheet_name=target,
+                start_date=start_date,
+                end_date=end_date,
+                sub_agent=sub_agent,
+                color=color,
+            )
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=404, detail=str(exc)
+            ) from exc
+
+        safe = "".join(
+            c if (c.isalnum() or c in "-_") else "_" for c in target
+        ) or "invoice"
+        filename = "invoice_{}_{}_{}.xlsx".format(
+            safe, start_date, end_date
+        )
+        return Response(
+            content=content,
+            media_type=_XLSX_MEDIA_TYPE,
+            headers={
+                "Content-Disposition": (
+                    "attachment; filename={}".format(filename)
+                ),
+                "Cache-Control": "no-store",
+            },
+        )
+
+6.2 PUBLIC PREFIX
+-----------------
+File: src/security/middleware.py
+
+Cari:
+    _PUBLIC_PREFIXES = (
+        "/docs/", "/redoc/",
+        "/invoice/csv/", "/invoice/xlsx/",
+    )
+
+Ubah menjadi:
+    _PUBLIC_PREFIXES = (
+        "/docs/", "/redoc/",
+        "/invoice/csv/", "/invoice/xlsx/",
+        "/invoice/xlsx-range/",   # [FITUR-INVOICE-CUSTOM-RANGE]
+    )
+
+6.3 CARA VERIFIKASI FASE 4
+--------------------------
+Restart FastAPI:
+    $ uvicorn src.main:app --host 0.0.0.0 --port 8000 --reload
+
+Uji endpoint (tanpa header auth, karena public):
+
+    $ curl -v \
+      "http://localhost:8000/invoice/xlsx-range/ACONG%20GROUP/12-10-2026/17-10-2026" \
+      -o /tmp/test_range.xlsx
+
+    Expected output headers:
+    HTTP/1.1 200 OK
+    content-type: application/vnd.openxmlformats-officedocument
+                  .spreadsheetml.sheet
+    content-disposition: attachment; filename=invoice_ACONG_GROUP_
+                         12-10-2026_17-10-2026.xlsx
+
+    $ file /tmp/test_range.xlsx
+    /tmp/test_range.xlsx: Microsoft Excel 2007+
+
+    $ python -c "
+    from openpyxl import load_workbook
+    wb = load_workbook('/tmp/test_range.xlsx')
+    ws = wb.active
+    print('Sheet name:', ws.title)
+    print('Max row   :', ws.max_row)
+    print('A1        :', ws['A1'].value)
+    "
+    Sheet name: Invoice
+    Max row   : (angka > 0)
+    A1        : TANGGAL
+
+Kasus error test:
+    # Tanggal invalid
+    $ curl "http://localhost:8000/invoice/xlsx-range/ACONG%20GROUP/xx/17-10-2026"
+    HTTP 422 {"detail": "start_date/end_date harus berformat DD-MM-YYYY."}
+
+    # Sheet tidak ada
+    $ curl "http://localhost:8000/invoice/xlsx-range/XYZ/12-10-2026/17-10-2026"
+    HTTP 404 {"detail": "Sheet 'XYZ' tidak ditemukan."}
+
+    # Range terbalik
+    $ curl "http://localhost:8000/invoice/xlsx-range/ACONG%20GROUP/17-10-2026/12-10-2026"
+    HTTP 404 {"detail": "start_date harus <= end_date."}
+
+Kriteria lulus: seluruh 4 skenario di atas menghasilkan respons
+sesuai ekspektasi.
+
+================================================================================
+BAGIAN 7 - FASE 5: DB SEEDING
+================================================================================
+
+TUJUAN
+------
+Mendaftarkan pola, filter, dan handler ke tabel security sehingga
+dispatch DB-first (_dispatch_chat_scenario di command_handler)
+mengenali perintah ini tanpa perubahan kode dispatcher.
+
+FILE YANG DIUBAH
+----------------
+    scripts/db/seed_intent_registry.py
+
+7.1 PARAMETER_GRAMMAR
+---------------------
+Cari list:
+    _PARAM_GRAMMAR_SEED: list[dict] = [
+
+Tambahkan SEBELUM entry # KOMISI:
+
+    # ---------------- [FITUR-INVOICE-CUSTOM-RANGE] ----------------
+    {
+        "parameter_type": "invoice_custom_range",
+        "pattern": (
+            r"\bbuat(?:kan)?\s+(?:saya\s+)?invoice\s+"
+            r"(?:agen|customer|pelanggan)?\s*"
+            r"([a-zA-Z][a-zA-Z0-9 .&'/-]+?)\s+"
+            r"(?:dari\s+(?:tanggal\s+)?)?"
+            r"\d{1,2}[/-]\d{1,2}[/-]\d{4}\s+"
+            r"(?:sampai(?:\s+dengan)?|s/d|s\.d\.?|hingga)\b"
+        ),
+        "priority": 8,
+        "transform": "identity",
+        "extract_group": 1,
+    },
+
+7.2 FILTER_GRAMMAR
+------------------
+Cari list:
+    _FILTER_GRAMMAR_SEED: list[dict] = [
+
+Tambahkan sebelum entry # Bug #2 fallback:
+
+    # ---------------- [FITUR-INVOICE-CUSTOM-RANGE] ----------------
+    {
+        "filter_key": "start_date",
+        "pattern": (
+            r"\bdari\s+(?:tanggal\s+)?(\d{1,2}[/-]\d{1,2}[/-]\d{4})\b"
+        ),
+        "priority": 8,
+        "transform": "date_dd_mm_yyyy",
+        "extract_group": 1,
+    },
+    {
+        "filter_key": "end_date",
+        "pattern": (
+            r"\b(?:sampai(?:\s+dengan)?|s/d|s\.d\.?|hingga)\s+"
+            r"(?:tanggal\s+)?(\d{1,2}[/-]\d{1,2}[/-]\d{4})\b"
+        ),
+        "priority": 8,
+        "transform": "date_dd_mm_yyyy",
+        "extract_group": 1,
+    },
+
+7.3 INTENT_COMMAND
+------------------
+Cari list:
+    _EXTRA_COMMANDS: list[tuple] = [
+
+Tambahkan di dalam list:
+
+    # ---------------- [FITUR-INVOICE-CUSTOM-RANGE] ----------------
+    ("invoice_custom_range",
+     "src.reports.invoice_report:InvoiceReport",
+     "generate",
+     "invoice.read",
+     {}),
+
+CATATAN PENTING:
+    handler_method HARUS "generate" (bukan method baru) agar
+    _SAFE_METHODS_BY_CLASS["InvoiceReport"] tetap valid tanpa
+    modifikasi whitelist. InvoiceReport.generate() akan menerima
+    ptype="invoice_custom_range" dan routing ke _render_custom_range.
+
+7.4 CARA VERIFIKASI FASE 5
+--------------------------
+Jalankan seeder:
+
+    $ python -m scripts.db.seed_intent_registry --reset
+
+Expected log akhir:
+    Seed selesai - N intent, M command baseline, K trigger,
+    X command skenario, Y parameter_grammar, Z filter_grammar,
+    W intent_synonym.
+
+Verifikasi DB:
+
+    $ psql -d erp_sistadim -c "
+      SELECT parameter_type, priority
+        FROM security.parameter_grammar
+       WHERE parameter_type = 'invoice_custom_range';"
+     parameter_type       | priority
+    ----------------------+----------
+     invoice_custom_range |        8
+    (1 row)
+
+    $ psql -d erp_sistadim -c "
+      SELECT filter_key, priority
+        FROM security.filter_grammar
+       WHERE filter_key IN ('start_date','end_date');"
+     filter_key | priority
+    -----------+----------
+     start_date|        8
+     end_date  |        8
+    (2 rows)
+
+    $ psql -d erp_sistadim -c "
+      SELECT intent_key, handler_class, handler_method
+        FROM security.intent_command
+       WHERE intent_key = 'invoice_custom_range';"
+     intent_key           | handler_class                          | handler_method
+    ----------------------+----------------------------------------+----------------
+     invoice_custom_range | src.reports.invoice_report:InvoiceReport| generate
+
+Verifikasi runtime (tanpa restart server):
+
+    $ python
+    >>> from src.services.intent_registry import get_registry
+    >>> reg = get_registry(); reg.reload()
+    >>> reg.get_parameter(
+    ...     "buatkan saya invoice agen acong dari "
+    ...     "12-10-2026 sampai 17-10-2026"
+    ... )
+    ('acong', 'invoice_custom_range')
+
+    >>> spec = reg.get_command("invoice_custom_range")
+    >>> spec.handler_method
+    'generate'
+    >>> spec.permission_code
+    'invoice.read'
+
+Kriteria lulus: seluruh query psql dan pemeriksaan Python di atas
+menghasilkan output yang sesuai. Jika tidak, periksa apakah
+`seed_intent_registry --reset` benar-benar selesai tanpa error.
+
+================================================================================
+BAGIAN 8 - FASE 6: VERIFIKASI END-TO-END
+================================================================================
+
+TUJUAN
+------
+Memastikan seluruh lapisan (parser, service, report, HTTP, DB)
+bekerja bersama dalam skenario dunia nyata.
+
+8.1 SMOKE TEST VIA PYTHON
+-------------------------
+    $ python
+    >>> from src.services.intent_registry import get_registry
+    >>> from src.services.query_filter import find_filters
+    >>> reg = get_registry(); reg.reload()
+
+    # Step 1: parser
+    >>> raw = ("buatkan saya invoice agen acong dari tanggal "
+    ...        "12-10-2026 sampai dengan 17-10-2026")
+    >>> param, ptype = reg.get_parameter(raw)
+    >>> print(param, ptype)
+    acong invoice_custom_range
+
+    # Step 2: filter
+    >>> filters = find_filters(raw)
+    >>> print(filters)
+    {'start_date': '12-10-2026', 'end_date': '17-10-2026'}
+
+    # Step 3: invoke (sama seperti _dispatch_chat_scenario)
+    >>> spec = reg.get_command(ptype)
+    >>> result = spec.invoke(
+    ...     raw_text=raw, parameter=param,
+    ...     parameter_type=ptype, filters=filters,
+    ... )
+    >>> print(result["status"])
+    SUCCESS
+    >>> print(result["message"][:80])
+    INVOICE ACONG GROUP
+    Periode: 12-10-2026 s/d 17-10-2026
+    Total: 6 transaksi - 2 sub-agen
+    ----------
+
+8.2 SMOKE TEST VIA WHATSAPP
+---------------------------
+    a. Kirim chat ke bot nomor test:
+       "buatkan saya invoice agen acong dari tanggal
+        12-10-2026 sampai dengan 17-10-2026"
+
+    b. Expected response (dalam 3 detik):
+       - Chat balasan dengan format INVOICE ACONG GROUP
+       - Termasuk link Download Excel
+       - Link dapat diklik
+
+    c. Klik link Download Excel:
+       - Browser membuka URL
+       - File .xlsx terunduh
+       - File terbuka di Excel/Google Sheets
+       - Isi sesuai range tanggal
+
+    d. Verifikasi log:
+       - security.request  : 1 baris dengan action=invoice_custom_range
+       - security.output   : 1 baris dengan content berisi laporan
+       - security.chat_log : 2 baris (IN user, OUT bot)
+
+8.3 SMOKE TEST VARIASI
+----------------------
+Uji setiap variasi input berikut:
+
+    [V1] "buatkan invoice agen acong dari 12-10-2026 s/d 17-10-2026"
+         -> Harus match (variasi "s/d")
+
+    [V2] "bikin invoice acong 12-10-2026 sampai 17-10-2026"
+         -> Harus match (tanpa kata "agen", tanpa "dari tanggal")
+
+    [V3] "buatkan invoice agen acong dari 17-10-2026 sampai 12-10-2026"
+         -> Harus error "start_date harus <= end_date"
+
+    [V4] "buatkan invoice agen xyz dari 12-10-2026 sampai 17-10-2026"
+         -> Harus "Agen 'xyz' tidak ditemukan"
+
+    [V5] "buatkan invoice agen group dari 12-10-2026 sampai 17-10-2026"
+         -> Harus "Beberapa agen cocok"
+
+    [V6] "buatkan invoice agen acong dari 01-01-2020 sampai 02-01-2020"
+         -> Harus "Tidak ada transaksi"
+
+    [V7] "laporan invoice acong"
+         -> Harus tetap menghasilkan OUTSTANDING INVOICE (bukan custom)
+
+    [V8] "invoice jatuh tempo"
+         -> Harus tetap menghasilkan INVOICE JATUH TEMPO (bukan custom)
+
+8.4 REGRESI
+-----------
+Pastikan fitur existing TIDAK rusak:
+
+    [R1] "laporan invoice"
+         -> Menghasilkan "OUTSTANDING INVOICE"
+
+    [R2] "invoice jatuh tempo"
+         -> Menghasilkan "INVOICE JATUH TEMPO"
+
+    [R3] "laporan invoice agen kamal"
+         -> Menghasilkan "OUTSTANDING INVOICE - kamal"
+
+    [R4] "invoice batch 5"
+         -> Menghasilkan "INVOICE PER BATCH"
+
+    [R5] "invoice overdue"
+         -> Menghasilkan "INVOICE OVERDUE"
+
+Jika salah satu regresi gagal, JANGAN lanjut. Kemungkinan penyebab:
+insertion point salah (seharusnya sebelum blok invoice due).
+
+================================================================================
+BAGIAN 9 - FASE 7: DOKUMENTASI & COMMIT
+================================================================================
+
+TUJUAN
+------
+Merapikan hasil kerja dan menyiapkan jejak audit untuk rollback.
+
+9.1 CHANGELOG ENTRY
+-------------------
+File: CHANGELOG.md (jika ada) atau commit message
+
+    feat(invoice): Virtual Batch Invoice - Ad-Hoc Range Report
+
+    Konsep: Virtual Batch (ephemeral pseudo-batch dari staging_master)
+    Pattern: Polymorphic Handler via Parameter Type
+    Kode: [FITUR-INVOICE-CUSTOM-RANGE]
+
+    Trigger:
+      - "buatkan invoice agen <X> dari <D1> sampai <D2>"
+
+    Tidak menyentuh:
+      - transaksi.batch
+      - transaksi.batch_summary
+      - transaksi.v_ledger_b
+
+    Files:
+      M src/services/query_filter.py
+      M src/services/invoice_service.py
+      M src/reports/invoice_report.py
+      M api/routes/invoice.py
+      M src/security/middleware.py
+      M scripts/db/seed_intent_registry.py
+
+    Migration:
+      python -m scripts.db.seed_intent_registry --reset
+
+    Test:
+      - smoke test end-to-end via Python & WhatsApp
+      - regresi R1-R5 lulus
+
+9.2 COMMIT STRATEGY
+-------------------
+Disarankan 6 commit terpisah (satu per fase) agar mudah di-bisect:
+
+    Commit 1: [FASE 1] feat(query_filter): parse_invoice_custom_range
+    Commit 2: [FASE 2] feat(invoice_service): staging_rows_range
+    Commit 3: [FASE 3] feat(invoice_report): _render_custom_range
+              & export_excel_range
+    Commit 4: [FASE 4] feat(api): /invoice/xlsx-range endpoint
+    Commit 5: [FASE 5] chore(seed): register invoice_custom_range
+    Commit 6: [FASE 6] test: smoke test V1-V8 + regresi R1-R5
+
+9.3 DOCS UPDATE
+---------------
+File: docs/features/virtual_batch_invoice.md (buat baru)
+
+    # Virtual Batch Invoice
+    Konsep   : Ad-Hoc Range Aggregation
+    Bypass   : batch, batch_summary, v_ledger_b
+    Sumber   : transaksi.staging_master
+
+    ## Trigger
+    "buatkan invoice agen <X> dari <D1> sampai <D2>"
+
+    ## Trade-off
+    - Outstanding NON-FIFO (per range, bukan lintas batch)
+    - no_inv fiktif (prefix CUSTOM/)
+    - Tidak muncul di /invoice/ standar
+
+    ## Rollback
+    Lihat LAPORAN_IMPLEMENTASI_VBI.txt BAGIAN 10
+
+================================================================================
+BAGIAN 10 - RENCANA ROLLBACK
+================================================================================
+
+Rollback dilakukan per-fase dalam urutan TERBALIK. Setiap fase berdiri
+sendiri sehingga kegagalan satu fase tidak memaksa rollback semua.
+
+10.1 ROLLBACK FASE 5 (DB) - PALING CEPAT
+----------------------------------------
+Jika hanya seeding DB yang bermasalah, cukup hapus 4 baris:
+
+    $ psql -d erp_sistadim <<SQL
+    DELETE FROM security.intent_command
+     WHERE intent_key = 'invoice_custom_range';
+
+    DELETE FROM security.parameter_grammar
+     WHERE parameter_type = 'invoice_custom_range';
+
+    DELETE FROM security.filter_grammar
+     WHERE filter_key IN ('start_date','end_date');
+    SQL
+
+Setelah itu, dispatch akan fallback ke hook lama (tidak ada custom
+range). Invoice standar tetap berjalan normal.
+
+10.2 ROLLBACK FASE 4 (HTTP)
+---------------------------
+Hapus endpoint /xlsx-range di api/routes/invoice.py, lalu hapus
+"/invoice/xlsx-range/" dari _PUBLIC_PREFIXES.
+
+Efek: link Download Excel di chat tidak bisa diakses (404). Namun
+render chat tetap berjalan (hanya link rusak).
+
+10.3 ROLLBACK FASE 3 (REPORT)
+-----------------------------
+Hapus method _render_custom_range, export_excel_range, dan branch
+`if ptype == "invoice_custom_range"` di generate().
+
+Efek: bila ada request dengan ptype ini, akan raise AttributeError
+(error 500). Namun karena FASE 5 sudah di-rollback, request tersebut
+tidak akan pernah datang.
+
+10.4 ROLLBACK FASE 2 (SERVICE)
+------------------------------
+Hapus method staging_rows_range.
+
+Efek: pemanggil (FASE 3) akan AttributeError. Karena FASE 3 sudah
+di-rollback, tidak ada pemanggil.
+
+10.5 ROLLBACK FASE 1 (PARSER)
+-----------------------------
+Hapus RE_INVOICE_CUSTOM_RANGE, parse_invoice_custom_range, dan dua
+call site (di find_parameter dan find_filters).
+
+Efek: sistem kembali ke perilaku sebelum fitur (tidak ada custom
+range).
+
+10.6 FULL ROLLBACK
+------------------
+Urutan lengkap:
+    1. Rollback FASE 5 (DB)
+    2. Rollback FASE 4 (HTTP)
+    3. Restart FastAPI
+    4. Rollback FASE 3 (REPORT)
+    5. Rollback FASE 2 (SERVICE)
+    6. Rollback FASE 1 (PARSER)
+    7. Hapus docs/features/virtual_batch_invoice.md
+    8. git revert sesuai commit strategy (6 commit di-revert terbalik)
+
+Setelah full rollback, sistem 100% kembali ke state sebelum fitur.
+
+================================================================================
+BAGIAN 11 - RISIKO & MITIGASI
+================================================================================
+
+R1  Regex ambigu dengan "laporan invoice"
+    Severity : HIGH
+    Dampak   : User mengetik "buatkan laporan invoice ..." bisa
+               tertangkap sebagai custom_range.
+    Mitigasi : Regex mensyaratkan keyword "buat/bikin/generate/
+               terbitkan" -- bukan "laporan". Negative test V7/V8
+               memvalidasi ini.
+    Status   : Mitigated by design.
+
+R2  insertion point salah di find_parameter
+    Severity : HIGH
+    Dampak   : Custom range tertangkap sebagai due_soon -> hasil
+               salah.
+    Mitigasi : Sisipan HARUS SEBELUM blok # 4. INVOICE DUE MODES.
+               Verifikasi via Phase 1 test case.
+
+R3  Index staging_master tidak ada
+    Severity : MEDIUM
+    Dampak   : Query lambat (full scan) untuk agen besar.
+    Mitigasi : Cek existence index di prasyarat 2.2. Tambahkan
+               CREATE INDEX CONCURRENTLY bila belum ada.
+
+R4  _read_existing_termin mengembalikan None
+    Severity : LOW
+    Dampak   : jatuh_tempo default 30 hari (fallback).
+    Mitigasi : Sudah ada fallback di kode. Verifikasi output chat
+               menunjukkan jatuh_tempo tidak kosong.
+
+R5  Race: user hit endpoint saat derive_worker berjalan
+    Severity : LOW
+    Dampak   : staging_master sedang ditulis ulang -> range query
+               bisa menghasilkan subset sementara.
+    Mitigasi : Query menggunakan konsistensi MVCC PostgreSQL (snapshot
+               isolation). Race window ~detik, tidak masalah untuk
+               read-only.
+
+R6  Timestamp timezone
+    Severity : LOW
+    Dampak   : Tanggal yang diketik user (DD-MM-YYYY) dibaca sebagai
+               date lokal; penyimpanan di staging_master mungkin UTC.
+    Mitigasi : parse_date() menormalkan ke date tanpa timezone.
+               Semua perbandingan tanggal murni (date vs date),
+               bukan timestamp.
+
+R7  User mengetik range lewat tahun (cross-year)
+    Severity : LOW
+    Dampak   : 12-12-2025 s/d 12-01-2026 -- masih valid.
+    Mitigasi : SQL BETWEEN tetap benar. Regex juga menangkap
+               tahun berbeda.
+
+R8  Memory usage untuk range raksasa
+    Severity : LOW
+    Dampak   : Range 1 tahun untuk agen besar bisa muat 5000+ baris
+               di memori.
+    Mitigasi : Agregasi per sub-agen dikerjakan streaming (defaultdict)
+               -> memory O(sub_agen), bukan O(baris).
+               Bila perlu, tambahkan limit di staging_rows_range
+               (mis. MAX 10000 baris).
+
+================================================================================
+BAGIAN 12 - CHECKLIST FINAL
+================================================================================
+
+FASE 1 (Parser)
+    [ ] RE_INVOICE_CUSTOM_RANGE ditambahkan
+    [ ] parse_invoice_custom_range() ditambahkan
+    [ ] find_parameter integrasi SEBELUM invoice due
+    [ ] find_filters integrasi (start_date, end_date, pop q)
+    [ ] __all__ diperbarui
+    [ ] 4 test case python lulus
+
+FASE 2 (Service)
+    [ ] staging_rows_range ditambahkan
+    [ ] 4 test case python lulus
+
+FASE 3 (Report)
+    [ ] _build_range_download_url ditambahkan
+    [ ] export_excel di-refactor ke _write_excel_workbook
+    [ ] _render_custom_range ditambahkan
+    [ ] export_excel_range ditambahkan
+    [ ] generate() branch ditambahkan
+    [ ] 2 test case python lulus
+
+FASE 4 (HTTP)
+    [ ] Endpoint /xlsx-range ditambahkan
+    [ ] _PUBLIC_PREFIXES diperbarui
+    [ ] FastAPI restart
+    [ ] 4 curl test lulus (200, 422, 404, 404)
+
+FASE 5 (DB)
+    [ ] _PARAM_GRAMMAR_SEED entry ditambahkan
+    [ ] _FILTER_GRAMMAR_SEED 2 entry ditambahkan
+    [ ] _EXTRA_COMMANDS entry ditambahkan
+    [ ] seed_intent_registry --reset berhasil
+    [ ] 3 psql verification lulus
+    [ ] 1 python registry verification lulus
+
+FASE 6 (End-to-End)
+    [ ] Smoke test Python lulus (8 langkah)
+    [ ] Smoke test WhatsApp lulus (4 langkah)
+    [ ] Variasi V1-V8 lulus
+    [ ] Regresi R1-R5 lulus
+    [ ] Audit log terverifikasi (3 tabel)
+
+FASE 7 (Docs)
+    [ ] Commit strategy 6 commit
+    [ ] CHANGELOG entry
+    [ ] docs/features/virtual_batch_invoice.md dibuat
+    [ ] Rollback plan didokumentasikan
+
+SIGNOFF
+    [ ] Developer: ___________________  Tanggal: __________
+    [ ] Reviewer : ___________________  Tanggal: __________
+    [ ] QA       : ___________________  Tanggal: __________
+
+================================================================================
+BAGIAN 13 - ESTIMASI WAKTU
+================================================================================
+
+FASE 1 - Parser layer         : 30 menit (kode 20, test 10)
+FASE 2 - Service layer        : 20 menit (kode 15, test 5)
+FASE 3 - Report layer         : 90 menit (refactor 40, kode 40, test 10)
+FASE 4 - HTTP layer           : 30 menit (kode 15, restart 5, curl 10)
+FASE 5 - DB seeding           : 20 menit (kode 10, seed 5, verify 5)
+FASE 6 - End-to-end           : 60 menit (Python 15, WA 20, regresi 15,
+                                         debug buffer 10)
+FASE 7 - Docs & commit        : 30 menit
+                                ---------------------------------
+                                Total: ~4 jam 40 menit
+
+Buffer debugging (25%):
+    Total realistis: ~6 jam (1 developer)
+
+Bila dikerjakan 2 developer paralel:
+    Developer A: FASE 1, 2, 5 (backend + DB)
+    Developer B: FASE 3, 4   (report + HTTP)
+    Sinkronisasi di FASE 6   (end-to-end)
+    Total: ~3 jam 30 menit
+
+================================================================================
+BAGIAN 14 - SETELAH IMPLEMENTASI (MONITORING)
+================================================================================
+
+14.1 Metrics yang dipantau (minggu pertama)
+-------------------------------------------
+    - Jumlah request /invoice/xlsx-range per hari
+    - Rata-rata latency (target < 500ms)
+    - Error rate (target < 1%)
+    - Jumlah agen unik yang diakses
+
+Query untuk monitoring:
+
+    -- Request counter (dari security.request)
+    SELECT DATE(timestamp) AS hari,
+           COUNT(*) AS n_request
+      FROM security.request
+     WHERE module = 'invoice'
+       AND action = 'invoice_custom_range'
+     GROUP BY DATE(timestamp)
+     ORDER BY hari DESC LIMIT 7;
+
+    -- Error counter (dari security.interaction_error_log)
+    SELECT error_class, COUNT(*)
+      FROM security.interaction_error_log
+     WHERE module = 'invoice'
+       AND created_at >= now() - interval '7 days'
+     GROUP BY error_class;
+
+14.2 Tuning parameter (bila perlu)
+----------------------------------
+    Bila latency > 1 detik untuk agen besar:
+      - Periksa query plan: EXPLAIN ANALYZE SELECT ... FROM
+        transaksi.staging_master WHERE nama_agen = 'X'
+        AND tanggal BETWEEN ...;
+      - Pastikan index (nama_agen, tanggal) dipakai.
+      - Bila tidak: ANALYZE transaksi.staging_master;
+
+    Bila memory usage tinggi (range > 1 tahun):
+      - Tambahkan limit default: MAX_RANGE_ROWS = 10000
+      - Return error bila melebihi:
+        "Range terlalu besar. Maksimal 10.000 baris. Persempit range."
+
+14.3 Umpan balik user
+---------------------
+    Tambahkan ke WhatsApp command help (command_handler._show_help):
+
+    "*PERINTAH TAMBAHAN:*"
+    "  buatkan invoice agen <nama> dari <DD-MM-YYYY> sampai <DD-MM-YYYY>"
+    "  - Menampilkan invoice ad-hoc untuk rentang tanggal custom"
+    "  - Dapat didownload sebagai Excel"
+
+================================================================================
+BAGIAN 15 - CATATAN ARSITEKTURAL
+================================================================================
+
+15.1 Mengapa TIDAK menambah method baru di InvoiceReport?
+--------------------------------------------------------
+    Handler method wajib "generate" karena:
+    - _SAFE_METHODS_BY_CLASS["InvoiceReport"] tidak perlu diubah.
+    - command_handler._dispatch_chat_scenario otomatis memanggil
+      spec.invoke() dengan parameter/filters.
+    - Pola yang sama dengan invoice_summary, due_today, dll.
+    Menambah method baru (mis. "custom_range") akan memerlukan:
+    - Update whitelist di intent_registry.py.
+    - Update CommandSpec.invoke untuk handle signature khusus.
+    - Update _HANDLER_METHODS_ALLOWED di seed script.
+    Total tambahan ~30 baris untuk nilai yang sama.
+
+15.2 Mengapa BYPASS batch_summary?
+----------------------------------
+    batch_summary adalah materialized view dari derive_worker.
+    Range tanggal custom BISA memotong batch_id yang sudah
+    materialized (mis. batch 42 mencakup 14-10 s/d 20-10, tapi user
+    minta 12-10 s/d 17-10). Query ke batch_summary akan:
+    - Mengembalikan 1 batch (batch 42) dengan total untuk 14-10 s/d
+      20-10 (bukan 12-10 s/d 17-10).
+    - Melebihkan pembayaran karena FIFO mengalokasikan lintas batch.
+    Karena itu query ke staging_master langsung adalah satu-satunya
+    cara mendapatkan agregat yang benar untuk range custom.
+
+15.3 Mengapa fifo_source="CUSTOM_RANGE"?
+----------------------------------------
+    Field fifo_source di batch_summary bernilai "FIFO" atau
+    "SOURCE_CONFLICT". Untuk pseudo-batch, kita set "CUSTOM_RANGE"
+    agar:
+    - User melihat di output bahwa invoice ini bukan batch resmi.
+    - Audit trail membedakan dengan jelas.
+    - Query analitik dapat memisahkan (WHERE fifo_source = 'FIFO'
+      vs 'CUSTOM_RANGE').
+
+15.4 Mengapa no_inv pakai prefix CUSTOM/?
+-----------------------------------------
+    no_inv standar "INV/<cust>/<seq>" hanya valid untuk batch resmi.
+    Menggunakan prefix "CUSTOM/" menandakan:
+    - Tidak dapat dirujuk untuk pembayaran.
+    - Tidak muncul di daftar invoice standar.
+    - Tetap unik (per range + sheet).
+
+================================================================================
+EOF - LAPORAN IMPLEMENTASI VIRTUAL BATCH INVOICE
+================================================================================

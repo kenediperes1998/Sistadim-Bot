@@ -1,0 +1,700 @@
+# 04_laporan_jatuh_tempo.txt
+# ============================================================================
+# Format output respon WhatsApp — LIST INVOICE JATUH TEMPO
+# ============================================================================
+#
+# FORMAT WAJIB (TIDAK BOLEH DIUBAH):
+#   <no>. <jatuh_tempo>, <no_inv>, <total invoice>
+#
+# Contoh:
+#   1. 17/08/2026, INV/AHO/010, Rp. 132.000
+#   2. 22/09/2026, INV/KAMAL/037, Rp. 1.500.000
+#
+# Ketentuan:
+#   - jatuh_tempo  : DD/MM/YYYY
+#   - no_inv       : INV/<nama_agen>/<kode>  (bukan nama_customer)
+#   - total invoice: Rp. xxx.xxx  (titik ribuan, prefix "Rp.")
+#   - Maksimal 30 baris. Jika lebih:
+#       … dan N invoice lain.
+#   - Baris tanpa jatuh_tempo ditampilkan tanpa kurung.
+#
+# Sumber data:
+#   - DueDateReport (laporan_duedate.py)
+#   - InvoiceReport.list_due() (invoice_report.py)
+#
+# Mode:
+#   - outstanding : semua invoice belum lunas
+#   - due_today   : jatuh tempo hari ini atau sudah lewat
+#   - due_soon    : jatuh tempo dalam N hari ke depan (default 30)
+#
+# Header:
+#   🧾 *<JUDUL>*
+#   📅 <label periode>
+# ============================================================================
+
+
+# ============================================================================
+# BAGIAN I — SKENARIO UTAMA (1–16)
+# ============================================================================
+
+
+# ----------------------------------------------------------------------------
+# SKENARIO 1 — Daftar invoice jatuh tempo default (due_soon, 30 hari)
+# User: "lihat invoice jatuh tempo" / "invoice jatuh tempo"
+# Command: list_due("due_soon") / due_soon()
+# ----------------------------------------------------------------------------
+
+	🧾 *INVOICE JATUH TEMPO*
+	📅 30 Hari Ke Depan
+	1. 17/08/2026, INV/AHO/010, Rp. 132.000
+	2. 22/09/2026, INV/KAMAL/037, Rp. 1.500.000
+	3. 25/09/2026, INV/CITRA/012, Rp. 900.000
+	4. 29/09/2026, INV/KAMAL/038, Rp. 1.000.000
+	5. 02/10/2026, INV/CITRA/013, Rp. 600.000
+	6. 05/10/2026, INV/KAMAL/039, Rp. 700.000
+	7. 08/10/2026, INV/HAUS/005, Rp. 600.000
+	8. 10/10/2026, INV/KAPUK/002, Rp. 800.000
+	9. 12/10/2026, INV/PAK OVRAL/006, Rp. 600.000
+	10. 16/10/2026, INV/KAMAL/040, Rp. 1.500.000
+	… dan 3 invoice lain.
+
+
+# ----------------------------------------------------------------------------
+# SKENARIO 2 — Invoice outstanding (belum lunas) compact
+# User: "invoice outstanding" / "invoice belum lunas"
+# Command: list_due("outstanding") / outstanding()
+# ----------------------------------------------------------------------------
+
+	🧾 *OUTSTANDING INVOICE*
+	📅 Belum Lunas
+	1. 17/08/2026, INV/AHO/010, Rp. 132.000
+	2. 22/09/2026, INV/KAMAL/037, Rp. 1.500.000
+	3. 25/09/2026, INV/CITRA/012, Rp. 900.000
+	4. 29/09/2026, INV/KAMAL/038, Rp. 1.000.000
+	5. 02/10/2026, INV/CITRA/013, Rp. 600.000
+	6. 05/10/2026, INV/KAMAL/039, Rp. 700.000
+	7. 08/10/2026, INV/HAUS/005, Rp. 600.000
+	8. 10/10/2026, INV/KAPUK/002, Rp. 800.000
+	9. 12/10/2026, INV/PAK OVRAL/006, Rp. 600.000
+	10. 16/10/2026, INV/KAMAL/040, Rp. 1.500.000
+	11. 18/10/2026, INV/CITRA/014, Rp. 1.000.000
+	12. 20/10/2026, INV/PAK OVRAL/005, Rp. 500.000
+	13. 22/10/2026, INV/HAUS/006, Rp. 375.000
+	… dan 5 invoice lain.
+
+
+# ----------------------------------------------------------------------------
+# SKENARIO 3 — Invoice jatuh tempo hari ini (termasuk overdue)
+# User: "invoice jatuh tempo hari ini"
+# Command: list_due("due_today") / due_today()
+# ----------------------------------------------------------------------------
+
+	🧾 *INVOICE JATUH TEMPO*
+	📅 Hari Ini
+	1. 17/08/2026, INV/AHO/010, Rp. 132.000
+	2. 20/09/2026, INV/PAK OVRAL/005, Rp. 500.000
+	3. 22/09/2026, INV/KAMAL/037, Rp. 1.500.000
+	4. 25/09/2026, INV/CITRA/012, Rp. 900.000
+	… dan 2 invoice lain.
+
+
+# ----------------------------------------------------------------------------
+# SKENARIO 4 — Invoice jatuh tempo N hari ke depan (custom lookahead)
+# User: "invoice jatuh tempo 7 hari" / "invoice jatuh tempo minggu ini"
+# Command: due_soon(days=7)
+# ----------------------------------------------------------------------------
+
+	🧾 *INVOICE JATUH TEMPO*
+	📅 7 Hari Ke Depan
+	1. 17/08/2026, INV/AHO/010, Rp. 132.000
+	2. 20/09/2026, INV/PAK OVRAL/005, Rp. 500.000
+	3. 22/09/2026, INV/KAMAL/037, Rp. 1.500.000
+	4. 25/09/2026, INV/CITRA/012, Rp. 900.000
+	5. 29/09/2026, INV/KAMAL/038, Rp. 1.000.000
+	6. 02/10/2026, INV/CITRA/013, Rp. 600.000
+	7. 05/10/2026, INV/KAMAL/039, Rp. 700.000
+	… dan 3 invoice lain.
+
+
+# ----------------------------------------------------------------------------
+# SKENARIO 5 — Invoice jatuh tempo bulan ini
+# User: "invoice jatuh tempo bulan ini" / "invoice jatuh tempo oktober"
+# Command: due_soon() + filter bulan berjalan
+# ----------------------------------------------------------------------------
+
+	🧾 *INVOICE JATUH TEMPO*
+	📅 Bulan Ini (Oktober 2026)
+	1. 02/10/2026, INV/CITRA/013, Rp. 600.000
+	2. 05/10/2026, INV/KAMAL/039, Rp. 700.000
+	3. 08/10/2026, INV/HAUS/005, Rp. 600.000
+	4. 10/10/2026, INV/KAPUK/002, Rp. 800.000
+	5. 12/10/2026, INV/PAK OVRAL/006, Rp. 600.000
+	6. 16/10/2026, INV/KAMAL/040, Rp. 1.500.000
+	7. 18/10/2026, INV/CITRA/014, Rp. 1.000.000
+	8. 20/10/2026, INV/PAK OVRAL/005, Rp. 500.000
+	9. 22/10/2026, INV/HAUS/006, Rp. 375.000
+	10. 28/10/2026, INV/KAPUK/003, Rp. 450.000
+	… dan 2 invoice lain.
+
+
+# ----------------------------------------------------------------------------
+# SKENARIO 6 — Invoice sudah lewat jatuh tempo (overdue)
+# User: "invoice sudah lewat jatuh tempo" / "invoice overdue"
+# Command: list_due("due_today") + filter due < today
+# ----------------------------------------------------------------------------
+
+	🧾 *INVOICE OVERDUE*
+	📅 Sudah Lewat Jatuh Tempo
+	1. 17/08/2026, INV/AHO/010, Rp. 132.000
+	2. 20/09/2026, INV/PAK OVRAL/005, Rp. 500.000
+	3. 22/09/2026, INV/KAMAL/037, Rp. 1.500.000
+	4. 25/09/2026, INV/CITRA/012, Rp. 900.000
+	… dan 1 invoice lain.
+	⚠️ Segera lakukan penagihan.
+
+
+# ----------------------------------------------------------------------------
+# SKENARIO 7 — Invoice jatuh tempo per agen
+# User: "invoice jatuh tempo kamal" / "invoice jatuh tempo agen kamal"
+# Command: list_due("due_soon") + filter sheet/agen
+# ----------------------------------------------------------------------------
+
+	🧾 *INVOICE JATUH TEMPO — KAMAL*
+	📅 30 Hari Ke Depan
+	1. 22/09/2026, INV/KAMAL/037, Rp. 1.500.000
+	2. 29/09/2026, INV/KAMAL/038, Rp. 1.000.000
+	3. 05/10/2026, INV/KAMAL/039, Rp. 700.000
+	4. 16/10/2026, INV/KAMAL/040, Rp. 1.500.000
+	… dan 1 invoice lain.
+
+
+# ----------------------------------------------------------------------------
+# SKENARIO 8 — Invoice jatuh tempo per customer
+# User: "invoice jatuh tempo customer toko jaya"
+# Command: list_due("due_soon") + filter sub_agen/customer
+# ----------------------------------------------------------------------------
+
+	🧾 *INVOICE JATUH TEMPO — TOKO JAYA*
+	📅 30 Hari Ke Depan
+	1. 22/09/2026, INV/KAMAL/037, Rp. 1.500.000
+	2. 29/09/2026, INV/KAMAL/038, Rp. 1.000.000
+	3. 05/10/2026, INV/KAMAL/039, Rp. 700.000
+	4. 16/10/2026, INV/KAMAL/040, Rp. 1.500.000
+
+
+# ----------------------------------------------------------------------------
+# SKENARIO 9 — Invoice jatuh tempo dengan paginasi
+# User: "lanjut" / "halaman berikutnya" (setelah list compact)
+# Command: list_due("due_soon") dengan offset halaman
+# ----------------------------------------------------------------------------
+
+	🧾 *INVOICE JATUH TEMPO*
+	📅 30 Hari Ke Depan · Halaman 2
+	31. 01/11/2026, INV/HAUS/007, Rp. 400.000
+	32. 03/11/2026, INV/KAPUK/004, Rp. 350.000
+	33. 05/11/2026, INV/CITRA/015, Rp. 750.000
+	… dan 2 invoice lain.
+
+	📄 Halaman 2 dari 2
+
+
+# ----------------------------------------------------------------------------
+# SKENARIO 10 — Tidak ada invoice jatuh tempo
+# User: "invoice jatuh tempo" (tidak ada data)
+# ----------------------------------------------------------------------------
+
+	🧾 *INVOICE JATUH TEMPO*
+	📅 30 Hari Ke Depan
+	📭 Tidak ada invoice untuk filter yang diminta.
+
+
+# ----------------------------------------------------------------------------
+# SKENARIO 11 — Invoice tanpa jatuh tempo (Belum Di Input Admin)
+# User: "invoice belum ada jatuh tempo"
+# Catatan: baris tanpa jatuh_tempo ditampilkan tanpa kurung.
+# ----------------------------------------------------------------------------
+
+	🧾 *INVOICE TANPA JATUH TEMPO*
+	📅 Belum Di Input Admin
+	1. INV/HAUS/005, Rp. 600.000
+	2. INV/KAPUK/002, Rp. 800.000
+	… dan 1 invoice lain.
+	ℹ️ Hubungi admin untuk melengkapi tanggal jatuh tempo.
+
+
+# ----------------------------------------------------------------------------
+# SKENARIO 12 — Ringkasan invoice jatuh tempo
+# User: "ringkasan invoice jatuh tempo" / "total invoice jatuh tempo"
+# Command: due_soon() + agregasi
+# ----------------------------------------------------------------------------
+
+	🧾 *RINGKASAN INVOICE JATUH TEMPO*
+	📅 Snapshot: 16-10-2026
+	──────────
+	📊 Total Invoice     : 13
+	💰 Total Nilai       : Rp10.757.000
+	📈 Overdue           : 5 invoice · Rp3.932.000
+	📅 Hari Ini          : 0 invoice · Rp0
+	⏳ Akan Datang       : 8 invoice · Rp6.825.000
+	──────────
+	📊 Top 3 Agen:
+	   1. *KAMAL* · Rp4.700.000 (4 inv)
+	   2. *CITRA* · Rp2.500.000 (3 inv)
+	   3. *PAK OVRAL* · Rp1.100.000 (2 inv)
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# SKENARIO 13 — Kirim reminder invoice jatuh tempo
+# User: "kirim reminder invoice" / "reminder jatuh tempo"
+# Command: overdue_reminder_response()
+# ----------------------------------------------------------------------------
+
+	✅ Reminder invoice dikirim ke admin finance (628131228751).
+
+   Jika tidak ada invoice overdue:
+
+	🧾 *REMINDER INVOICE JATUH TEMPO*
+	📅 16-10-2026
+	──────────
+	📭 Tidak ada invoice overdue saat ini.
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# SKENARIO 14 — Preview reminder (jika pengiriman gagal)
+# User: "kirim reminder invoice" (gagal kirim)
+# ----------------------------------------------------------------------------
+
+	❌ `FINANCE_ADMIN_PHONE` belum dikonfigurasi. Set variabel
+	   tersebut agar reminder dapat dikirim.
+
+	*Pratinjau:*
+	⚠️ *REMINDER INVOICE JATUH TEMPO*
+	📅 16-10-2026
+	──────────
+
+	*5 invoice* sudah melewati jatuh tempo:
+
+	• INV/AHO/010 (TOKO AHO)
+	  Jatuh tempo: 17-08-2026 (60 hari lewat)
+	  Outstanding: Rp132.000
+	• INV/PAK OVRAL/005 (TOKO SENTOSA)
+	  Jatuh tempo: 20-09-2026 (26 hari lewat)
+	  Outstanding: Rp500.000
+	• INV/KAMAL/037 (TOKO JAYA)
+	  Jatuh tempo: 22-09-2026 (24 hari lewat)
+	  Outstanding: Rp1.500.000
+	• INV/CITRA/012 (TOKO MAKMUR)
+	  Jatuh tempo: 25-09-2026 (21 hari lewat)
+	  Outstanding: Rp900.000
+	• INV/KAMAL/038 (TOKO JAYA)
+	  Jatuh tempo: 29-09-2026 (17 hari lewat)
+	  Outstanding: Rp1.000.000
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# SKENARIO 15 — Export Excel invoice jatuh tempo
+# User: "download excel invoice jatuh tempo"
+# Command: export_excel(filters={"due": True})
+# ----------------------------------------------------------------------------
+
+	📥 *DOWNLOAD EXCEL INVOICE JATUH TEMPO*
+	📅 Periode    : 30 Hari Ke Depan
+	🧾 Jumlah     : 13 invoice
+	──────────
+	🔗 Link       : http://localhost:8000/invoice/xlsx/DUEDATE
+	──────────
+	ℹ️ File berisi detail invoice, harga, qty, dan note bank
+	   untuk transfer pembayaran.
+
+
+# ----------------------------------------------------------------------------
+# SKENARIO 16 — Export CSV invoice jatuh tempo
+# User: "export csv invoice jatuh tempo"
+# Command: export_csv(filters={"due": True})
+# ----------------------------------------------------------------------------
+
+	📥 *EXPORT CSV INVOICE JATUH TEMPO*
+	📅 Periode  : 30 Hari Ke Depan
+	🧾 Jumlah   : 13 invoice
+	──────────
+	🔗 Link     : http://localhost:8000/invoice/csv
+	──────────
+	ℹ️ Kolom: no_inv, tanggal, agen, sub_agen, kristal, serut,
+	          harga, jumlah, total, jatuh_tempo
+
+
+# ============================================================================
+# BAGIAN II — REKOMENDASI SKENARIO TAMBAHAN (R1–R15)
+# ============================================================================
+
+
+# ----------------------------------------------------------------------------
+# R1. Invoice jatuh tempo per batch
+# User: "invoice jatuh tempo batch 001" / "invoice jatuh tempo batch kamal 1"
+# Command: list_due("due_soon") + filter batch_index
+# ----------------------------------------------------------------------------
+
+	🧾 *INVOICE JATUH TEMPO — BATCH 001*
+	📅 30 Hari Ke Depan
+	1. 22/09/2026, INV/KAMAL/037, Rp. 1.500.000
+	2. 29/09/2026, INV/KAMAL/038, Rp. 1.000.000
+	3. 05/10/2026, INV/KAMAL/039, Rp. 700.000
+	… dan 1 invoice lain.
+
+   Jika batch tidak ada:
+
+	🧾 *INVOICE JATUH TEMPO — BATCH 001*
+	📅 30 Hari Ke Depan
+	📭 Tidak ada invoice untuk batch tersebut.
+
+
+# ----------------------------------------------------------------------------
+# R2. Invoice jatuh tempo per warna (Hijau/Pink/Biru)
+# User: "invoice jatuh tempo hijau" / "invoice jatuh tempo warna pink"
+# Command: list_due("due_soon") + filter warna
+# ----------------------------------------------------------------------------
+
+	🧾 *INVOICE JATUH TEMPO — HIJAU*
+	📅 30 Hari Ke Depan
+	1. 22/09/2026, INV/KAMAL/037, Rp. 1.500.000
+	2. 29/09/2026, INV/KAMAL/038, Rp. 1.000.000
+	3. 05/10/2026, INV/KAMAL/039, Rp. 700.000
+	4. 16/10/2026, INV/KAMAL/040, Rp. 1.500.000
+	──────────
+	🏢 Perusahaan : DINGIN ES BERSAMA CV
+	🏦 Bank       : BANK BCA 287 2922777
+	📝 Note       : Pembayaran Harap Transfer ke BANK BCA
+	                287 2922777 A/N DINGIN ES BERSAMA CV
+	──────────
+
+	🧾 *INVOICE JATUH TEMPO — PINK*
+	📅 30 Hari Ke Depan
+	1. 25/09/2026, INV/CITRA/012, Rp. 900.000
+	2. 02/10/2026, INV/CITRA/013, Rp. 600.000
+	3. 18/10/2026, INV/CITRA/014, Rp. 1.000.000
+	──────────
+	🏢 Perusahaan : SEJUK ES PERKASA CV
+	🏦 Bank       : BANK BCA 287 3333880
+	📝 Note       : Pembayaran Harap Transfer ke BANK BCA
+	                287 3333880 A/N SEJUK ES PERKASA CV
+	──────────
+
+	🧾 *INVOICE JATUH TEMPO — BIRU*
+	📅 30 Hari Ke Depan
+	1. 17/08/2026, INV/AHO/010, Rp. 132.000
+	2. 20/09/2026, INV/PAK OVRAL/005, Rp. 500.000
+	3. 12/10/2026, INV/PAK OVRAL/006, Rp. 600.000
+	──────────
+	🏢 Perusahaan : MURNI ES KRISTAL CV
+	🏦 Bank       : BANK BCA 287 5339999
+	📝 Note       : Pembayaran Harap Transfer ke BANK BCA
+	                287 5339999 A/N MURNI ES KRISTAL CV
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R3. Invoice jatuh tempo bulan lalu
+# User: "invoice jatuh tempo bulan lalu" / "invoice jatuh tempo september"
+# Command: list_due("due_soon") + filter rentang bulan sebelumnya
+# ----------------------------------------------------------------------------
+
+	🧾 *INVOICE JATUH TEMPO*
+	📅 September 2026
+	1. 17/09/2026, INV/AHO/009, Rp. 150.000
+	2. 20/09/2026, INV/PAK OVRAL/005, Rp. 500.000
+	3. 22/09/2026, INV/KAMAL/037, Rp. 1.500.000
+	4. 25/09/2026, INV/CITRA/012, Rp. 900.000
+	5. 29/09/2026, INV/KAMAL/038, Rp. 1.000.000
+	… dan 4 invoice lain.
+
+
+# ----------------------------------------------------------------------------
+# R4. Invoice jatuh tempo 3 bulan ke depan
+# User: "invoice jatuh tempo 3 bulan ke depan" / "invoice jatuh tempo 90 hari"
+# Command: due_soon(days=90)
+# ----------------------------------------------------------------------------
+
+	🧾 *INVOICE JATUH TEMPO*
+	📅 90 Hari Ke Depan
+	1. 17/08/2026, INV/AHO/010, Rp. 132.000
+	2. 20/09/2026, INV/PAK OVRAL/005, Rp. 500.000
+	3. 22/09/2026, INV/KAMAL/037, Rp. 1.500.000
+	4. 25/09/2026, INV/CITRA/012, Rp. 900.000
+	5. 29/09/2026, INV/KAMAL/038, Rp. 1.000.000
+	6. 02/10/2026, INV/CITRA/013, Rp. 600.000
+	7. 05/10/2026, INV/KAMAL/039, Rp. 700.000
+	8. 08/10/2026, INV/HAUS/005, Rp. 600.000
+	9. 10/10/2026, INV/KAPUK/002, Rp. 800.000
+	10. 12/10/2026, INV/PAK OVRAL/006, Rp. 600.000
+	… dan 12 invoice lain.
+
+
+# ----------------------------------------------------------------------------
+# R5. Invoice jatuh tempo hari ini dengan jam (jika ada field jam)
+# User: "invoice jatuh tempo hari ini jam berapa"
+# Command: due_today() + tampilkan field jam
+# ----------------------------------------------------------------------------
+
+	🧾 *INVOICE JATUH TEMPO HARI INI*
+	📅 16-10-2026
+	1. 09:30, 16/10/2026, INV/KAMAL/040, Rp. 1.500.000
+	2. 14:00, 16/10/2026, INV/CITRA/014, Rp. 1.000.000
+	3. 17:45, 16/10/2026, INV/PAK OVRAL/006, Rp. 600.000
+	… dan 1 invoice lain.
+
+   Jika tidak ada field jam, tetap format wajib:
+
+	🧾 *INVOICE JATUH TEMPO HARI INI*
+	📅 16-10-2026
+	1. 16/10/2026, INV/KAMAL/040, Rp. 1.500.000
+	2. 16/10/2026, INV/CITRA/014, Rp. 1.000.000
+	3. 16/10/2026, INV/PAK OVRAL/006, Rp. 600.000
+	… dan 1 invoice lain.
+
+
+# ----------------------------------------------------------------------------
+# R6. Urutkan invoice jatuh tempo berdasarkan nilai (DESC)
+# User: "invoice jatuh tempo urutkan nilai" / "invoice jatuh tempo terbesar dulu"
+# Command: due_soon() + sort DESC by total_invoice
+# ----------------------------------------------------------------------------
+
+	🧾 *INVOICE JATUH TEMPO — NILAI TERBESAR*
+	📅 30 Hari Ke Depan
+	1. 22/09/2026, INV/KAMAL/037, Rp. 1.500.000
+	2. 16/10/2026, INV/KAMAL/040, Rp. 1.500.000
+	3. 18/10/2026, INV/CITRA/014, Rp. 1.000.000
+	4. 29/09/2026, INV/KAMAL/038, Rp. 1.000.000
+	5. 25/09/2026, INV/CITRA/012, Rp. 900.000
+	6. 10/10/2026, INV/KAPUK/002, Rp. 800.000
+	7. 05/10/2026, INV/KAMAL/039, Rp. 700.000
+	8. 02/10/2026, INV/CITRA/013, Rp. 600.000
+	9. 08/10/2026, INV/HAUS/005, Rp. 600.000
+	10. 12/10/2026, INV/PAK OVRAL/006, Rp. 600.000
+	… dan 3 invoice lain.
+
+
+# ----------------------------------------------------------------------------
+# R7. Invoice jatuh tempo terkecil / terbesar
+# User: "invoice jatuh tempo terkecil" / "invoice jatuh tempo terbesar"
+# Command: due_soon() + sort ASC/DESC + limit
+# ----------------------------------------------------------------------------
+
+	🧾 *INVOICE JATUH TEMPO TERKECIL*
+	📅 30 Hari Ke Depan
+	1. 17/08/2026, INV/AHO/010, Rp. 132.000
+	2. 22/10/2026, INV/HAUS/006, Rp. 375.000
+	3. 28/10/2026, INV/KAPUK/003, Rp. 450.000
+	4. 20/10/2026, INV/PAK OVRAL/005, Rp. 500.000
+	5. 02/10/2026, INV/CITRA/013, Rp. 600.000
+	… dan 8 invoice lain.
+
+	🧾 *INVOICE JATUH TEMPO TERBESAR*
+	📅 30 Hari Ke Depan
+	1. 22/09/2026, INV/KAMAL/037, Rp. 1.500.000
+	2. 16/10/2026, INV/KAMAL/040, Rp. 1.500.000
+	3. 18/10/2026, INV/CITRA/014, Rp. 1.000.000
+	4. 29/09/2026, INV/KAMAL/038, Rp. 1.000.000
+	5. 25/09/2026, INV/CITRA/012, Rp. 900.000
+	… dan 8 invoice lain.
+
+
+# ----------------------------------------------------------------------------
+# R8. Invoice jatuh tempo per agen (grouping)
+# User: "invoice jatuh tempo per agen"
+# Command: due_soon() + group by agen
+# ----------------------------------------------------------------------------
+
+	🧾 *INVOICE JATUH TEMPO PER AGEN*
+	📅 30 Hari Ke Depan
+	──────────
+
+	📎 *KAMAL* (4 invoice · Rp4.700.000)
+	1. 22/09/2026, INV/KAMAL/037, Rp. 1.500.000
+	2. 29/09/2026, INV/KAMAL/038, Rp. 1.000.000
+	3. 05/10/2026, INV/KAMAL/039, Rp. 700.000
+	4. 16/10/2026, INV/KAMAL/040, Rp. 1.500.000
+	──────────
+
+	📎 *CITRA* (3 invoice · Rp2.500.000)
+	5. 25/09/2026, INV/CITRA/012, Rp. 900.000
+	6. 02/10/2026, INV/CITRA/013, Rp. 600.000
+	7. 18/10/2026, INV/CITRA/014, Rp. 1.000.000
+	──────────
+
+	📎 *PAK OVRAL* (2 invoice · Rp1.100.000)
+	8. 20/09/2026, INV/PAK OVRAL/005, Rp. 500.000
+	9. 12/10/2026, INV/PAK OVRAL/006, Rp. 600.000
+	──────────
+
+	… dan 2 agen lain.
+
+	📈 Total: 13 invoice · Rp10.757.000
+
+
+# ----------------------------------------------------------------------------
+# R9. Invoice jatuh tempo dengan catatan
+# User: "invoice jatuh tempo dengan catatan" / "invoice jatuh tempo ada catatan"
+# Command: due_soon() + filter catatan != kosong
+# ----------------------------------------------------------------------------
+
+	🧾 *INVOICE JATUH TEMPO DENGAN CATATAN*
+	📅 30 Hari Ke Depan
+	1. 22/09/2026, INV/KAMAL/037, Rp. 1.500.000
+	   📝 Sudah diingatkan via WA 3x
+	2. 25/09/2026, INV/CITRA/012, Rp. 900.000
+	   📝 Customer minta perpanjangan 7 hari
+	3. 20/09/2026, INV/PAK OVRAL/005, Rp. 500.000
+	   📝 Cek ulang alamat kirim
+	… dan 1 invoice lain.
+
+
+# ----------------------------------------------------------------------------
+# R10. Invoice jatuh tempo sudah dikirim reminder
+# User: "invoice jatuh tempo sudah dikirim reminder"
+# Command: due_soon() + filter flag reminder_terkirim=True
+# ----------------------------------------------------------------------------
+
+	🧾 *INVOICE JATUH TEMPO — SUDAH DIREMINDER*
+	📅 30 Hari Ke Depan
+	1. 22/09/2026, INV/KAMAL/037, Rp. 1.500.000
+	2. 25/09/2026, INV/CITRA/012, Rp. 900.000
+	3. 29/09/2026, INV/KAMAL/038, Rp. 1.000.000
+	… dan 2 invoice lain.
+
+	📊 Total: 5 invoice · Rp4.900.000
+	ℹ️ Reminder terakhir: 15-10-2026
+
+
+# ----------------------------------------------------------------------------
+# R11. Invoice jatuh tempo belum dikirim reminder
+# User: "invoice jatuh tempo belum dikirim reminder"
+# Command: due_soon() + filter flag reminder_terkirim=False
+# ----------------------------------------------------------------------------
+
+	🧾 *INVOICE JATUH TEMPO — BELUM DIREMINDER*
+	📅 30 Hari Ke Depan
+	1. 17/08/2026, INV/AHO/010, Rp. 132.000
+	2. 20/09/2026, INV/PAK OVRAL/005, Rp. 500.000
+	3. 02/10/2026, INV/CITRA/013, Rp. 600.000
+	4. 05/10/2026, INV/KAMAL/039, Rp. 700.000
+	5. 08/10/2026, INV/HAUS/005, Rp. 600.000
+	… dan 3 invoice lain.
+
+	📊 Total: 8 invoice · Rp3.907.000
+	⚠️ Segera kirim reminder.
+
+
+# ----------------------------------------------------------------------------
+# R12. Top 5 invoice jatuh tempo terbesar
+# User: "top 5 invoice jatuh tempo" / "5 invoice jatuh tempo terbesar"
+# Command: due_soon() + sort DESC + limit=5
+# ----------------------------------------------------------------------------
+
+	🧾 *TOP 5 INVOICE JATUH TEMPO*
+	📅 30 Hari Ke Depan
+	1. 22/09/2026, INV/KAMAL/037, Rp. 1.500.000
+	2. 16/10/2026, INV/KAMAL/040, Rp. 1.500.000
+	3. 18/10/2026, INV/CITRA/014, Rp. 1.000.000
+	4. 29/09/2026, INV/KAMAL/038, Rp. 1.000.000
+	5. 25/09/2026, INV/CITRA/012, Rp. 900.000
+	──────────
+	📈 Total Top 5: Rp5.900.000
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R13. Invoice jatuh tempo customer tertentu
+# User: "invoice jatuh tempo customer toko jaya"
+# Command: list_due("due_soon") + filter sub_agen/nama_customer
+# ----------------------------------------------------------------------------
+
+	🧾 *INVOICE JATUH TEMPO — TOKO JAYA*
+	📅 30 Hari Ke Depan
+	1. 22/09/2026, INV/KAMAL/037, Rp. 1.500.000
+	2. 29/09/2026, INV/KAMAL/038, Rp. 1.000.000
+	3. 05/10/2026, INV/KAMAL/039, Rp. 700.000
+	4. 16/10/2026, INV/KAMAL/040, Rp. 1.500.000
+	──────────
+	📈 Total: 4 invoice · Rp4.700.000
+	──────────
+
+   Jika tidak ada:
+
+	🧾 *INVOICE JATUH TEMPO — TOKO XXX*
+	📅 30 Hari Ke Depan
+	📭 Tidak ada invoice untuk customer tersebut.
+
+
+# ----------------------------------------------------------------------------
+# R14. Invoice jatuh tempo yang sudah lunas
+# User: "invoice jatuh tempo yang sudah lunas"
+# Command: filter outstanding=0 + jatuh_tempo terisi
+# ----------------------------------------------------------------------------
+
+	🧾 *INVOICE JATUH TEMPO — SUDAH LUNAS*
+	📅 Snapshot: 16-10-2026
+	1. 15/09/2026, INV/PUSPITEX/010, Rp. 800.000
+	2. 15/10/2026, INV/KAMAL/036, Rp. 1.000.000
+	3. 16/10/2026, INV/KAMAL/040, Rp. 1.500.000
+	… dan 7 invoice lain.
+
+	📊 Total: 10 invoice · Rp27.500.000
+	✅ Semua invoice sudah lunas.
+
+
+# ----------------------------------------------------------------------------
+# R15. Invoice jatuh tempo belum dibayar sama sekali
+# User: "invoice jatuh tempo belum dibayar" / "invoice jatuh tempo nol pembayaran"
+# Command: due_soon() + filter pembayaran=0
+# ----------------------------------------------------------------------------
+
+	🧾 *INVOICE JATUH TEMPO — BELUM BAYAR*
+	📅 30 Hari Ke Depan
+	1. 17/08/2026, INV/AHO/010, Rp. 132.000
+	2. 20/09/2026, INV/PAK OVRAL/005, Rp. 500.000
+	3. 22/09/2026, INV/KAMAL/037, Rp. 1.500.000
+	4. 25/09/2026, INV/CITRA/012, Rp. 900.000
+	5. 29/09/2026, INV/KAMAL/038, Rp. 1.000.000
+	6. 02/10/2026, INV/CITRA/013, Rp. 600.000
+	7. 05/10/2026, INV/KAMAL/039, Rp. 700.000
+	8. 08/10/2026, INV/HAUS/005, Rp. 600.000
+	9. 10/10/2026, INV/KAPUK/002, Rp. 800.000
+	10. 12/10/2026, INV/PAK OVRAL/006, Rp. 600.000
+	… dan 3 invoice lain.
+
+	📊 Total: 13 invoice · Rp8.832.000
+	⚠️ Semua invoice belum ada pembayaran masuk.
+
+
+# ============================================================================
+# CATATAN IMPLEMENTASI
+# ============================================================================
+# Method baru yang perlu ditambahkan di `DueDateReport` / `InvoiceReport`:
+#   • by_batch(batch_index)              → R1
+#   • by_color(color)                    → R2
+#   • due_last_month()                   → R3
+#   • due_soon(days=90)                  → R4 (sudah ada, tinggal parameter)
+#   • due_today_with_time()              → R5 (jika field jam tersedia)
+#   • due_soon(sort="desc")              → R6
+#   • due_soon(sort="asc"/"desc", limit) → R7
+#   • due_soon(group_by="agen")          → R8
+#   • due_soon(has_note=True)            → R9
+#   • due_soon(reminded=True/False)      → R10, R11
+#   • due_soon(limit=5, sort="desc")     → R12
+#   • due_soon(customer="TOKO JAYA")     → R13
+#   • paid_with_due_date()               → R14
+#   • due_soon(payment=0)                → R15
+#
+# Catatan penting:
+#   - Kode `laporan_duedate.py` saat ini masih memakai format
+#       "1.INV/AHO/010 ( 17/08/2026 )"
+#     perlu diubah ke format wajib:
+#       "1. 17/08/2026, INV/AHO/010, Rp. 132.000"
+#   - Method `_render_compact_list` di DueDateReport perlu diperbarui
+#     agar menampilkan total_invoice dengan prefix "Rp. " dan titik ribuan.
+#   - Semua method di atas WAJIB mempertahankan format output:
+#       <no>. <DD/MM/YYYY>, INV/<AGEN>/<kode>, Rp. <ribuan>
+# ============================================================================

@@ -1,0 +1,172 @@
+PENJELASAN LOGIKA INVOICE, STATUS LUNAS, PIUTANG BERJALAN, DAN PEMISAHAN PER AGEN
+Berdasarkan file: Data_ACONG GROUP.xlsx (sheet ACONG GROUP) dan Data_Graha.xlsx (sheet GRAHA)
+================================================================================
+
+A. DASAR PEMBACAAN
+- Kolom B = AGEN, dipakai sebagai kunci pemisah invoice.
+- Kolom F = JUMLAH / nilai transaksi.
+- Kolom H = PIUTANG PER INVOICE, yaitu nilai invoice per batch.
+- Kolom J = PEMBAYARAN.
+- Kolom L = PIUTANG BERJALAN, yaitu saldo berjalan.
+- Kolom G = JATUH TEMPO, hanya penanda jadwal/teks, bukan bukti lunas.
+- NO INV / NO PO pada data belum terisi, sehingga status per invoice harus dibaca dari batch dan agen.
+
+================================================================================
+1. LOGIKA RESET DAN PEMBENTUKAN INVOICE (BATCH)
+================================================================================
+Invoice tidak dibentuk per baris transaksi, tetapi per batch transaksi untuk AGEN yang sama.
+
+A. Penjelasan rumus K = COUNTIF($B$1:Bn, Bn)
+Rumus K = COUNTIF($B$1:Bn, Bn) dipakai untuk menghitung nomor urut transaksi per agen.
+Dalam rumus itu, Bn adalah sel AGEN pada baris ke-n, sedangkan $B$1:Bn adalah rentang dari baris 1 sampai baris ke-n.
+Tanda $ pada $B$1 mengunci awal rentang agar tidak bergeser, sedangkan Bn mengikuti baris saat rumus dicopy ke bawah.
+COUNTIF kemudian menghitung berapa kali nama agen pada Bn muncul di dalam rentang $B$1:Bn.
+Hasilnya bukan nomor baris global, tetapi jumlah kemunculan agen tersebut sampai baris ke-n.
+Dengan kata lain, K menunjukkan transaksi ke berapa untuk agen tersebut.
+Contoh: jika Bn berisi ACONG KIRIM dan sampai baris itu ACONG KIRIM sudah muncul 7 kali, maka K = 7.
+Jika kemudian muncul ACONG AMBIL, COUNTIF akan menghitung kemunculan ACONG AMBIL, bukan ACONG KIRIM.
+Karena itu, K menjadi dasar pembentukan batch invoice per agen dan mencegah batch antar agen tercampur.
+
+B. ACONG GROUP
+- Kolom K menghitung transaksi kumulatif per agen dengan rumus K = COUNTIF($B$1:Bn, Bn).
+- Invoice batch dibentuk ketika jumlah transaksi per agen mencapai kelipatan 7:
+  MOD(K,7) = 0
+- Nilai invoice batch di kolom H dihitung dengan:
+  H = IF(MOD(K,7)=0;
+          SUMPRODUCT(($B$2:Bn=Bn)*(CEILING($K$2:Kn,7)=Kn)*$F$2:Fn);
+          "")
+- Artinya:
+  - Transaksi ke-1 sampai ke-7 untuk agen yang sama = batch invoice pertama.
+  - Transaksi ke-8 sampai ke-14 untuk agen yang sama = batch invoice kedua.
+  - Transaksi ke-15 sampai ke-21 = batch invoice ketiga, dan seterusnya.
+- "Reset" bukan berarti K kembali ke 0. Reset terjadi secara logis melalui CEILING(K,7)=K.
+  Jadi batch baru dimulai setelah kelipatan 7 tercapai.
+- Catatan: kolom G pada beberapa baris ACONG memakai ROWS global kelipatan 7.
+  Patokan utama pembentukan invoice tetap kolom H yang memakai K per agen.
+
+C. GRAHA
+- Kolom K juga menghitung transaksi kumulatif per agen dengan rumus K = COUNTIF($B$1:Bn, Bn).
+- Mulai baris 153, invoice batch dibentuk ketika jumlah transaksi per agen mencapai kelipatan 10:
+  MOD(K,10) = 0
+- Nilai invoice batch di kolom H dihitung dengan:
+  H = IF(MOD(K,10)=0;
+          SUMPRODUCT(($B$153:Bn=Bn)*(CEILING($K$153:Kn,10)=Kn)*$F$153:Fn);
+          "")
+- Artinya:
+  - Transaksi ke-1 sampai ke-10 untuk agen yang sama = batch invoice pertama.
+  - Transaksi ke-11 sampai ke-20 = batch invoice kedua.
+  - Dan seterusnya.
+- Pada baris-baris awal GRAHA, kolom H ada yang diisi manual atau SUM(F...:F...) per 10 baris.
+  Untuk pembacaan konsisten, tetap gunakan prinsip batch per agen kelipatan 10.
+
+D. Kesimpulan pembentukan invoice
+- Satu invoice = satu batch transaksi untuk satu AGEN.
+- Nilai invoice = SUM kolom F dalam batch tersebut.
+- Tanggal invoice idealnya tanggal transaksi terakhir dalam batch.
+- Nomor invoice idealnya dibuat per agen, misalnya:
+  INV/<NAMA AGEN>/<NOMOR BATCH>
+- Jangan mencampur batch antar agen.
+
+================================================================================
+2. CARA MENYATAKAN LUNAS DAN BELUM LUNAS
+================================================================================
+Status lunas ditentukan per invoice batch, bukan per baris transaksi.
+
+Rumus konsep:
+- Nilai Invoice Batch = H
+- Pembayaran Teralokasi = jumlah kolom J yang dialokasikan ke invoice batch tersebut
+- Sisa = H - Pembayaran Teralokasi
+
+Kriteria status:
+1. H kosong atau 0
+   -> bukan invoice / belum ada invoice.
+2. H > 0 dan Pembayaran Teralokasi = 0
+   -> BELUM LUNAS.
+3. 0 < Pembayaran Teralokasi < H
+   -> KURANG BAYAR, termasuk BELUM LUNAS.
+4. Pembayaran Teralokasi >= H
+   -> LUNAS.
+5. Pembayaran Teralokasi > H
+   -> LUNAS, tetapi ada LEBIH BAYAR.
+
+Catatan penting:
+- Teks "LUNAS" pada kolom G tidak boleh dipakai sendirian.
+  Kolom G hanya penanda jadwal/teks dan pada beberapa baris berbasis saldo berjalan.
+- Karena NO INV tidak terisi dan pembayaran tidak ditautkan ke nomor invoice,
+  alokasi pembayaran harus dilakukan secara FIFO per agen:
+  pembayaran dipakai untuk melunasi invoice tertua lebih dahulu.
+- Jika pembayaran belum menutup invoice tertua, invoice tersebut belum lunas.
+- Jika pembayaran sudah menutup invoice tertua, lanjut ke invoice berikutnya.
+
+================================================================================
+3. HUBUNGAN PIUTANG BERJALAN DAN PEMBAYARAN
+================================================================================
+Kolom L (PIUTANG BERJALAN) adalah saldo berjalan:
+L = F + L sebelumnya - J
+
+Artinya:
+- F menambah piutang.
+- J (pembayaran) mengurangi piutang berjalan.
+- Jika L = 0, saldo berjalan pada titik itu sudah nol.
+- Jika L > 0, masih ada saldo piutang berjalan.
+
+Namun:
+- L adalah saldo berjalan global pada sheet, bukan status per invoice.
+- Rumus L tidak memfilter kolom B, sehingga secara teknis L dapat mencampur agen.
+- Oleh karena itu, L tidak boleh dipakai sendirian untuk menyatakan invoice tertentu lunas.
+- Untuk status per invoice, harus dihitung per agen:
+  Total Invoice Kumulatif per Agen
+  Total Pembayaran Kumulatif per Agen
+  Sisa per Agen = Total Invoice - Total Pembayaran
+- Invoice batch dinyatakan lunas jika pembayaran kumulatif per agen sudah menutup nilai invoice batch tersebut.
+
+Contoh logika per agen:
+- Invoice ACONG KIRIM batch 1 = H1.
+- Pembayaran ACONG KIRIM sampai tanggal tertentu = J1 + J2 + ...
+- Jika total pembayaran ACONG KIRIM >= H1, batch 1 lunas.
+- Jika total pembayaran < H1, batch 1 belum lunas.
+- Pembayaran berikutnya dipakai untuk batch 2, dan seterusnya.
+
+================================================================================
+4. INVOICE DIBENTUK PER NAMA AGEN, TIDAK TERCAMPUR
+================================================================================
+Kunci pemisahan adalah kolom B (AGEN).
+
+Rumus K = COUNTIF($B$1:Bn, Bn) sudah memisahkan agen secara otomatis.
+Karena COUNTIF hanya menghitung kemunculan nama agen pada Bn di dalam rentang $B$1:Bn, maka nomor urut transaksi untuk ACONG KIRIM tidak sama dengan nomor urut transaksi untuk ACONG AMBIL.
+Dengan demikian, batch invoice ACONG KIRIM hanya terbentuk dari transaksi ACONG KIRIM, dan batch invoice ACONG AMBIL hanya terbentuk dari transaksi ACONG AMBIL.
+
+Rumus batch juga memfilter agen:
+- COUNTIF($B$1:Bn, Bn) menghitung per agen.
+- SUMPRODUCT(($B$2:Bn=Bn)*...) hanya menjumlahkan baris dengan agen yang sama.
+
+Maka:
+- ACONG KIRIM hanya digabung dengan ACONG KIRIM.
+- ACONG AMBIL hanya digabung dengan ACONG AMBIL.
+- MENCENG 2 (HORI) hanya digabung dengan MENCENG 2 (HORI).
+- GRAHA hanya digabung dengan GRAHA.
+- Batch antar agen tidak boleh dicampur.
+
+Agar tidak tercampur, buat kolom bantu per agen:
+1. Invoice Kumulatif Agen
+   = SUMIFS(F; B; agen; tanggal; "<="&tanggal)
+2. Pembayaran Kumulatif Agen
+   = SUMIFS(J; B; agen; tanggal; "<="&tanggal)
+3. Sisa Agen
+   = Invoice Kumulatif Agen - Pembayaran Kumulatif Agen
+
+Dengan cara ini, invoice tetap terbentuk per agen dan status lunas/belum lunas dihitung per agen.
+
+================================================================================
+5. RINGKASAN SINGKAT
+================================================================================
+- ACONG GROUP: batch invoice per agen setiap 7 transaksi, patokan kolom H.
+- GRAHA: batch invoice per agen setiap 10 transaksi, patokan kolom H.
+- Rumus K = COUNTIF($B$1:Bn, Bn) menghitung transaksi ke berapa untuk agen pada baris ke-n.
+- Invoice = kumpulan transaksi satu agen dalam satu batch.
+- Lunas jika pembayaran teralokasi >= nilai invoice batch.
+- Belum lunas jika pembayaran teralokasi < nilai invoice batch.
+- Piutang berjalan = F + saldo sebelumnya - pembayaran; ini saldo berjalan, bukan status per invoice.
+- Pembayaran mengurangi piutang berjalan.
+- Invoice wajib dipisah per kolom B (AGEN) agar tidak tercampur.
+- Karena NO INV belum terisi, alokasi pembayaran terbaik menggunakan FIFO per agen.

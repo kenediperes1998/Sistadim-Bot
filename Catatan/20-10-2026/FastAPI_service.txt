@@ -1,0 +1,385 @@
+nitesane98@pantheon98:~$ journalctl --user -u chatbot-api.service -o short-precise -f
+Oct 25 21:20:14.732508 pantheon98 python[187321]: 2026-10-25 21:20:14,732 INFO src.sync.upsert_engine: PULL B/Janji Jiwa Areopolis: 0 baris berubah (revisi sama).
+Oct 25 21:20:15.309332 pantheon98 python[187321]: 2026-10-25 21:20:15,308 INFO src.sync.upsert_engine: PULL B/Helen Night: 0 baris berubah (revisi sama).
+Oct 25 21:20:15.855990 pantheon98 python[187321]: 2026-10-25 21:20:15,855 INFO src.sync.upsert_engine: PULL B/KEBON JERUK: 0 baris berubah (revisi sama).
+Oct 25 21:20:16.537456 pantheon98 python[187321]: 2026-10-25 21:20:16,537 INFO src.sync.upsert_engine: PULL B/PETAMBURAN 2 SEJUK: 0 baris berubah (revisi sama).
+Oct 25 21:20:17.161258 pantheon98 python[187321]: 2026-10-25 21:20:17,160 INFO src.sync.upsert_engine: PULL B/JOGLO: 0 baris berubah (revisi sama).
+Oct 25 21:20:17.638199 pantheon98 python[187321]: 2026-10-25 21:20:17,637 INFO src.sync.upsert_engine: PULL B/Kopi Pilano: 0 baris berubah (revisi sama).
+Oct 25 21:20:18.128994 pantheon98 python[187321]: 2026-10-25 21:20:18,128 INFO src.sync.upsert_engine: PULL B/KEMBANGAN BARU 1: 0 baris berubah (revisi sama).
+Oct 25 21:20:18.698654 pantheon98 python[187321]: 2026-10-25 21:20:18,698 INFO src.sync.upsert_engine: PULL B/PETAMBURAN 3 SEJUK: 0 baris berubah (revisi sama).
+Oct 25 21:20:19.208286 pantheon98 python[187321]: 2026-10-25 21:20:19,207 INFO src.sync.upsert_engine: PULL B/Otista: 0 baris berubah (revisi sama).
+Oct 25 21:20:19.719504 pantheon98 python[187321]: 2026-10-25 21:20:19,719 INFO src.sync.upsert_engine: PULL B/NAWI: 0 baris berubah (revisi sama).
+Oct 25 21:20:20.233780 pantheon98 python[187321]: 2026-10-25 21:20:20,233 INFO src.sync.upsert_engine: PULL B/RS MITRA: 0 baris berubah (revisi sama).
+Oct 25 21:20:20.765090 pantheon98 python[187321]: 2026-10-25 21:20:20,764 INFO src.sync.upsert_engine: PULL B/KEBAYORAN LAMA: 0 baris berubah (revisi sama).
+Oct 25 21:20:21.357662 pantheon98 python[187321]: 2026-10-25 21:20:21,357 INFO src.sync.upsert_engine: PULL B/KEMBANGAN BARU HAMBALI: 0 baris berubah (revisi sama).
+Oct 25 21:20:22.171852 pantheon98 python[187321]: 2026-10-25 21:20:22,171 INFO src.sync.upsert_engine: PULL B/KEMANGGISAN LAMA: 273 baris berubah.
+Oct 25 21:20:22.236182 pantheon98 python[187321]: 2026-10-25 21:20:22,235 INFO src.services.derive_worker: derive_agen(KEMANGGISAN LAMA): memakai termin 3 hari dari DB (user override).
+Oct 25 21:20:22.788575 pantheon98 python[187321]: 2026-10-25 21:20:22,788 INFO src.sync.upsert_engine: DERIVE B/KEMANGGISAN LAMA: status=FRESH rows=273 batches=91 termin_hari=3
+Oct 25 21:20:23.522404 pantheon98 python[187321]: 2026-10-25 21:20:23,522 INFO src.sync.upsert_engine: PULL B/MENCENG 5: 0 baris berubah (revisi sama).
+Oct 25 21:20:23.994729 pantheon98 python[187321]: 2026-10-25 21:20:23,994 INFO src.sync.upsert_engine: PULL B/MAMPANG: 0 baris berubah (revisi sama).
+Oct 25 21:20:24.529106 pantheon98 python[187321]: 2026-10-25 21:20:24,528 INFO src.sync.upsert_engine: PULL B/PAK MAKSUM: 0 baris berubah (revisi sama).
+Oct 25 21:20:25.160403 pantheon98 python[187321]: 2026-10-25 21:20:25,160 INFO src.sync.upsert_engine: PULL B/RAWA BOKOR : 0 baris berubah (revisi sama).
+Oct 25 21:20:25.753606 pantheon98 python[187321]: 2026-10-25 21:20:25,753 INFO src.sync.upsert_engine: PULL B/Ps baru: 0 baris berubah (revisi sama).
+Oct 25 21:20:26.225502 pantheon98 python[187321]: 2026-10-25 21:20:26,225 INFO src.sync.upsert_engine: PULL B/SEWAN: 0 baris berubah (revisi sama).
+Oct 25 21:20:26.786141 pantheon98 python[187321]: 2026-10-25 21:20:26,785 INFO src.sync.upsert_engine: PULL B/SETIABUDI: 0 baris berubah (revisi sama).
+Oct 25 21:20:27.280853 pantheon98 python[187321]: 2026-10-25 21:20:27,280 INFO src.sync.upsert_engine: PULL B/SRENGSENG 2: 0 baris berubah (revisi sama).
+Oct 25 21:20:27.802112 pantheon98 python[187321]: 2026-10-25 21:20:27,801 INFO src.sync.upsert_engine: PULL B/SLIPI BARU: 0 baris berubah (revisi sama).
+Oct 25 21:20:28.308541 pantheon98 python[187321]: 2026-10-25 21:20:28,308 INFO src.sync.upsert_engine: PULL B/Sollmarina: 0 baris berubah (revisi sama).
+Oct 25 21:20:28.791713 pantheon98 python[187321]: 2026-10-25 21:20:28,791 INFO src.sync.upsert_engine: PULL B/THOMAS: 0 baris berubah (revisi sama).
+Oct 25 21:20:29.371498 pantheon98 python[187321]: 2026-10-25 21:20:29,371 INFO src.sync.upsert_engine: PULL B/TAMBORA: 0 baris berubah (revisi sama).
+Oct 25 21:20:29.372873 pantheon98 python[187321]: 2026-10-25 21:20:29,372 INFO src.services.tunneling_service: TunnelingService: PULL B selesai — 273 baris berubah.
+Oct 25 21:21:30.881480 pantheon98 python[187321]: 2026-10-25 21:21:30,881 INFO src.sync.upsert_engine: PULL B/ACONG GROUP: 0 baris berubah (revisi sama).
+Oct 25 21:21:31.428820 pantheon98 python[187321]: 2026-10-25 21:21:31,428 INFO src.sync.upsert_engine: PULL B/BLOK M: 0 baris berubah (revisi sama).
+Oct 25 21:21:32.409134 pantheon98 python[187321]: 2026-10-25 21:21:32,408 INFO src.sync.upsert_engine: PULL B/CENGKARENG 1: 0 baris berubah (revisi sama).
+Oct 25 21:21:33.581893 pantheon98 python[187321]: 2026-10-25 21:21:33,581 INFO src.sync.upsert_engine: PULL B/CENGKARENG 2: 0 baris berubah (revisi sama).
+Oct 25 21:21:34.296663 pantheon98 python[187321]: 2026-10-25 21:21:34,296 INFO src.sync.upsert_engine: PULL B/CENGKARENG 3: 0 baris berubah (revisi sama).
+Oct 25 21:21:34.885135 pantheon98 python[187321]: 2026-10-25 21:21:34,885 INFO src.sync.upsert_engine: PULL B/CHARLES: 0 baris berubah (revisi sama).
+Oct 25 21:21:35.443127 pantheon98 python[187321]: 2026-10-25 21:21:35,442 INFO src.sync.upsert_engine: PULL B/CIPONDOH GROUP: 0 baris berubah (revisi sama).
+Oct 25 21:21:36.181590 pantheon98 python[187321]: 2026-10-25 21:21:36,181 INFO src.sync.upsert_engine: PULL B/CITRA: 0 baris berubah (revisi sama).
+Oct 25 21:21:36.787727 pantheon98 python[187321]: 2026-10-25 21:21:36,787 INFO src.sync.upsert_engine: PULL B/DLL: 0 baris berubah (revisi sama).
+Oct 25 21:21:37.573133 pantheon98 python[187321]: 2026-10-25 21:21:37,570 INFO src.sync.upsert_engine: PULL B/DADAP: 0 baris berubah (revisi sama).
+Oct 25 21:21:41.555003 pantheon98 python[187321]: 2026-10-25 21:21:41,554 INFO src.sync.upsert_engine: PULL B/DIRA: 0 baris berubah (revisi sama).
+Oct 25 21:21:42.132535 pantheon98 python[187321]: 2026-10-25 21:21:42,132 INFO src.sync.upsert_engine: PULL B/DURI KOSAMBI: 0 baris berubah (revisi sama).
+Oct 25 21:21:42.704015 pantheon98 python[187321]: 2026-10-25 21:21:42,703 INFO src.sync.upsert_engine: PULL B/Group Maksum: 0 baris berubah (revisi sama).
+Oct 25 21:21:43.295211 pantheon98 python[187321]: 2026-10-25 21:21:43,294 INFO src.sync.upsert_engine: PULL B/GRAHA: 0 baris berubah (revisi sama).
+Oct 25 21:21:44.787783 pantheon98 python[187321]: 2026-10-25 21:21:44,787 INFO src.sync.upsert_engine: PULL B/Sheet16: 0 baris berubah (kosong, revisi sama).
+Oct 25 21:21:46.885458 pantheon98 python[187321]: 2026-10-25 21:21:46,885 INFO src.sync.upsert_engine: PULL B/KAMAL: 0 baris berubah (revisi sama).
+Oct 25 21:21:48.309127 pantheon98 python[187321]: 2026-10-25 21:21:48,308 INFO src.sync.upsert_engine: PULL B/KOMPLEK GARUDA ALI: 0 baris berubah (revisi sama).
+Oct 25 21:21:48.768004 pantheon98 python[187321]: 2026-10-25 21:21:48,767 INFO src.sync.upsert_engine: PULL B/KOMPLEK GARUDA ALI 2: 0 baris berubah (revisi sama).
+Oct 25 21:21:49.319571 pantheon98 python[187321]: 2026-10-25 21:21:49,319 INFO src.sync.upsert_engine: PULL B/Menceng 1: 0 baris berubah (revisi sama).
+Oct 25 21:21:49.801189 pantheon98 python[187321]: 2026-10-25 21:21:49,800 INFO src.sync.upsert_engine: PULL B/MENCENG 3: 0 baris berubah (revisi sama).
+Oct 25 21:21:50.288707 pantheon98 python[187321]: 2026-10-25 21:21:50,288 INFO src.sync.upsert_engine: PULL B/PAK OVRAL: 0 baris berubah (revisi sama).
+Oct 25 21:21:50.731796 pantheon98 python[187321]: 2026-10-25 21:21:50,731 INFO src.sync.upsert_engine: PULL B/Puspitex: 0 baris berubah (revisi sama).
+Oct 25 21:21:51.457579 pantheon98 python[187321]: 2026-10-25 21:21:51,457 INFO src.sync.upsert_engine: PULL B/Petamburan 2 murni: 0 baris berubah (revisi sama).
+Oct 25 21:21:52.024163 pantheon98 python[187321]: 2026-10-25 21:21:52,023 INFO src.sync.upsert_engine: PULL B/THAMRINE DEPAN: 0 baris berubah (revisi sama).
+Oct 25 21:21:52.524313 pantheon98 python[187321]: 2026-10-25 21:21:52,524 INFO src.sync.upsert_engine: PULL B/THAMRINE CITY: 0 baris berubah (revisi sama).
+Oct 25 21:21:53.046198 pantheon98 python[187321]: 2026-10-25 21:21:53,045 INFO src.sync.upsert_engine: PULL B/M1: 0 baris berubah (revisi sama).
+Oct 25 21:21:53.757671 pantheon98 python[187321]: 2026-10-25 21:21:53,757 INFO src.sync.upsert_engine: PULL B/HAUS: 0 baris berubah (revisi sama).
+Oct 25 21:21:54.224157 pantheon98 python[187321]: 2026-10-25 21:21:54,223 INFO src.sync.upsert_engine: PULL B/Haus Mecca: 0 baris berubah (revisi sama).
+Oct 25 21:21:54.844092 pantheon98 python[187321]: 2026-10-25 21:21:54,843 INFO src.sync.upsert_engine: PULL B/JUS ANTARA: 0 baris berubah (revisi sama).
+Oct 25 21:21:55.346719 pantheon98 python[187321]: 2026-10-25 21:21:55,346 INFO src.sync.upsert_engine: PULL B/KEMANGGISAN BARU: 0 baris berubah (revisi sama).
+Oct 25 21:21:55.865719 pantheon98 python[187321]: 2026-10-25 21:21:55,865 INFO src.sync.upsert_engine: PULL B/MIE GACOAN KAMLAY: 0 baris berubah (revisi sama).
+Oct 25 21:21:56.325271 pantheon98 python[187321]: 2026-10-25 21:21:56,325 INFO src.sync.upsert_engine: PULL B/OIP: 0 baris berubah (revisi sama).
+Oct 25 21:21:56.818305 pantheon98 python[187321]: 2026-10-25 21:21:56,817 INFO src.sync.upsert_engine: PULL B/OIP AMBIL: 0 baris berubah (revisi sama).
+Oct 25 21:21:57.364942 pantheon98 python[187321]: 2026-10-25 21:21:57,364 INFO src.sync.upsert_engine: PULL B/KAMLAY: 0 baris berubah (revisi sama).
+Oct 25 21:21:57.812998 pantheon98 python[187321]: 2026-10-25 21:21:57,812 INFO src.sync.upsert_engine: PULL B/PETAMBURAN B: 0 baris berubah (revisi sama).
+Oct 25 21:21:58.333146 pantheon98 python[187321]: 2026-10-25 21:21:58,332 INFO src.sync.upsert_engine: PULL B/KEMBANGAN LAMA: 0 baris berubah (revisi sama).
+Oct 25 21:21:58.894612 pantheon98 python[187321]: 2026-10-25 21:21:58,894 INFO src.sync.upsert_engine: PULL B/PETAMBURAN A: 0 baris berubah (revisi sama).
+Oct 25 21:21:59.463216 pantheon98 python[187321]: 2026-10-25 21:21:59,462 INFO src.sync.upsert_engine: PULL B/KAPUK: 0 baris berubah (revisi sama).
+Oct 25 21:21:59.934563 pantheon98 python[187321]: 2026-10-25 21:21:59,934 INFO src.sync.upsert_engine: PULL B/RAWA BOKOR: 0 baris berubah (revisi sama).
+Oct 25 21:22:00.471767 pantheon98 python[187321]: 2026-10-25 21:22:00,471 INFO src.sync.upsert_engine: PULL B/PETAMBURAN 2: 0 baris berubah (revisi sama).
+Oct 25 21:22:00.939890 pantheon98 python[187321]: 2026-10-25 21:22:00,939 INFO src.sync.upsert_engine: PULL B/PETAMBURAN 3: 0 baris berubah (revisi sama).
+Oct 25 21:22:01.471407 pantheon98 python[187321]: 2026-10-25 21:22:01,471 INFO src.sync.upsert_engine: PULL B/TEBET: 0 baris berubah (revisi sama).
+Oct 25 21:22:01.936498 pantheon98 python[187321]: 2026-10-25 21:22:01,936 INFO src.sync.upsert_engine: PULL B/SENO: 0 baris berubah (revisi sama).
+Oct 25 21:22:02.420186 pantheon98 python[187321]: 2026-10-25 21:22:02,419 INFO src.sync.upsert_engine: PULL B/AHO: 0 baris berubah (revisi sama).
+Oct 25 21:22:02.888721 pantheon98 python[187321]: 2026-10-25 21:22:02,888 INFO src.sync.upsert_engine: PULL B/ALAZOM: 0 baris berubah (revisi sama).
+Oct 25 21:22:03.409847 pantheon98 python[187321]: 2026-10-25 21:22:03,409 INFO src.sync.upsert_engine: PULL B/BETAWI ( RUKO ): 0 baris berubah (revisi sama).
+Oct 25 21:22:03.912237 pantheon98 python[187321]: 2026-10-25 21:22:03,911 INFO src.sync.upsert_engine: PULL B/Balkot 1: 0 baris berubah (revisi sama).
+Oct 25 21:22:04.467785 pantheon98 python[187321]: 2026-10-25 21:22:04,467 INFO src.sync.upsert_engine: PULL B/BILYARD: 0 baris berubah (revisi sama).
+Oct 25 21:22:04.959903 pantheon98 python[187321]: 2026-10-25 21:22:04,959 INFO src.sync.upsert_engine: PULL B/DUMPIT: 0 baris berubah (revisi sama).
+Oct 25 21:22:05.540364 pantheon98 python[187321]: 2026-10-25 21:22:05,540 INFO src.sync.upsert_engine: PULL B/Janji Jiwa Garuda: 0 baris berubah (revisi sama).
+Oct 25 21:22:06.012982 pantheon98 python[187321]: 2026-10-25 21:22:06,012 INFO src.sync.upsert_engine: PULL B/Janji Jiwa Areopolis: 0 baris berubah (revisi sama).
+Oct 25 21:22:06.586118 pantheon98 python[187321]: 2026-10-25 21:22:06,585 INFO src.sync.upsert_engine: PULL B/Helen Night: 0 baris berubah (revisi sama).
+Oct 25 21:22:07.070239 pantheon98 python[187321]: 2026-10-25 21:22:07,069 INFO src.sync.upsert_engine: PULL B/KEBON JERUK: 0 baris berubah (revisi sama).
+Oct 25 21:22:07.527122 pantheon98 python[187321]: 2026-10-25 21:22:07,526 INFO src.sync.upsert_engine: PULL B/PETAMBURAN 2 SEJUK: 0 baris berubah (revisi sama).
+Oct 25 21:22:08.246057 pantheon98 python[187321]: 2026-10-25 21:22:08,245 INFO src.sync.upsert_engine: PULL B/JOGLO: 0 baris berubah (revisi sama).
+Oct 25 21:22:08.764016 pantheon98 python[187321]: 2026-10-25 21:22:08,763 INFO src.sync.upsert_engine: PULL B/Kopi Pilano: 0 baris berubah (revisi sama).
+Oct 25 21:22:09.536283 pantheon98 python[187321]: 2026-10-25 21:22:09,536 INFO src.sync.upsert_engine: PULL B/KEMBANGAN BARU 1: 0 baris berubah (revisi sama).
+Oct 25 21:22:10.154492 pantheon98 python[187321]: 2026-10-25 21:22:10,154 INFO src.sync.upsert_engine: PULL B/PETAMBURAN 3 SEJUK: 0 baris berubah (revisi sama).
+Oct 25 21:22:10.578667 pantheon98 python[187321]: 2026-10-25 21:22:10,578 INFO src.sync.upsert_engine: PULL B/Otista: 0 baris berubah (revisi sama).
+Oct 25 21:22:11.120055 pantheon98 python[187321]: 2026-10-25 21:22:11,119 INFO src.sync.upsert_engine: PULL B/NAWI: 0 baris berubah (revisi sama).
+Oct 25 21:22:11.778591 pantheon98 python[187321]: 2026-10-25 21:22:11,778 INFO src.sync.upsert_engine: PULL B/RS MITRA: 0 baris berubah (revisi sama).
+Oct 25 21:22:12.458927 pantheon98 python[187321]: 2026-10-25 21:22:12,458 INFO src.sync.upsert_engine: PULL B/KEBAYORAN LAMA: 0 baris berubah (revisi sama).
+Oct 25 21:22:12.986064 pantheon98 python[187321]: 2026-10-25 21:22:12,985 INFO src.sync.upsert_engine: PULL B/KEMBANGAN BARU HAMBALI: 0 baris berubah (revisi sama).
+Oct 25 21:22:13.466038 pantheon98 python[187321]: 2026-10-25 21:22:13,465 INFO src.sync.upsert_engine: PULL B/KEMANGGISAN LAMA: 0 baris berubah (revisi sama).
+Oct 25 21:22:13.977263 pantheon98 python[187321]: 2026-10-25 21:22:13,976 INFO src.sync.upsert_engine: PULL B/MENCENG 5: 0 baris berubah (revisi sama).
+Oct 25 21:22:14.552458 pantheon98 python[187321]: 2026-10-25 21:22:14,552 INFO src.sync.upsert_engine: PULL B/MAMPANG: 0 baris berubah (revisi sama).
+Oct 25 21:22:15.043649 pantheon98 python[187321]: 2026-10-25 21:22:15,043 INFO src.sync.upsert_engine: PULL B/PAK MAKSUM: 0 baris berubah (revisi sama).
+Oct 25 21:22:15.586113 pantheon98 python[187321]: 2026-10-25 21:22:15,585 INFO src.sync.upsert_engine: PULL B/RAWA BOKOR : 0 baris berubah (revisi sama).
+Oct 25 21:22:16.097635 pantheon98 python[187321]: 2026-10-25 21:22:16,097 INFO src.sync.upsert_engine: PULL B/Ps baru: 0 baris berubah (revisi sama).
+Oct 25 21:22:16.595502 pantheon98 python[187321]: 2026-10-25 21:22:16,595 INFO src.sync.upsert_engine: PULL B/SEWAN: 0 baris berubah (revisi sama).
+Oct 25 21:22:17.122440 pantheon98 python[187321]: 2026-10-25 21:22:17,122 INFO src.sync.upsert_engine: PULL B/SETIABUDI: 0 baris berubah (revisi sama).
+Oct 25 21:22:17.783406 pantheon98 python[187321]: 2026-10-25 21:22:17,783 INFO src.sync.upsert_engine: PULL B/SRENGSENG 2: 0 baris berubah (revisi sama).
+Oct 25 21:22:18.362216 pantheon98 python[187321]: 2026-10-25 21:22:18,361 INFO src.sync.upsert_engine: PULL B/SLIPI BARU: 0 baris berubah (revisi sama).
+Oct 25 21:22:18.908324 pantheon98 python[187321]: 2026-10-25 21:22:18,907 INFO src.sync.upsert_engine: PULL B/Sollmarina: 0 baris berubah (revisi sama).
+Oct 25 21:22:19.428271 pantheon98 python[187321]: 2026-10-25 21:22:19,427 INFO src.sync.upsert_engine: PULL B/THOMAS: 0 baris berubah (revisi sama).
+Oct 25 21:22:20.054639 pantheon98 python[187321]: 2026-10-25 21:22:20,054 INFO src.sync.upsert_engine: PULL B/TAMBORA: 0 baris berubah (revisi sama).
+Oct 25 21:22:20.056189 pantheon98 python[187321]: 2026-10-25 21:22:20,055 INFO src.services.tunneling_service: TunnelingService: PULL B selesai — 0 baris berubah.
+Oct 25 21:23:21.487646 pantheon98 python[187321]: 2026-10-25 21:23:21,487 INFO src.sync.upsert_engine: PULL B/ACONG GROUP: 0 baris berubah (revisi sama).
+Oct 25 21:23:22.100381 pantheon98 python[187321]: 2026-10-25 21:23:22,100 INFO src.sync.upsert_engine: PULL B/BLOK M: 0 baris berubah (revisi sama).
+Oct 25 21:23:22.606432 pantheon98 python[187321]: 2026-10-25 21:23:22,606 INFO src.sync.upsert_engine: PULL B/CENGKARENG 1: 0 baris berubah (revisi sama).
+Oct 25 21:23:23.149669 pantheon98 python[187321]: 2026-10-25 21:23:23,149 INFO src.sync.upsert_engine: PULL B/CENGKARENG 2: 0 baris berubah (revisi sama).
+Oct 25 21:23:23.726297 pantheon98 python[187321]: 2026-10-25 21:23:23,725 INFO src.sync.upsert_engine: PULL B/CENGKARENG 3: 0 baris berubah (revisi sama).
+Oct 25 21:23:24.339909 pantheon98 python[187321]: 2026-10-25 21:23:24,339 INFO src.sync.upsert_engine: PULL B/CHARLES: 0 baris berubah (revisi sama).
+Oct 25 21:23:25.135839 pantheon98 python[187321]: 2026-10-25 21:23:25,135 INFO src.sync.upsert_engine: PULL B/CIPONDOH GROUP: 0 baris berubah (revisi sama).
+Oct 25 21:23:25.725102 pantheon98 python[187321]: 2026-10-25 21:23:25,724 INFO src.sync.upsert_engine: PULL B/CITRA: 0 baris berubah (revisi sama).
+Oct 25 21:23:26.293882 pantheon98 python[187321]: 2026-10-25 21:23:26,292 INFO src.sync.upsert_engine: PULL B/DLL: 0 baris berubah (revisi sama).
+Oct 25 21:23:27.011795 pantheon98 python[187321]: 2026-10-25 21:23:27,011 INFO src.sync.upsert_engine: PULL B/DADAP: 0 baris berubah (revisi sama).
+Oct 25 21:23:27.573667 pantheon98 python[187321]: 2026-10-25 21:23:27,573 INFO src.sync.upsert_engine: PULL B/DIRA: 0 baris berubah (revisi sama).
+Oct 25 21:23:28.139313 pantheon98 python[187321]: 2026-10-25 21:23:28,139 INFO src.sync.upsert_engine: PULL B/DURI KOSAMBI: 0 baris berubah (revisi sama).
+Oct 25 21:23:28.756863 pantheon98 python[187321]: 2026-10-25 21:23:28,756 INFO src.sync.upsert_engine: PULL B/Group Maksum: 0 baris berubah (revisi sama).
+Oct 25 21:23:29.365423 pantheon98 python[187321]: 2026-10-25 21:23:29,365 INFO src.sync.upsert_engine: PULL B/GRAHA: 0 baris berubah (revisi sama).
+Oct 25 21:23:29.853347 pantheon98 python[187321]: 2026-10-25 21:23:29,853 INFO src.sync.upsert_engine: PULL B/Sheet16: 0 baris berubah (kosong, revisi sama).
+Oct 25 21:23:30.385922 pantheon98 python[187321]: 2026-10-25 21:23:30,385 INFO src.sync.upsert_engine: PULL B/KAMAL: 0 baris berubah (revisi sama).
+Oct 25 21:23:30.914548 pantheon98 python[187321]: 2026-10-25 21:23:30,914 INFO src.sync.upsert_engine: PULL B/KOMPLEK GARUDA ALI: 0 baris berubah (revisi sama).
+Oct 25 21:23:31.431900 pantheon98 python[187321]: 2026-10-25 21:23:31,431 INFO src.sync.upsert_engine: PULL B/KOMPLEK GARUDA ALI 2: 0 baris berubah (revisi sama).
+Oct 25 21:23:31.964555 pantheon98 python[187321]: 2026-10-25 21:23:31,964 INFO src.sync.upsert_engine: PULL B/Menceng 1: 0 baris berubah (revisi sama).
+Oct 25 21:23:32.562125 pantheon98 python[187321]: 2026-10-25 21:23:32,560 INFO src.sync.upsert_engine: PULL B/MENCENG 3: 0 baris berubah (revisi sama).
+Oct 25 21:23:33.173483 pantheon98 python[187321]: 2026-10-25 21:23:33,173 INFO src.sync.upsert_engine: PULL B/PAK OVRAL: 0 baris berubah (revisi sama).
+Oct 25 21:23:33.686029 pantheon98 python[187321]: 2026-10-25 21:23:33,685 INFO src.sync.upsert_engine: PULL B/Puspitex: 0 baris berubah (revisi sama).
+Oct 25 21:23:34.194723 pantheon98 python[187321]: 2026-10-25 21:23:34,194 INFO src.sync.upsert_engine: PULL B/Petamburan 2 murni: 0 baris berubah (revisi sama).
+Oct 25 21:23:34.700498 pantheon98 python[187321]: 2026-10-25 21:23:34,700 INFO src.sync.upsert_engine: PULL B/THAMRINE DEPAN: 0 baris berubah (revisi sama).
+Oct 25 21:23:35.306363 pantheon98 python[187321]: 2026-10-25 21:23:35,306 INFO src.sync.upsert_engine: PULL B/THAMRINE CITY: 0 baris berubah (revisi sama).
+Oct 25 21:23:35.846277 pantheon98 python[187321]: 2026-10-25 21:23:35,845 INFO src.sync.upsert_engine: PULL B/M1: 0 baris berubah (revisi sama).
+Oct 25 21:23:36.662263 pantheon98 python[187321]: 2026-10-25 21:23:36,662 INFO src.sync.upsert_engine: PULL B/HAUS: 0 baris berubah (revisi sama).
+Oct 25 21:23:37.152816 pantheon98 python[187321]: 2026-10-25 21:23:37,152 INFO src.sync.upsert_engine: PULL B/Haus Mecca: 0 baris berubah (revisi sama).
+Oct 25 21:23:37.763624 pantheon98 python[187321]: 2026-10-25 21:23:37,763 INFO src.sync.upsert_engine: PULL B/JUS ANTARA: 0 baris berubah (revisi sama).
+Oct 25 21:23:38.480964 pantheon98 python[187321]: 2026-10-25 21:23:38,480 INFO src.sync.upsert_engine: PULL B/KEMANGGISAN BARU: 0 baris berubah (revisi sama).
+Oct 25 21:23:39.092808 pantheon98 python[187321]: 2026-10-25 21:23:39,092 INFO src.sync.upsert_engine: PULL B/MIE GACOAN KAMLAY: 0 baris berubah (revisi sama).
+Oct 25 21:23:40.201330 pantheon98 python[187321]: 2026-10-25 21:23:40,201 INFO src.sync.upsert_engine: PULL B/OIP: 0 baris berubah (revisi sama).
+Oct 25 21:23:40.726063 pantheon98 python[187321]: 2026-10-25 21:23:40,725 INFO src.sync.upsert_engine: PULL B/OIP AMBIL: 0 baris berubah (revisi sama).
+Oct 25 21:23:41.340924 pantheon98 python[187321]: 2026-10-25 21:23:41,340 INFO src.sync.upsert_engine: PULL B/KAMLAY: 0 baris berubah (revisi sama).
+Oct 25 21:23:42.063096 pantheon98 python[187321]: 2026-10-25 21:23:42,062 INFO src.sync.upsert_engine: PULL B/PETAMBURAN B: 0 baris berubah (revisi sama).
+Oct 25 21:23:42.570498 pantheon98 python[187321]: 2026-10-25 21:23:42,570 INFO src.sync.upsert_engine: PULL B/KEMBANGAN LAMA: 0 baris berubah (revisi sama).
+Oct 25 21:23:43.293154 pantheon98 python[187321]: 2026-10-25 21:23:43,292 INFO src.sync.upsert_engine: PULL B/PETAMBURAN A: 0 baris berubah (revisi sama).
+Oct 25 21:23:43.806508 pantheon98 python[187321]: 2026-10-25 21:23:43,806 INFO src.sync.upsert_engine: PULL B/KAPUK: 0 baris berubah (revisi sama).
+Oct 25 21:23:44.248229 pantheon98 python[187321]: 2026-10-25 21:23:44,247 INFO src.sync.upsert_engine: PULL B/RAWA BOKOR: 0 baris berubah (revisi sama).
+Oct 25 21:23:44.920538 pantheon98 python[187321]: 2026-10-25 21:23:44,920 INFO src.sync.upsert_engine: PULL B/PETAMBURAN 2: 0 baris berubah (revisi sama).
+Oct 25 21:23:45.378819 pantheon98 python[187321]: 2026-10-25 21:23:45,378 INFO src.sync.upsert_engine: PULL B/PETAMBURAN 3: 0 baris berubah (revisi sama).
+Oct 25 21:23:46.067096 pantheon98 python[187321]: 2026-10-25 21:23:46,066 INFO src.sync.upsert_engine: PULL B/TEBET: 0 baris berubah (revisi sama).
+Oct 25 21:23:46.551195 pantheon98 python[187321]: 2026-10-25 21:23:46,550 INFO src.sync.upsert_engine: PULL B/SENO: 0 baris berubah (revisi sama).
+Oct 25 21:23:47.030452 pantheon98 python[187321]: 2026-10-25 21:23:47,030 INFO src.sync.upsert_engine: PULL B/AHO: 0 baris berubah (revisi sama).
+Oct 25 21:23:47.668012 pantheon98 python[187321]: 2026-10-25 21:23:47,667 INFO src.sync.upsert_engine: PULL B/ALAZOM: 0 baris berubah (revisi sama).
+Oct 25 21:23:48.207994 pantheon98 python[187321]: 2026-10-25 21:23:48,207 INFO src.sync.upsert_engine: PULL B/BETAWI ( RUKO ): 0 baris berubah (revisi sama).
+Oct 25 21:23:48.646319 pantheon98 python[187321]: 2026-10-25 21:23:48,646 INFO src.sync.upsert_engine: PULL B/Balkot 1: 0 baris berubah (revisi sama).
+Oct 25 21:23:49.334931 pantheon98 python[187321]: 2026-10-25 21:23:49,334 INFO src.sync.upsert_engine: PULL B/BILYARD: 0 baris berubah (revisi sama).
+Oct 25 21:23:50.245580 pantheon98 python[187321]: 2026-10-25 21:23:50,245 INFO src.sync.upsert_engine: PULL B/DUMPIT: 0 baris berubah (revisi sama).
+Oct 25 21:23:50.870799 pantheon98 python[187321]: 2026-10-25 21:23:50,870 INFO src.sync.upsert_engine: PULL B/Janji Jiwa Garuda: 0 baris berubah (revisi sama).
+Oct 25 21:23:51.320778 pantheon98 python[187321]: 2026-10-25 21:23:51,320 INFO src.sync.upsert_engine: PULL B/Janji Jiwa Areopolis: 0 baris berubah (revisi sama).
+Oct 25 21:23:51.793638 pantheon98 python[187321]: 2026-10-25 21:23:51,793 INFO src.sync.upsert_engine: PULL B/Helen Night: 0 baris berubah (revisi sama).
+Oct 25 21:23:52.305551 pantheon98 python[187321]: 2026-10-25 21:23:52,305 INFO src.sync.upsert_engine: PULL B/KEBON JERUK: 0 baris berubah (revisi sama).
+Oct 25 21:23:52.760196 pantheon98 python[187321]: 2026-10-25 21:23:52,759 INFO src.sync.upsert_engine: PULL B/PETAMBURAN 2 SEJUK: 0 baris berubah (revisi sama).
+Oct 25 21:23:53.288186 pantheon98 python[187321]: 2026-10-25 21:23:53,287 INFO src.sync.upsert_engine: PULL B/JOGLO: 0 baris berubah (revisi sama).
+Oct 25 21:23:53.832129 pantheon98 python[187321]: 2026-10-25 21:23:53,831 INFO src.sync.upsert_engine: PULL B/Kopi Pilano: 0 baris berubah (revisi sama).
+Oct 25 21:23:54.350940 pantheon98 python[187321]: 2026-10-25 21:23:54,350 INFO src.sync.upsert_engine: PULL B/KEMBANGAN BARU 1: 0 baris berubah (revisi sama).
+Oct 25 21:23:54.820473 pantheon98 python[187321]: 2026-10-25 21:23:54,820 INFO src.sync.upsert_engine: PULL B/PETAMBURAN 3 SEJUK: 0 baris berubah (revisi sama).
+Oct 25 21:23:55.317988 pantheon98 python[187321]: 2026-10-25 21:23:55,317 INFO src.sync.upsert_engine: PULL B/Otista: 0 baris berubah (revisi sama).
+Oct 25 21:23:55.788335 pantheon98 python[187321]: 2026-10-25 21:23:55,788 INFO src.sync.upsert_engine: PULL B/NAWI: 0 baris berubah (revisi sama).
+Oct 25 21:23:56.278740 pantheon98 python[187321]: 2026-10-25 21:23:56,278 INFO src.sync.upsert_engine: PULL B/RS MITRA: 0 baris berubah (revisi sama).
+Oct 25 21:23:56.807803 pantheon98 python[187321]: 2026-10-25 21:23:56,807 INFO src.sync.upsert_engine: PULL B/KEBAYORAN LAMA: 0 baris berubah (revisi sama).
+Oct 25 21:23:57.150715 pantheon98 python[187321]: 2026-10-25 21:23:57,150 WARNING src.sync.sheets_client: Sheets API HTTP 429 read_tab('KEMBANGAN BARU HAMBALI') attempt=1/4 retry dalam 1.1s
+Oct 25 21:23:57.798869 pantheon98 python[187321]: 2026-10-25 21:23:57,798 WARNING src.whatsapp.webhook: WEBHOOK-AUTH-MODE='none': menerima webhook tanpa verifikasi. Hanya aman bila endpoint hanya diekspos via tunnel privat.
+Oct 25 21:23:57.799034 pantheon98 python[187321]: 2026-10-25 21:23:57,798 INFO api.routes.whatsapp_live: Inbound WhatsApp event diterima event=message.received session=4f7a1722-c278-4b0d-b46a-bd5bd329b41b sender=156611838509132@lid provider_sender=156611838509132@lid message_id=false_156611838509132@lid_A5DB1406A0438FACB0C4450193C920DF
+Oct 25 21:23:57.801457 pantheon98 python[187321]: INFO:     114.124.209.50:0 - "POST /whatsapp/webhook HTTP/1.1" 200 OK
+Oct 25 21:23:58.219318 pantheon98 python[187321]: 2026-10-25 21:23:58,218 INFO api.routes.whatsapp_live: Auto login berhasil untuk user_id=USR0001 sender=6285163074440
+Oct 25 21:23:58.638105 pantheon98 python[187321]: 2026-10-25 21:23:58,637 WARNING src.sync.sheets_client: Sheets API HTTP 429 read_tab('KEMBANGAN BARU HAMBALI') attempt=2/4 retry dalam 2.3s
+Oct 25 21:24:01.504654 pantheon98 python[187321]: 2026-10-25 21:24:01,504 WARNING src.sync.sheets_client: Sheets API HTTP 429 read_tab('KEMBANGAN BARU HAMBALI') attempt=3/4 retry dalam 4.8s
+Oct 25 21:24:06.811529 pantheon98 python[187321]: 2026-10-25 21:24:06,811 WARNING src.sync.sheets_client: Sheets API HTTP 429 read_tab('KEMBANGAN BARU HAMBALI') attempt=4/4 retry dalam 7.9s
+Oct 25 21:24:15.107055 pantheon98 python[187321]: 2026-10-25 21:24:15,106 WARNING src.sync.sheets_client: read_tab('KEMBANGAN BARU HAMBALI') gagal: <HttpError 429 when requesting https://sheets.googleapis.com/v4/spreadsheets/1-NAb-eKU5xp09uq9gnb15MW2G0Ve8dP0McXpvthnQdI/values/%27KEMBANGAN%20BARU%20HAMBALI%27?alt=json returned "Quota exceeded for quota metric 'Read requests' and limit 'Read requests per minute per user' of service 'sheets.googleapis.com' for consumer 'project_number:119362439285'.". Details: "[{'@type': 'type.googleapis.com/google.rpc.ErrorInfo', 'reason': 'RATE_LIMIT_EXCEEDED', 'domain': 'googleapis.com', 'metadata': {'window_start_time': '1792938187', 'quota_limit_value': '60', 'service': 'sheets.googleapis.com', 'quota_limit': 'ReadRequestsPerMinutePerUser', 'quota_metric': 'sheets.googleapis.com/read_requests', 'quota_location': 'global', 'consumer': 'projects/119362439285', 'quota_unit': '1/min/{project}/{user}'}}, {'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Request a higher quota limit.', 'url': 'https://cloud.google.com/docs/quotas/help/request_increase'}]}]">
+Oct 25 21:24:15.133596 pantheon98 python[187321]: 2026-10-25 21:24:15,133 INFO src.sync.upsert_engine: PULL B/KEMBANGAN BARU HAMBALI: 0 baris berubah (sheet kosong → clear).
+Oct 25 21:24:15.651606 pantheon98 python[187321]: 2026-10-25 21:24:15,651 INFO src.sync.upsert_engine: PULL B/KEMANGGISAN LAMA: 0 baris berubah (revisi sama).
+Oct 25 21:24:16.167212 pantheon98 python[187321]: 2026-10-25 21:24:16,166 INFO src.sync.upsert_engine: PULL B/MENCENG 5: 0 baris berubah (revisi sama).
+Oct 25 21:24:16.674182 pantheon98 python[187321]: 2026-10-25 21:24:16,673 INFO src.sync.upsert_engine: PULL B/MAMPANG: 0 baris berubah (revisi sama).
+Oct 25 21:24:17.221934 pantheon98 python[187321]: 2026-10-25 21:24:17,221 INFO src.sync.upsert_engine: PULL B/PAK MAKSUM: 0 baris berubah (revisi sama).
+Oct 25 21:24:17.803696 pantheon98 python[187321]: 2026-10-25 21:24:17,803 INFO src.sync.upsert_engine: PULL B/RAWA BOKOR : 0 baris berubah (revisi sama).
+Oct 25 21:24:18.304361 pantheon98 python[187321]: 2026-10-25 21:24:18,304 INFO src.sync.upsert_engine: PULL B/Ps baru: 0 baris berubah (revisi sama).
+Oct 25 21:24:18.823196 pantheon98 python[187321]: 2026-10-25 21:24:18,822 INFO src.sync.upsert_engine: PULL B/SEWAN: 0 baris berubah (revisi sama).
+Oct 25 21:24:19.450990 pantheon98 python[187321]: 2026-10-25 21:24:19,450 INFO src.sync.upsert_engine: PULL B/SETIABUDI: 0 baris berubah (revisi sama).
+Oct 25 21:24:19.945721 pantheon98 python[187321]: 2026-10-25 21:24:19,945 INFO src.sync.upsert_engine: PULL B/SRENGSENG 2: 0 baris berubah (revisi sama).
+Oct 25 21:24:20.575720 pantheon98 python[187321]: 2026-10-25 21:24:20,575 INFO src.sync.upsert_engine: PULL B/SLIPI BARU: 0 baris berubah (revisi sama).
+Oct 25 21:24:21.074156 pantheon98 python[187321]: 2026-10-25 21:24:21,073 INFO src.sync.upsert_engine: PULL B/Sollmarina: 0 baris berubah (revisi sama).
+Oct 25 21:24:21.615974 pantheon98 python[187321]: 2026-10-25 21:24:21,615 INFO src.sync.upsert_engine: PULL B/THOMAS: 0 baris berubah (revisi sama).
+Oct 25 21:24:22.325298 pantheon98 python[187321]: 2026-10-25 21:24:22,325 INFO src.sync.upsert_engine: PULL B/TAMBORA: 0 baris berubah (revisi sama).
+Oct 25 21:24:22.326324 pantheon98 python[187321]: 2026-10-25 21:24:22,326 INFO src.services.tunneling_service: TunnelingService: PULL B selesai — 0 baris berubah.
+Oct 25 21:24:23.801702 pantheon98 python[187321]: 2026-10-25 21:24:23,801 WARNING src.whatsapp.webhook: WEBHOOK-AUTH-MODE='none': menerima webhook tanpa verifikasi. Hanya aman bila endpoint hanya diekspos via tunnel privat.
+Oct 25 21:24:23.802928 pantheon98 python[187321]: 2026-10-25 21:24:23,801 INFO api.routes.whatsapp_live: Inbound WhatsApp event diterima event=message.received session=4f7a1722-c278-4b0d-b46a-bd5bd329b41b sender=156611838509132@lid provider_sender=156611838509132@lid message_id=false_156611838509132@lid_A5E9F230D0830F4AB1FDC2F5A6C26581
+Oct 25 21:24:23.803313 pantheon98 python[187321]: INFO:     114.124.247.127:0 - "POST /whatsapp/webhook HTTP/1.1" 200 OK
+Oct 25 21:24:24.054865 pantheon98 python[187321]: 2026-10-25 21:24:24,054 INFO src.services.intent_registry: IntentRegistry loaded: intents=109 commands=88 param=117 filter=30 triggers=12 synonyms=68 patterns=198 db_ok=True
+Oct 25 21:25:00.640673 pantheon98 python[187321]: 2026-10-25 21:25:00,640 INFO src.whatsapp.command_handler: [SCENARIO-DB] dispatch OK code=invoice_list_agent user=USR0001 param='graha'
+Oct 25 21:25:00.642827 pantheon98 python[187321]: 2026-10-25 21:25:00,642 INFO api.routes.whatsapp_live: === COMMAND RESULT === {'status': 'SUCCESS', 'message': '🧾 *OUTSTANDING INVOICE — graha*\n📅 Belum Lunas\n1. 17/10/2026, INV/GRAHA/028, Rp. 7.997.000\n2. 27/10/2026, INV/GRAHA/029, Rp. 8.954.000\n3. 06/11/2026, INV/GRAHA/030, Rp. 6.743.000\n\nKetik nomor item (1-3) untuk lihat detail', 'compact_pagination': {'page': 1, 'page_size': 10, 'total': 3, 'total_pages': 1, 'start': 1, 'end': 3}, 'compact_mode': 'outstanding', 'compact_filters': {'nama_customer': 'graha'}, 'compact_heading': 'OUTSTANDING INVOICE — graha', 'compact_period': 'Belum Lunas'}
+Oct 25 21:25:18.820430 pantheon98 python[187321]: 2026-10-25 21:25:18,820 WARNING src.whatsapp.webhook: WEBHOOK-AUTH-MODE='none': menerima webhook tanpa verifikasi. Hanya aman bila endpoint hanya diekspos via tunnel privat.
+Oct 25 21:25:18.822581 pantheon98 python[187321]: 2026-10-25 21:25:18,820 INFO api.routes.whatsapp_live: Inbound WhatsApp event diterima event=message.received session=4f7a1722-c278-4b0d-b46a-bd5bd329b41b sender=156611838509132@lid provider_sender=156611838509132@lid message_id=false_156611838509132@lid_A571E03C5F916032CAA44479DBFA2D20
+Oct 25 21:25:18.822581 pantheon98 python[187321]: INFO:     114.124.209.50:0 - "POST /whatsapp/webhook HTTP/1.1" 200 OK
+Oct 25 21:25:23.311916 pantheon98 python[187321]: 2026-10-25 21:25:23,311 INFO src.sync.upsert_engine: PULL B/ACONG GROUP: 0 baris berubah (revisi sama).
+Oct 25 21:25:23.800526 pantheon98 python[187321]: 2026-10-25 21:25:23,800 INFO src.sync.upsert_engine: PULL B/BLOK M: 0 baris berubah (revisi sama).
+Oct 25 21:25:24.336250 pantheon98 python[187321]: 2026-10-25 21:25:24,336 INFO src.sync.upsert_engine: PULL B/CENGKARENG 1: 0 baris berubah (revisi sama).
+Oct 25 21:25:24.863520 pantheon98 python[187321]: 2026-10-25 21:25:24,863 INFO src.sync.upsert_engine: PULL B/CENGKARENG 2: 0 baris berubah (revisi sama).
+Oct 25 21:25:25.375739 pantheon98 python[187321]: 2026-10-25 21:25:25,375 INFO src.sync.upsert_engine: PULL B/CENGKARENG 3: 0 baris berubah (revisi sama).
+Oct 25 21:25:25.886671 pantheon98 python[187321]: 2026-10-25 21:25:25,886 INFO src.sync.upsert_engine: PULL B/CHARLES: 0 baris berubah (revisi sama).
+Oct 25 21:25:26.407866 pantheon98 python[187321]: 2026-10-25 21:25:26,407 INFO src.sync.upsert_engine: PULL B/CIPONDOH GROUP: 0 baris berubah (revisi sama).
+Oct 25 21:25:27.015007 pantheon98 python[187321]: 2026-10-25 21:25:27,014 INFO src.sync.upsert_engine: PULL B/CITRA: 0 baris berubah (revisi sama).
+Oct 25 21:25:27.464105 pantheon98 python[187321]: 2026-10-25 21:25:27,463 INFO src.sync.upsert_engine: PULL B/DLL: 0 baris berubah (revisi sama).
+Oct 25 21:25:27.937304 pantheon98 python[187321]: 2026-10-25 21:25:27,937 INFO src.sync.upsert_engine: PULL B/DADAP: 0 baris berubah (revisi sama).
+Oct 25 21:25:28.448062 pantheon98 python[187321]: 2026-10-25 21:25:28,447 INFO src.sync.upsert_engine: PULL B/DIRA: 0 baris berubah (revisi sama).
+Oct 25 21:25:28.959679 pantheon98 python[187321]: 2026-10-25 21:25:28,959 INFO src.sync.upsert_engine: PULL B/DURI KOSAMBI: 0 baris berubah (revisi sama).
+Oct 25 21:25:29.483651 pantheon98 python[187321]: 2026-10-25 21:25:29,483 INFO src.sync.upsert_engine: PULL B/Group Maksum: 0 baris berubah (revisi sama).
+Oct 25 21:25:29.987271 pantheon98 python[187321]: 2026-10-25 21:25:29,987 INFO src.sync.upsert_engine: PULL B/GRAHA: 0 baris berubah (revisi sama).
+Oct 25 21:25:30.400306 pantheon98 python[187321]: 2026-10-25 21:25:30,400 INFO src.sync.upsert_engine: PULL B/Sheet16: 0 baris berubah (kosong, revisi sama).
+Oct 25 21:25:30.905772 pantheon98 python[187321]: 2026-10-25 21:25:30,905 INFO src.sync.upsert_engine: PULL B/KAMAL: 0 baris berubah (revisi sama).
+Oct 25 21:25:31.366410 pantheon98 python[187321]: 2026-10-25 21:25:31,366 INFO src.sync.upsert_engine: PULL B/KOMPLEK GARUDA ALI: 0 baris berubah (revisi sama).
+Oct 25 21:25:31.840221 pantheon98 python[187321]: 2026-10-25 21:25:31,840 INFO src.sync.upsert_engine: PULL B/KOMPLEK GARUDA ALI 2: 0 baris berubah (revisi sama).
+Oct 25 21:25:32.402503 pantheon98 python[187321]: 2026-10-25 21:25:32,402 INFO src.sync.upsert_engine: PULL B/Menceng 1: 0 baris berubah (revisi sama).
+Oct 25 21:25:32.866581 pantheon98 python[187321]: 2026-10-25 21:25:32,866 INFO src.sync.upsert_engine: PULL B/MENCENG 3: 0 baris berubah (revisi sama).
+Oct 25 21:25:33.325258 pantheon98 python[187321]: 2026-10-25 21:25:33,325 INFO src.sync.upsert_engine: PULL B/PAK OVRAL: 0 baris berubah (revisi sama).
+Oct 25 21:25:33.749149 pantheon98 python[187321]: 2026-10-25 21:25:33,748 INFO src.sync.upsert_engine: PULL B/Puspitex: 0 baris berubah (revisi sama).
+Oct 25 21:25:34.232558 pantheon98 python[187321]: 2026-10-25 21:25:34,232 INFO src.sync.upsert_engine: PULL B/Petamburan 2 murni: 0 baris berubah (revisi sama).
+Oct 25 21:25:34.712145 pantheon98 python[187321]: 2026-10-25 21:25:34,711 INFO src.sync.upsert_engine: PULL B/THAMRINE DEPAN: 0 baris berubah (revisi sama).
+Oct 25 21:25:35.191731 pantheon98 python[187321]: 2026-10-25 21:25:35,191 INFO src.sync.upsert_engine: PULL B/THAMRINE CITY: 0 baris berubah (revisi sama).
+Oct 25 21:25:35.631666 pantheon98 python[187321]: 2026-10-25 21:25:35,630 INFO src.sync.upsert_engine: PULL B/M1: 0 baris berubah (revisi sama).
+Oct 25 21:25:36.290946 pantheon98 python[187321]: 2026-10-25 21:25:36,290 INFO src.sync.upsert_engine: PULL B/HAUS: 0 baris berubah (revisi sama).
+Oct 25 21:25:36.968640 pantheon98 python[187321]: 2026-10-25 21:25:36,968 INFO src.sync.upsert_engine: PULL B/Haus Mecca: 0 baris berubah (revisi sama).
+Oct 25 21:25:37.453551 pantheon98 python[187321]: 2026-10-25 21:25:37,453 INFO src.sync.upsert_engine: PULL B/JUS ANTARA: 0 baris berubah (revisi sama).
+Oct 25 21:25:37.962265 pantheon98 python[187321]: 2026-10-25 21:25:37,962 INFO src.sync.upsert_engine: PULL B/KEMANGGISAN BARU: 0 baris berubah (revisi sama).
+Oct 25 21:25:38.438063 pantheon98 python[187321]: 2026-10-25 21:25:38,437 INFO src.sync.upsert_engine: PULL B/MIE GACOAN KAMLAY: 0 baris berubah (revisi sama).
+Oct 25 21:25:40.428660 pantheon98 python[187321]: 2026-10-25 21:25:40,428 INFO src.sync.upsert_engine: PULL B/OIP: 0 baris berubah (revisi sama).
+Oct 25 21:25:40.977127 pantheon98 python[187321]: 2026-10-25 21:25:40,976 INFO src.sync.upsert_engine: PULL B/OIP AMBIL: 0 baris berubah (revisi sama).
+Oct 25 21:25:41.527681 pantheon98 python[187321]: 2026-10-25 21:25:41,527 INFO src.sync.upsert_engine: PULL B/KAMLAY: 0 baris berubah (revisi sama).
+Oct 25 21:25:41.964829 pantheon98 python[187321]: 2026-10-25 21:25:41,964 INFO src.sync.upsert_engine: PULL B/PETAMBURAN B: 0 baris berubah (revisi sama).
+Oct 25 21:25:42.474652 pantheon98 python[187321]: 2026-10-25 21:25:42,474 INFO src.sync.upsert_engine: PULL B/KEMBANGAN LAMA: 0 baris berubah (revisi sama).
+Oct 25 21:25:42.931597 pantheon98 python[187321]: 2026-10-25 21:25:42,931 INFO src.sync.upsert_engine: PULL B/PETAMBURAN A: 0 baris berubah (revisi sama).
+Oct 25 21:25:43.645552 pantheon98 python[187321]: 2026-10-25 21:25:43,645 INFO src.sync.upsert_engine: PULL B/KAPUK: 0 baris berubah (revisi sama).
+Oct 25 21:25:44.305340 pantheon98 python[187321]: 2026-10-25 21:25:44,305 INFO src.sync.upsert_engine: PULL B/RAWA BOKOR: 0 baris berubah (revisi sama).
+Oct 25 21:25:44.810895 pantheon98 python[187321]: 2026-10-25 21:25:44,810 INFO src.sync.upsert_engine: PULL B/PETAMBURAN 2: 0 baris berubah (revisi sama).
+Oct 25 21:25:45.340222 pantheon98 python[187321]: 2026-10-25 21:25:45,340 INFO src.sync.upsert_engine: PULL B/PETAMBURAN 3: 0 baris berubah (revisi sama).
+Oct 25 21:25:45.843388 pantheon98 python[187321]: 2026-10-25 21:25:45,843 INFO src.sync.upsert_engine: PULL B/TEBET: 0 baris berubah (revisi sama).
+Oct 25 21:25:46.315571 pantheon98 python[187321]: 2026-10-25 21:25:46,315 INFO src.sync.upsert_engine: PULL B/SENO: 0 baris berubah (revisi sama).
+Oct 25 21:25:46.868050 pantheon98 python[187321]: 2026-10-25 21:25:46,867 INFO src.sync.upsert_engine: PULL B/AHO: 0 baris berubah (revisi sama).
+Oct 25 21:25:47.325885 pantheon98 python[187321]: 2026-10-25 21:25:47,325 INFO src.sync.upsert_engine: PULL B/ALAZOM: 0 baris berubah (revisi sama).
+Oct 25 21:25:47.791192 pantheon98 python[187321]: 2026-10-25 21:25:47,791 INFO src.sync.upsert_engine: PULL B/BETAWI ( RUKO ): 0 baris berubah (revisi sama).
+Oct 25 21:25:48.360808 pantheon98 python[187321]: 2026-10-25 21:25:48,360 INFO src.sync.upsert_engine: PULL B/Balkot 1: 0 baris berubah (revisi sama).
+Oct 25 21:25:48.785973 pantheon98 python[187321]: 2026-10-25 21:25:48,785 INFO src.sync.upsert_engine: PULL B/BILYARD: 0 baris berubah (revisi sama).
+Oct 25 21:25:49.436752 pantheon98 python[187321]: 2026-10-25 21:25:49,436 INFO src.sync.upsert_engine: PULL B/DUMPIT: 0 baris berubah (revisi sama).
+Oct 25 21:25:49.906724 pantheon98 python[187321]: 2026-10-25 21:25:49,906 INFO src.sync.upsert_engine: PULL B/Janji Jiwa Garuda: 0 baris berubah (revisi sama).
+Oct 25 21:25:50.339134 pantheon98 python[187321]: 2026-10-25 21:25:50,339 INFO src.sync.upsert_engine: PULL B/Janji Jiwa Areopolis: 0 baris berubah (revisi sama).
+Oct 25 21:25:50.775423 pantheon98 python[187321]: 2026-10-25 21:25:50,775 INFO src.sync.upsert_engine: PULL B/Helen Night: 0 baris berubah (revisi sama).
+Oct 25 21:25:51.231004 pantheon98 python[187321]: 2026-10-25 21:25:51,230 INFO src.sync.upsert_engine: PULL B/KEBON JERUK: 0 baris berubah (revisi sama).
+Oct 25 21:25:51.689117 pantheon98 python[187321]: 2026-10-25 21:25:51,688 INFO src.sync.upsert_engine: PULL B/PETAMBURAN 2 SEJUK: 0 baris berubah (revisi sama).
+Oct 25 21:25:52.153741 pantheon98 python[187321]: 2026-10-25 21:25:52,153 INFO src.sync.upsert_engine: PULL B/JOGLO: 0 baris berubah (revisi sama).
+Oct 25 21:25:52.596993 pantheon98 python[187321]: 2026-10-25 21:25:52,596 INFO src.sync.upsert_engine: PULL B/Kopi Pilano: 0 baris berubah (revisi sama).
+Oct 25 21:25:53.189064 pantheon98 python[187321]: 2026-10-25 21:25:53,188 INFO src.sync.upsert_engine: PULL B/KEMBANGAN BARU 1: 0 baris berubah (revisi sama).
+Oct 25 21:25:53.638824 pantheon98 python[187321]: 2026-10-25 21:25:53,638 INFO src.sync.upsert_engine: PULL B/PETAMBURAN 3 SEJUK: 0 baris berubah (revisi sama).
+Oct 25 21:25:54.111721 pantheon98 python[187321]: 2026-10-25 21:25:54,111 INFO src.sync.upsert_engine: PULL B/Otista: 0 baris berubah (revisi sama).
+Oct 25 21:25:54.550024 pantheon98 python[187321]: 2026-10-25 21:25:54,549 INFO src.sync.upsert_engine: PULL B/NAWI: 0 baris berubah (revisi sama).
+Oct 25 21:25:55.072515 pantheon98 python[187321]: 2026-10-25 21:25:55,072 INFO src.sync.upsert_engine: PULL B/RS MITRA: 0 baris berubah (revisi sama).
+Oct 25 21:25:55.475605 pantheon98 python[187321]: 2026-10-25 21:25:55,475 WARNING src.sync.sheets_client: Sheets API HTTP 429 read_tab('KEBAYORAN LAMA') attempt=1/4 retry dalam 0.8s
+Oct 25 21:25:56.635941 pantheon98 python[187321]: 2026-10-25 21:25:56,635 WARNING src.sync.sheets_client: Sheets API HTTP 429 read_tab('KEBAYORAN LAMA') attempt=2/4 retry dalam 2.2s
+Oct 25 21:25:59.264434 pantheon98 python[187321]: 2026-10-25 21:25:59,264 WARNING src.sync.sheets_client: Sheets API HTTP 429 read_tab('KEBAYORAN LAMA') attempt=3/4 retry dalam 4.3s
+Oct 25 21:25:59.883630 pantheon98 python[187321]: 2026-10-25 21:25:59,883 INFO api.routes.whatsapp_live: === COMMAND RESULT === {'status': 'SUCCESS', 'message': '🧾 *DETAIL INVOICE #1*\n──────────\n\n📎 *GRAHA*\n👤 Nama agen       : GRAHA\n📎 Nama Customer   : GRAHA\n🧾 No. Invoice     : INV/GRAHA/028\n📄 Termin/siklus   : Batch 28\n💎 Kristal         : 68\n💎 Serut           : 6\n💵 Harga           : Rp11.000\n💰 Total Invoice   : Rp7.997.000\n📅 Jatuh Tempo     : 17-10-2026\nℹ️ Status          : ⚠️ PERINGATAN_3_HARI\n✏️ Catatan         : Lewat jatuh tempo ≥ 3 hari.\n📥 *Download Excel*: https://projected-march-arbor-oxford.trycloudflare.com/invoice/xlsx/GRAHA/28?sub_agent=GRAHA\n⚠️ Peringatan: cek status & catatan invoice ini.\n──────────'}
+Oct 25 21:26:04.078680 pantheon98 python[187321]: 2026-10-25 21:26:04,078 WARNING src.sync.sheets_client: Sheets API HTTP 429 read_tab('KEBAYORAN LAMA') attempt=4/4 retry dalam 9.0s
+Oct 25 21:26:06.836663 pantheon98 python[187321]: INFO:     103.186.34.254:0 - "GET /invoice/xlsx/GRAHA/28?sub_agent=GRAHA HTTP/1.1" 200 OK
+Oct 25 21:26:13.499332 pantheon98 python[187321]: 2026-10-25 21:26:13,498 WARNING src.sync.sheets_client: read_tab('KEBAYORAN LAMA') gagal: <HttpError 429 when requesting https://sheets.googleapis.com/v4/spreadsheets/1-NAb-eKU5xp09uq9gnb15MW2G0Ve8dP0McXpvthnQdI/values/%27KEBAYORAN%20LAMA%27?alt=json returned "Quota exceeded for quota metric 'Read requests' and limit 'Read requests per minute per user' of service 'sheets.googleapis.com' for consumer 'project_number:119362439285'.". Details: "[{'@type': 'type.googleapis.com/google.rpc.ErrorInfo', 'reason': 'RATE_LIMIT_EXCEEDED', 'domain': 'googleapis.com', 'metadata': {'quota_limit_value': '60', 'service': 'sheets.googleapis.com', 'quota_limit': 'ReadRequestsPerMinutePerUser', 'consumer': 'projects/119362439285', 'quota_metric': 'sheets.googleapis.com/read_requests', 'quota_unit': '1/min/{project}/{user}', 'window_start_time': '1792938307', 'quota_location': 'global'}}, {'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Request a higher quota limit.', 'url': 'https://cloud.google.com/docs/quotas/help/request_increase'}]}]">
+Oct 25 21:26:13.533371 pantheon98 python[187321]: 2026-10-25 21:26:13,532 INFO src.sync.upsert_engine: PULL B/KEBAYORAN LAMA: 0 baris berubah (sheet kosong → clear).
+Oct 25 21:26:14.687949 pantheon98 python[187321]: 2026-10-25 21:26:14,687 INFO src.sync.upsert_engine: PULL B/KEMBANGAN BARU HAMBALI: 482 baris berubah.
+Oct 25 21:26:14.782005 pantheon98 python[187321]: 2026-10-25 21:26:14,781 INFO src.services.derive_worker: derive_agen(KEMBANGAN BARU HAMBALI): memakai termin 7 hari dari DB (user override).
+Oct 25 21:26:15.762915 pantheon98 python[187321]: 2026-10-25 21:26:15,762 INFO src.sync.upsert_engine: DERIVE B/KEMBANGAN BARU HAMBALI: status=FRESH rows=482 batches=68 termin_hari=7
+Oct 25 21:26:16.282721 pantheon98 python[187321]: 2026-10-25 21:26:16,282 INFO src.sync.upsert_engine: PULL B/KEMANGGISAN LAMA: 0 baris berubah (revisi sama).
+Oct 25 21:26:16.924931 pantheon98 python[187321]: 2026-10-25 21:26:16,924 INFO src.sync.upsert_engine: PULL B/MENCENG 5: 0 baris berubah (revisi sama).
+Oct 25 21:26:17.489824 pantheon98 python[187321]: 2026-10-25 21:26:17,489 INFO src.sync.upsert_engine: PULL B/MAMPANG: 0 baris berubah (revisi sama).
+Oct 25 21:26:18.118673 pantheon98 python[187321]: 2026-10-25 21:26:18,118 INFO src.sync.upsert_engine: PULL B/PAK MAKSUM: 0 baris berubah (revisi sama).
+Oct 25 21:26:18.752603 pantheon98 python[187321]: 2026-10-25 21:26:18,752 INFO src.sync.upsert_engine: PULL B/RAWA BOKOR : 0 baris berubah (revisi sama).
+Oct 25 21:26:19.223745 pantheon98 python[187321]: 2026-10-25 21:26:19,223 INFO src.sync.upsert_engine: PULL B/Ps baru: 0 baris berubah (revisi sama).
+Oct 25 21:26:19.747559 pantheon98 python[187321]: 2026-10-25 21:26:19,747 INFO src.sync.upsert_engine: PULL B/SEWAN: 0 baris berubah (revisi sama).
+Oct 25 21:26:20.277913 pantheon98 python[187321]: 2026-10-25 21:26:20,277 INFO src.sync.upsert_engine: PULL B/SETIABUDI: 0 baris berubah (revisi sama).
+Oct 25 21:26:20.814619 pantheon98 python[187321]: 2026-10-25 21:26:20,813 INFO src.sync.upsert_engine: PULL B/SRENGSENG 2: 0 baris berubah (revisi sama).
+Oct 25 21:26:21.356423 pantheon98 python[187321]: 2026-10-25 21:26:21,356 INFO src.sync.upsert_engine: PULL B/SLIPI BARU: 0 baris berubah (revisi sama).
+Oct 25 21:26:21.932030 pantheon98 python[187321]: 2026-10-25 21:26:21,931 INFO src.sync.upsert_engine: PULL B/Sollmarina: 0 baris berubah (revisi sama).
+Oct 25 21:26:22.620507 pantheon98 python[187321]: 2026-10-25 21:26:22,620 INFO src.sync.upsert_engine: PULL B/THOMAS: 0 baris berubah (revisi sama).
+Oct 25 21:26:23.209975 pantheon98 python[187321]: 2026-10-25 21:26:23,209 INFO src.sync.upsert_engine: PULL B/TAMBORA: 0 baris berubah (revisi sama).
+Oct 25 21:26:23.212665 pantheon98 python[187321]: 2026-10-25 21:26:23,212 INFO src.services.tunneling_service: TunnelingService: PULL B selesai — 482 baris berubah.
+Oct 25 21:27:04.784474 pantheon98 python[187321]: INFO:     114.124.247.127:0 - "GET /invoice/xlsx/GRAHA/28?sub_agent=GRAHA HTTP/1.1" 200 OK
+Oct 25 21:27:04.954668 pantheon98 python[187321]: INFO:     114.124.247.127:0 - "GET /favicon.ico HTTP/1.1" 401 Unauthorized
+Oct 25 21:27:07.664722 pantheon98 python[187321]: INFO:     114.124.247.127:0 - "GET /invoice/xlsx/GRAHA/28?color=hijau HTTP/1.1" 200 OK
+Oct 25 21:27:24.266683 pantheon98 python[187321]: 2026-10-25 21:27:24,266 INFO src.sync.upsert_engine: PULL B/ACONG GROUP: 0 baris berubah (revisi sama).
+Oct 25 21:27:24.777936 pantheon98 python[187321]: 2026-10-25 21:27:24,777 INFO src.sync.upsert_engine: PULL B/BLOK M: 0 baris berubah (revisi sama).
+Oct 25 21:27:25.260115 pantheon98 python[187321]: 2026-10-25 21:27:25,259 INFO src.sync.upsert_engine: PULL B/CENGKARENG 1: 0 baris berubah (revisi sama).
+Oct 25 21:27:25.838416 pantheon98 python[187321]: 2026-10-25 21:27:25,836 INFO src.sync.upsert_engine: PULL B/CENGKARENG 2: 0 baris berubah (revisi sama).
+Oct 25 21:27:26.314451 pantheon98 python[187321]: 2026-10-25 21:27:26,314 INFO src.sync.upsert_engine: PULL B/CENGKARENG 3: 0 baris berubah (revisi sama).
+Oct 25 21:27:26.923452 pantheon98 python[187321]: 2026-10-25 21:27:26,923 INFO src.sync.upsert_engine: PULL B/CHARLES: 0 baris berubah (revisi sama).
+Oct 25 21:27:27.451218 pantheon98 python[187321]: 2026-10-25 21:27:27,451 INFO src.sync.upsert_engine: PULL B/CIPONDOH GROUP: 0 baris berubah (revisi sama).
+Oct 25 21:27:27.937433 pantheon98 python[187321]: 2026-10-25 21:27:27,937 INFO src.sync.upsert_engine: PULL B/CITRA: 0 baris berubah (revisi sama).
+Oct 25 21:27:28.444869 pantheon98 python[187321]: 2026-10-25 21:27:28,444 INFO src.sync.upsert_engine: PULL B/DLL: 0 baris berubah (revisi sama).
+Oct 25 21:27:28.965320 pantheon98 python[187321]: 2026-10-25 21:27:28,965 INFO src.sync.upsert_engine: PULL B/DADAP: 0 baris berubah (revisi sama).
+Oct 25 21:27:29.490381 pantheon98 python[187321]: 2026-10-25 21:27:29,490 INFO src.sync.upsert_engine: PULL B/DIRA: 0 baris berubah (revisi sama).
+Oct 25 21:27:29.963488 pantheon98 python[187321]: 2026-10-25 21:27:29,963 INFO src.sync.upsert_engine: PULL B/DURI KOSAMBI: 0 baris berubah (revisi sama).
+Oct 25 21:27:30.496682 pantheon98 python[187321]: 2026-10-25 21:27:30,496 INFO src.sync.upsert_engine: PULL B/Group Maksum: 0 baris berubah (revisi sama).
+Oct 25 21:27:31.120371 pantheon98 python[187321]: 2026-10-25 21:27:31,120 INFO src.sync.upsert_engine: PULL B/GRAHA: 0 baris berubah (revisi sama).
+Oct 25 21:27:31.732035 pantheon98 python[187321]: 2026-10-25 21:27:31,731 INFO src.sync.upsert_engine: PULL B/Sheet16: 0 baris berubah (kosong, revisi sama).
+Oct 25 21:27:32.329972 pantheon98 python[187321]: 2026-10-25 21:27:32,329 INFO src.sync.upsert_engine: PULL B/KAMAL: 0 baris berubah (revisi sama).
+Oct 25 21:27:32.835059 pantheon98 python[187321]: 2026-10-25 21:27:32,834 INFO src.sync.upsert_engine: PULL B/KOMPLEK GARUDA ALI: 0 baris berubah (revisi sama).
+Oct 25 21:27:33.298988 pantheon98 python[187321]: 2026-10-25 21:27:33,298 INFO src.sync.upsert_engine: PULL B/KOMPLEK GARUDA ALI 2: 0 baris berubah (revisi sama).
+Oct 25 21:27:33.899798 pantheon98 python[187321]: 2026-10-25 21:27:33,899 INFO src.sync.upsert_engine: PULL B/Menceng 1: 0 baris berubah (revisi sama).
+Oct 25 21:27:34.400865 pantheon98 python[187321]: 2026-10-25 21:27:34,400 INFO src.sync.upsert_engine: PULL B/MENCENG 3: 0 baris berubah (revisi sama).
+Oct 25 21:27:34.917898 pantheon98 python[187321]: 2026-10-25 21:27:34,917 INFO src.sync.upsert_engine: PULL B/PAK OVRAL: 0 baris berubah (revisi sama).
+Oct 25 21:27:35.385008 pantheon98 python[187321]: 2026-10-25 21:27:35,384 INFO src.sync.upsert_engine: PULL B/Puspitex: 0 baris berubah (revisi sama).
+Oct 25 21:27:35.939664 pantheon98 python[187321]: 2026-10-25 21:27:35,939 INFO src.sync.upsert_engine: PULL B/Petamburan 2 murni: 0 baris berubah (revisi sama).
+Oct 25 21:27:36.396778 pantheon98 python[187321]: 2026-10-25 21:27:36,396 INFO src.sync.upsert_engine: PULL B/THAMRINE DEPAN: 0 baris berubah (revisi sama).
+Oct 25 21:27:36.863460 pantheon98 python[187321]: 2026-10-25 21:27:36,863 INFO src.sync.upsert_engine: PULL B/THAMRINE CITY: 0 baris berubah (revisi sama).
+Oct 25 21:27:37.354062 pantheon98 python[187321]: 2026-10-25 21:27:37,353 INFO src.sync.upsert_engine: PULL B/M1: 0 baris berubah (revisi sama).
+Oct 25 21:27:38.229686 pantheon98 python[187321]: 2026-10-25 21:27:38,229 INFO src.sync.upsert_engine: PULL B/HAUS: 0 baris berubah (revisi sama).
+Oct 25 21:27:38.741051 pantheon98 python[187321]: 2026-10-25 21:27:38,740 INFO src.sync.upsert_engine: PULL B/Haus Mecca: 0 baris berubah (revisi sama).
+Oct 25 21:27:39.291130 pantheon98 python[187321]: 2026-10-25 21:27:39,290 INFO src.sync.upsert_engine: PULL B/JUS ANTARA: 0 baris berubah (revisi sama).
+Oct 25 21:27:39.805644 pantheon98 python[187321]: 2026-10-25 21:27:39,805 INFO src.sync.upsert_engine: PULL B/KEMANGGISAN BARU: 0 baris berubah (revisi sama).
+Oct 25 21:27:40.453845 pantheon98 python[187321]: 2026-10-25 21:27:40,453 INFO src.sync.upsert_engine: PULL B/MIE GACOAN KAMLAY: 0 baris berubah (revisi sama).
+Oct 25 21:27:40.995120 pantheon98 python[187321]: 2026-10-25 21:27:40,994 INFO src.sync.upsert_engine: PULL B/OIP: 0 baris berubah (revisi sama).
+Oct 25 21:27:41.533333 pantheon98 python[187321]: 2026-10-25 21:27:41,533 INFO src.sync.upsert_engine: PULL B/OIP AMBIL: 0 baris berubah (revisi sama).
+Oct 25 21:27:41.992183 pantheon98 python[187321]: 2026-10-25 21:27:41,991 INFO src.sync.upsert_engine: PULL B/KAMLAY: 0 baris berubah (revisi sama).
+Oct 25 21:27:42.578622 pantheon98 python[187321]: 2026-10-25 21:27:42,578 INFO src.sync.upsert_engine: PULL B/PETAMBURAN B: 0 baris berubah (revisi sama).
+Oct 25 21:27:43.117639 pantheon98 python[187321]: 2026-10-25 21:27:43,117 INFO src.sync.upsert_engine: PULL B/KEMBANGAN LAMA: 0 baris berubah (revisi sama).
+Oct 25 21:27:43.614982 pantheon98 python[187321]: 2026-10-25 21:27:43,614 INFO src.sync.upsert_engine: PULL B/PETAMBURAN A: 0 baris berubah (revisi sama).
+Oct 25 21:27:44.141999 pantheon98 python[187321]: 2026-10-25 21:27:44,141 INFO src.sync.upsert_engine: PULL B/KAPUK: 0 baris berubah (revisi sama).
+Oct 25 21:27:44.592400 pantheon98 python[187321]: 2026-10-25 21:27:44,592 INFO src.sync.upsert_engine: PULL B/RAWA BOKOR: 0 baris berubah (revisi sama).
+Oct 25 21:27:45.148623 pantheon98 python[187321]: 2026-10-25 21:27:45,148 INFO src.sync.upsert_engine: PULL B/PETAMBURAN 2: 0 baris berubah (revisi sama).
+Oct 25 21:27:45.584485 pantheon98 python[187321]: 2026-10-25 21:27:45,584 INFO src.sync.upsert_engine: PULL B/PETAMBURAN 3: 0 baris berubah (revisi sama).
+Oct 25 21:27:46.094570 pantheon98 python[187321]: 2026-10-25 21:27:46,094 INFO src.sync.upsert_engine: PULL B/TEBET: 0 baris berubah (revisi sama).
+Oct 25 21:27:46.586010 pantheon98 python[187321]: 2026-10-25 21:27:46,585 INFO src.sync.upsert_engine: PULL B/SENO: 0 baris berubah (revisi sama).
+Oct 25 21:27:47.061019 pantheon98 python[187321]: 2026-10-25 21:27:47,060 INFO src.sync.upsert_engine: PULL B/AHO: 0 baris berubah (revisi sama).
+Oct 25 21:27:47.538972 pantheon98 python[187321]: 2026-10-25 21:27:47,538 INFO src.sync.upsert_engine: PULL B/ALAZOM: 0 baris berubah (revisi sama).
+Oct 25 21:27:48.140965 pantheon98 python[187321]: 2026-10-25 21:27:48,140 INFO src.sync.upsert_engine: PULL B/BETAWI ( RUKO ): 0 baris berubah (revisi sama).
+Oct 25 21:27:48.631401 pantheon98 python[187321]: 2026-10-25 21:27:48,631 INFO src.sync.upsert_engine: PULL B/Balkot 1: 0 baris berubah (revisi sama).
+Oct 25 21:27:49.102848 pantheon98 python[187321]: 2026-10-25 21:27:49,102 INFO src.sync.upsert_engine: PULL B/BILYARD: 0 baris berubah (revisi sama).
+Oct 25 21:27:49.609062 pantheon98 python[187321]: 2026-10-25 21:27:49,608 INFO src.sync.upsert_engine: PULL B/DUMPIT: 0 baris berubah (revisi sama).
+Oct 25 21:27:50.171511 pantheon98 python[187321]: 2026-10-25 21:27:50,171 INFO src.sync.upsert_engine: PULL B/Janji Jiwa Garuda: 0 baris berubah (revisi sama).
+Oct 25 21:27:50.616933 pantheon98 python[187321]: 2026-10-25 21:27:50,616 INFO src.sync.upsert_engine: PULL B/Janji Jiwa Areopolis: 0 baris berubah (revisi sama).
+Oct 25 21:27:51.114583 pantheon98 python[187321]: 2026-10-25 21:27:51,114 INFO src.sync.upsert_engine: PULL B/Helen Night: 0 baris berubah (revisi sama).
+Oct 25 21:27:51.716846 pantheon98 python[187321]: 2026-10-25 21:27:51,716 INFO src.sync.upsert_engine: PULL B/KEBON JERUK: 0 baris berubah (revisi sama).
+Oct 25 21:27:52.218800 pantheon98 python[187321]: 2026-10-25 21:27:52,218 INFO src.sync.upsert_engine: PULL B/PETAMBURAN 2 SEJUK: 0 baris berubah (revisi sama).
+Oct 25 21:27:52.797574 pantheon98 python[187321]: 2026-10-25 21:27:52,797 INFO src.sync.upsert_engine: PULL B/JOGLO: 0 baris berubah (revisi sama).
+Oct 25 21:27:53.342194 pantheon98 python[187321]: 2026-10-25 21:27:53,342 INFO src.sync.upsert_engine: PULL B/Kopi Pilano: 0 baris berubah (revisi sama).
+Oct 25 21:27:53.861259 pantheon98 python[187321]: 2026-10-25 21:27:53,861 INFO src.sync.upsert_engine: PULL B/KEMBANGAN BARU 1: 0 baris berubah (revisi sama).
+Oct 25 21:27:54.453704 pantheon98 python[187321]: 2026-10-25 21:27:54,453 INFO src.sync.upsert_engine: PULL B/PETAMBURAN 3 SEJUK: 0 baris berubah (revisi sama).
+Oct 25 21:27:54.917908 pantheon98 python[187321]: 2026-10-25 21:27:54,917 INFO src.sync.upsert_engine: PULL B/Otista: 0 baris berubah (revisi sama).
+Oct 25 21:27:55.500173 pantheon98 python[187321]: 2026-10-25 21:27:55,499 INFO src.sync.upsert_engine: PULL B/NAWI: 0 baris berubah (revisi sama).
+Oct 25 21:27:56.019506 pantheon98 python[187321]: 2026-10-25 21:27:56,019 INFO src.sync.upsert_engine: PULL B/RS MITRA: 0 baris berubah (revisi sama).
+Oct 25 21:27:57.640063 pantheon98 python[187321]: 2026-10-25 21:27:57,639 INFO src.sync.upsert_engine: PULL B/KEBAYORAN LAMA: 946 baris berubah.
+Oct 25 21:27:57.704807 pantheon98 python[187321]: 2026-10-25 21:27:57,704 INFO src.services.derive_worker: derive_agen(KEBAYORAN LAMA): memakai termin 45 hari dari DB (user override).
+Oct 25 21:27:58.419852 pantheon98 python[187321]: 2026-10-25 21:27:58,419 INFO src.sync.upsert_engine: DERIVE B/KEBAYORAN LAMA: status=FRESH rows=946 batches=22 termin_hari=45
+Oct 25 21:27:58.897614 pantheon98 python[187321]: 2026-10-25 21:27:58,897 INFO src.sync.upsert_engine: PULL B/KEMBANGAN BARU HAMBALI: 0 baris berubah (revisi sama).
+Oct 25 21:27:59.376945 pantheon98 python[187321]: 2026-10-25 21:27:59,376 INFO src.sync.upsert_engine: PULL B/KEMANGGISAN LAMA: 0 baris berubah (revisi sama).
+Oct 25 21:27:59.855621 pantheon98 python[187321]: 2026-10-25 21:27:59,855 INFO src.sync.upsert_engine: PULL B/MENCENG 5: 0 baris berubah (revisi sama).
+Oct 25 21:28:00.361150 pantheon98 python[187321]: 2026-10-25 21:28:00,360 INFO src.sync.upsert_engine: PULL B/MAMPANG: 0 baris berubah (revisi sama).
+Oct 25 21:28:00.871893 pantheon98 python[187321]: 2026-10-25 21:28:00,871 INFO src.sync.upsert_engine: PULL B/PAK MAKSUM: 0 baris berubah (revisi sama).
+Oct 25 21:28:01.429677 pantheon98 python[187321]: 2026-10-25 21:28:01,429 WARNING src.sync.sheets_client: Sheets API HTTP 429 read_tab('RAWA BOKOR ') attempt=1/4 retry dalam 0.9s
+Oct 25 21:28:02.710556 pantheon98 python[187321]: 2026-10-25 21:28:02,710 WARNING src.sync.sheets_client: Sheets API HTTP 429 read_tab('RAWA BOKOR ') attempt=2/4 retry dalam 1.8s
+Oct 25 21:28:05.003534 pantheon98 python[187321]: 2026-10-25 21:28:05,003 WARNING src.sync.sheets_client: Sheets API HTTP 429 read_tab('RAWA BOKOR ') attempt=3/4 retry dalam 4.1s
+Oct 25 21:28:09.494932 pantheon98 python[187321]: 2026-10-25 21:28:09,494 WARNING src.sync.sheets_client: Sheets API HTTP 429 read_tab('RAWA BOKOR ') attempt=4/4 retry dalam 8.9s
+Oct 25 21:28:19.030404 pantheon98 python[187321]: 2026-10-25 21:28:19,030 INFO src.sync.upsert_engine: PULL B/RAWA BOKOR : 0 baris berubah (revisi sama).
+Oct 25 21:28:19.538966 pantheon98 python[187321]: 2026-10-25 21:28:19,538 INFO src.sync.upsert_engine: PULL B/Ps baru: 0 baris berubah (revisi sama).
+Oct 25 21:28:20.053332 pantheon98 python[187321]: 2026-10-25 21:28:20,053 INFO src.sync.upsert_engine: PULL B/SEWAN: 0 baris berubah (revisi sama).
+Oct 25 21:28:20.597579 pantheon98 python[187321]: 2026-10-25 21:28:20,597 INFO src.sync.upsert_engine: PULL B/SETIABUDI: 0 baris berubah (revisi sama).
+Oct 25 21:28:21.283011 pantheon98 python[187321]: 2026-10-25 21:28:21,282 INFO src.sync.upsert_engine: PULL B/SRENGSENG 2: 0 baris berubah (revisi sama).
+Oct 25 21:28:21.599056 pantheon98 python[187321]: INFO:     Shutting down
+Oct 25 21:28:21.601175 pantheon98 systemd[1347]: Stopping chatbot-api.service - ChatBot MPA FastAPI Uvicorn...
+Oct 25 21:28:21.700178 pantheon98 python[187321]: INFO:     Waiting for application shutdown.
+Oct 25 21:28:21.922713 pantheon98 python[187321]: 2026-10-25 21:28:21,922 INFO src.sync.upsert_engine: PULL B/SLIPI BARU: 0 baris berubah (revisi sama).
+Oct 25 21:28:22.424051 pantheon98 python[187321]: 2026-10-25 21:28:22,423 INFO src.sync.upsert_engine: PULL B/Sollmarina: 0 baris berubah (revisi sama).
+Oct 25 21:28:22.854533 pantheon98 python[187321]: 2026-10-25 21:28:22,853 INFO src.sync.upsert_engine: PULL B/THOMAS: 0 baris berubah (revisi sama).
+Oct 25 21:28:23.373318 pantheon98 python[187321]: 2026-10-25 21:28:23,373 INFO src.sync.upsert_engine: PULL B/TAMBORA: 0 baris berubah (revisi sama).
+Oct 25 21:28:23.374622 pantheon98 python[187321]: 2026-10-25 21:28:23,374 INFO src.services.tunneling_service: TunnelingService: PULL B selesai — 946 baris berubah.
+Oct 25 21:28:23.376675 pantheon98 python[187321]: 2026-10-25 21:28:23,376 INFO src.services.tunneling_service: TunnelingService stopped.
+Oct 25 21:28:23.376766 pantheon98 python[187321]: 2026-10-25 21:28:23,376 INFO src.main: TunnelingService stopped.
+Oct 25 21:28:23.376982 pantheon98 python[187321]: 2026-10-25 21:28:23,376 INFO src.services.jadwal_reminder: DailyReminderScheduler stopped.
+Oct 25 21:28:23.377047 pantheon98 python[187321]: 2026-10-25 21:28:23,376 INFO src.main: DailyReminderScheduler stopped.
+Oct 25 21:28:23.377735 pantheon98 python[187321]: INFO:     Application shutdown complete.
+Oct 25 21:28:23.377811 pantheon98 python[187321]: INFO:     Finished server process [187321]
+Oct 25 21:28:23.407020 pantheon98 systemd[1347]: Stopped chatbot-api.service - ChatBot MPA FastAPI Uvicorn.
+Oct 25 21:28:23.407512 pantheon98 systemd[1347]: chatbot-api.service: Consumed 38.294s CPU time over 8min 48.374s wall clock time, 341.7M memory peak.

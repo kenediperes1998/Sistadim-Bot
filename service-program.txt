@@ -1,0 +1,202 @@
+# ============================================================
+# ChatBot-MPA — Gabungan Perintah & Dokumentasi
+# ============================================================
+
+
+# ============================================================
+# 0. WEB_SERVICE
+# ============================================================
+
+# Dashboard: http://127.0.0.1:8000/dashboard/
+
+# ============================================================
+# 1. CLONE & RUN LOKAL
+# ============================================================
+
+# Clone and run locally
+git clone https://github.com/rmyndharis/OpenWA.git
+cd OpenWA
+
+# Install dependencies (includes dashboard)
+npm install
+
+# Start API + Dashboard with hot reload
+npm run dev
+
+# Dashboard: http://localhost:2886
+
+
+# ============================================================
+# 2. PYTHON ENVIRONMENT & TESTING
+# ============================================================
+
+# Membuat Virtual Environment
+python3 -m venv .venv
+
+# Aktifkan virtual environment
+source .venv/bin/activate
+
+# Install dependencies (jika belum)
+ls -la && test -f requirements.txt && pip install -r requirements.txt
+
+# Dari root direktori proyek
+python -m compileall .
+
+# Jalankan testing dengan output ringkas
+pytest -q
+
+# Jalankan testing dengan output detail
+pytest -v
+
+# Audit koneksi Google Sheets
+python -m src.database.diagnostics
+
+
+# ============================================================
+# 3. MENJALANKAN API
+# ============================================================
+
+# Mode development dengan auto-reload dengan menggunakan python -m
+python -m uvicorn src.main:app --reload --host 0.0.0.0 --port 8000
+
+# Mode production (tanpa reload)
+uvicorn src.main:app --host 0.0.0.0 --port 8000
+
+
+# ============================================================
+# 4. LOG REALTIME
+# ============================================================
+
+journalctl --user -u chatbot-api.service -u openwa.service -f -o short-precise --no-hostname
+
+journalctl --user -u chatbot-api.service -f -o short-precise --no-hostname
+
+
+# ============================================================
+# 5. CLOUDFLARED TUNNEL MANUAL
+# ============================================================
+
+# Buka terminal baru, jalankan cloudflared tunnel
+cloudflared tunnel --url http://localhost:8000
+
+# Atau dengan IP 127.0.0.1
+cloudflared tunnel --url http://127.0.0.1:8000
+
+
+# ============================================================
+# 6. TROUBLESHOOTING
+# ============================================================
+
+# Atau gunakan tail untuk melihat log file (jika ada)
+tail -f logs/app.log
+
+# Cek apakah port 8000 digunakan
+lsof -i :8000
+
+# atau
+netstat -tulpn | grep 8000
+
+# Kill process di port 8000
+kill -9 $(lsof -t -i:8000)
+
+# ============================================================
+# 7. UPDATE DATA
+# ============================================================
+
+python -m scripts.db.sync_bidirectional --pull-only
+
+# ============================================================
+# 8. CEK PYTHON & DEPENDENCIES
+# ============================================================
+
+
+# ============================================================
+# 9. AUDIT PROCESSING
+# ============================================================
+
+Audit Processing berikut, informasikan bagian mana saja yang belum sesuai.
+1. Authentication & Security 
+2. Chat & Request Processing
+3. Transaction Processing
+4. Financial Processing
+5. Exception & Control
+
+
+# ============================================================
+# 10. SERVICE COMMANDS — ChatBot-MPA
+# ============================================================
+
+# Service yang dikelola:
+# - openwa.service
+# - chatbot-api.service
+
+
+# ============================================================
+# ENABLE SERVICE (auto-start + langsung jalankan)
+# ============================================================
+
+# Enable semua service sekaligus
+systemctl --user enable --now openwa.service chatbot-api.service
+
+# Atau satu per satu
+systemctl --user enable --now openwa.service
+systemctl --user enable --now chatbot-api.service
+
+
+# ============================================================
+# DISABLE SERVICE (matikan auto-start + stop sekarang)
+# ============================================================
+
+# Disable semua service sekaligus
+systemctl --user disable --now openwa.service chatbot-api.service
+
+# Atau satu per satu
+systemctl --user disable --now openwa.service
+systemctl --user disable --now chatbot-api.service
+
+
+# ============================================================
+# START / STOP / RESTART / RELOAD
+# ============================================================
+
+# Start semua service
+systemctl --user start openwa.service chatbot-api.service
+systemctl --user start openwa.service
+systemctl --user start chatbot-api.service
+
+# Stop semua service
+systemctl --user stop openwa.service chatbot-api.service
+systemctl --user stop openwa.Service
+systemctl --user stop chatbot-api.service
+
+# Restart semua service
+systemctl --user restart openwa.service chatbot-api.service
+systemctl --user restart openwa.service
+systemctl --user restart chatbot-api.service
+
+# Reload semua service (baca ulang konfigurasi tanpa stop)
+systemctl --user reload openwa.service chatbot-api.service
+systemctl --user reload openwa.service
+systemctl --user reload chatbot-api.service
+
+# Restart + enable (kalau belum enabled)
+systemctl --user restart --now openwa.service chatbot-api.service
+
+
+# ============================================================
+# LOG REALTIME (live tail)
+# ============================================================
+
+# Semua service sekaligus — hostname tampil, presisi mikrodetik
+journalctl --user -u openwa.service -u chatbot-api.service -o short-precise -f
+
+# Atau satu per satu
+journalctl --user -u openwa.service -o short-precise -f
+journalctl --user -u chatbot-api.service -o short-precise -f
+
+# Versi tanpa hostname
+journalctl --user -u openwa.service -u chatbot-api.service -o short-precise --no-hostname -f
+
+# Atau satu per satu tanpa hostname
+journalctl --user -u openwa.service -o short-precise --no-hostname -f
+journalctl --user -u chatbot-api.service -o short-precise --no-hostname -f

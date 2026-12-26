@@ -1,0 +1,154 @@
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ cd src/services/
+nitesane98@pantheon98:~/Documents/ChatBot-MPA/src/services$ python - <<'PY'
+import importlib, sys
+m = importlib.import_module("src.reports.query_filter")
+for name in m.__all__:
+    assert hasattr(m, name), f"missing export: {name}"
+print(f"OK: {len(m.__all__)} ekspor valid")
+print("PERIOD_DAY in ALL_PERIODS:", m.PERIOD_DAY in m.ALL_PERIODS)
+PY
+Traceback (most recent call last):
+  File "<stdin>", line 2, in <module>
+  File "/usr/lib64/python3.14/importlib/__init__.py", line 88, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1406, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1371, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1314, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "<frozen importlib._bootstrap>", line 1406, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1371, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1314, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "<frozen importlib._bootstrap>", line 1406, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1371, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1335, in _find_and_load_unlocked
+ModuleNotFoundError: No module named 'src'
+nitesane98@pantheon98:~/Documents/ChatBot-MPA/src/services$ python - <<'PY'
+from datetime import date
+from src.reports.query_filter import (
+    resolve_period, PERIOD_DAY, filter_rows, ColumnMap,
+)
+
+# 1) resolve_period menghasilkan day=5 untuk ptype='day'
+p = resolve_period("5", PERIOD_DAY)
+assert p.kind == PERIOD_DAY, p
+assert p.day == 5, p
+assert p.start is None and p.end is None
+
+# 2) filter_rows menghormati day tersebut (lewat sheet name "5-S1")
+rows = [
+    {"tanggal": "2024-01-05", "_source_sheet": "5-S1"},
+    {"tanggal": "2024-01-06", "_source_sheet": "6-S1"},
+]
+kept = filter_rows(rows, filters={}, period=p, col=ColumnMap())
+assert len(kept) == 1 and kept[0]["_source_sheet"] == "5-S1", kept
+
+# 3) param tidak valid → day=None, kind tetap PERIOD_DAY (fallback aman)
+p2 = resolve_period("abc", PERIOD_DAY)
+assert p2.kind == PERIOD_DAY and p2.day is None, p2
+
+print("OK: PERIOD_DAY ter-handle")
+PY
+Traceback (most recent call last):
+  File "<stdin>", line 2, in <module>
+ModuleNotFoundError: No module named 'src'
+nitesane98@pantheon98:~/Documents/ChatBot-MPA/src/services$ python - <<'PY'
+from datetime import date
+from src.reports.query_filter import parse_date
+
+# Serial 45123 = 2023-07-18 (dihitung dari 1899-12-30)
+for raw in ("45123", "45123.7", "45123,7", "45123,0"):
+    d = parse_date(raw, serial=True)
+    assert d == date(2023, 7, 18), (raw, d)
+
+# Non-serial tidak boleh salah klasifikasi
+assert parse_date("2024-01-05", serial=False) == date(2024, 1, 5)
+assert parse_date("05-01-2024", serial=False) == date(2024, 1, 5)
+print("OK: parse_date serial comma-safe")
+PY
+Traceback (most recent call last):
+  File "<stdin>", line 2, in <module>
+ModuleNotFoundError: No module named 'src'
+nitesane98@pantheon98:~/Documents/ChatBot-MPA/src/services$ python - <<'PY'
+from datetime import date
+from src.reports.query_filter import (
+    run_query, run_advanced_query, COMBINE_MERGE, ColumnMap,
+    parse_natural_language_query, search_values, search_any_multi,
+    aggregate_rows, group_rows, top_n_rows, find_first_row,
+)
+
+rows = [
+    {"tanggal": "2024-01-05", "nama_agen": "Kamal", "status_invoice": "LUNAS",
+     "piutang_berjalan": 1000, "total_invoice": 2000, "pembayaran": 2000,
+     "_source_sheet": "5-S1"},
+    {"tanggal": "2024-01-06", "nama_agen": "Andi", "status_invoice": "PERINGATAN",
+     "piutang_berjalan": 500, "total_invoice": 1500, "pembayaran": 1000,
+     "_source_sheet": "6-S1"},
+]
+
+# run_query legacy
+r = run_query(rows, parameter="2024-01-05", parameter_type="date")
+assert r.period.kind == "date" and len(r.rows) == 1
+
+# run_advanced_query dengan advanced filter
+adv = {"logic": "AND", "criteria": [
+    {"field": "status_invoice", "operator": "eq", "value": "LUNAS"},
+]}
+res = run_advanced_query(rows, advanced_filter=adv, combine_mode=COMBINE_MERGE)
+assert len(res.result.rows) == 1 and res.result.rows[0]["nama_agen"] == "Kamal"
+
+# parse_natural_language_query
+nlq = parse_natural_language_query("status lunas hari ini", use_claude=False)
+assert nlq["parameter_type"] == "today"
+assert nlq["filters"].get("status") == "LUNAS"
+
+# search helpers
+assert search_values("Kamal Motor", "kamal")
+assert search_any_multi(["Kamal", "Andi"], "kamal, andi")
+
+# aggregate / group / top_n / find_first
+assert aggregate_rows(rows, "piutang_berjalan") == 1500.0
+assert aggregate_rows(rows, "piutang_berjalan", op="count") == 2.0
+g = group_rows(rows, "status_invoice")
+assert set(g) == {"LUNAS", "PERINGATAN"}
+assert top_n_rows(rows, "piutang_berjalan", 1)[0]["nama_agen"] == "Kamal"
+assert find_first_row(rows, lambda r: r["nama_agen"] == "Andi")["nama_agen"] == "Andi"
+
+print("OK: regresi API publik utuh")
+PY
+Traceback (most recent call last):
+  File "<stdin>", line 2, in <module>
+ModuleNotFoundError: No module named 'src'
+nitesane98@pantheon98:~/Documents/ChatBot-MPA/src/services$ python - <<'PY'
+import inspect, importlib
+m = importlib.import_module("src.reports.query_filter")
+src = inspect.getsource(m)
+# Hanya dua marker refactor v2 yang diharapkan
+assert src.count("[REFACTOR-v2]") == 2, src.count("[REFACTOR-v2]")
+# Semua marker audit lama tetap ada
+for tag in ("[FIX-T1]", "[FIX-T2]", "[FIX-T3]", "[FIX-T4]", "[FIX-T5]",
+            "[FIX-T6]", "[FIX-T7]", "[FIX-T8]", "[FIX-T9]", "[FIX-T10]",
+            "[FIX-T11]", "[FIX-MISSING-CONSTANTS]", "[FIX-PAYMENT-MODES]",
+            "[FIX-PIUTANG-MODES]", "[FIX-PIUTANG-NAME]"):
+    assert tag in src, f"marker hilang: {tag}"
+print("OK: hanya 2 titik refactor-v2; marker audit lama utuh")
+PY
+Traceback (most recent call last):
+  File "<stdin>", line 2, in <module>
+  File "/usr/lib64/python3.14/importlib/__init__.py", line 88, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1406, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1371, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1314, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "<frozen importlib._bootstrap>", line 1406, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1371, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1314, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "<frozen importlib._bootstrap>", line 1406, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1371, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1335, in _find_and_load_unlocked
+ModuleNotFoundError: No module named 'src'
+nitesane98@pantheon98:~/Documents/ChatBot-MPA/src/services$ 

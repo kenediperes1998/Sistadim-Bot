@@ -1,0 +1,62 @@
+RONDE 1 input: saya mau laporan invoice hari?
+masalahnya adalah kata "hari" untuk di waktu kapan ?
+❓ *Apakah maksud Anda?*
+
+1. Hari ini
+2. Kemarin
+3. Satu minggu yang lalu
+4. Satu bulan yang lalu
+
+Balas nomor 1-4
+Ketik *0* untuk kembali ke menu utama
+Ketik *BATAL* untuk membatalkan klarifikasi
+
+
+RONDE 2 input: saya mau faktur hari ini?
+masalahnya adalah kata "faktur" mau diproses bagaimana
+❓ *Apakah maksud Anda?*
+
+1. Input Faktur
+2. Laporan Faktur
+3. Update Data Faktur
+4. Delete Data Faktur
+
+Balas nomor 1-4
+Ketik *0* untuk kembali ke menu utama
+Ketik *BATAL* untuk membatalkan klarifikasi
+
+RONDE 3 input: saya mau input data"
+masalahnya adalah kata "Input" mau membuat data apa ?
+❓ *Apakah maksud Anda?*
+
+1. Input Data Produksi
+2. Input Data CCTV
+3. Input Data Pembayaran
+4. Input Data Penjualan / Invoice
+5. Input Data Produksi
+
+Balas nomor 1-4
+Ketik *0* untuk kembali ke menu utama
+Ketik *BATAL* untuk membatalkan klarifikasi
+
+Note : referensi data yang di tampilkan adalah /src/whatsapp/wizards
+
+
+RONDE 4 input: saya mau laporan hari ini?
+masalahnya adalah kata "laporan" mau data laporan apa ?
+❓ *Apakah maksud Anda?*
+
+1. Laporan Penjualan
+2. Laporan Produksi
+3. Laporan Pengiriman
+4. Laporan jatuh tempo
+5. Laporan invoice
+6. Laporan Komisi
+7. Laporan Riject
+8. Laporan Piutang
+
+Balas nomor 1-4
+Ketik *0* untuk kembali ke menu utama
+Ketik *BATAL* untuk membatalkan klarifikasi
+
+Note : referensi data yang di tampilkan adalah

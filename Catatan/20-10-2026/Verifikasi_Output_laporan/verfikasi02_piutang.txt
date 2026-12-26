@@ -1,0 +1,663 @@
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ # ─── 1. Parser mendeteksi summary/compact ───
+python -c "
+from src.services.query_filter import find_parameter, find_filters
+
+# Summary
+assert find_parameter('total piutang') == (None, 'summary')
+assert find_parameter('ringkasan piutang') == (None, 'summary')
+print('[OK] total piutang → summary')
+
+# Compact
+for t in ('piutang semua agen','piutang compact','piutang snapshot','list piutang'):
+    p, pt = find_parameter(t)
+    assert (p, pt) == (None, 'compact'), (t, p, pt)
+print('[OK] piutang semua agen → compact')
+
+# Guard filters: tidak boleh ada nama_customer untuk mode tokens
+for t in ('piutang semua agen','total piutang','list piutang'):
+    f = find_filters(t, 'piutang')
+    assert 'nama_customer' not in f, (t, f)
+print('[OK] find_filters tidak bocor nama_customer untuk mode tokens')
+
+# Tidak regresi
+assert find_parameter('piutang kamal')[1] == 'name'
+assert find_parameter('piutang hari ini')[1] == 'today'
+assert find_parameter('laporan piutang') == (None, None)
+print('[OK] tidak regresi')
+"
+[OK] total piutang → summary
+[OK] piutang semua agen → compact
+[OK] find_filters tidak bocor nama_customer untuk mode tokens
+[OK] tidak regresi
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ # ─── 2. Klarifikasi tidak trigger untuk mode tokens ───
+python -c "
+from src.whatsapp.klarifikasi import detect_klarifikasi_labels
+
+# Harus TIDAK trigger (mode eksplisit)
+for t in ('piutang semua agen','total piutang','ringkasan piutang',
+          'list piutang','piutang compact'):
+    lbl = detect_klarifikasi_labels(t)
+    assert lbl == [], (t, lbl)
+print('[OK] mode tokens → no clarification')
+
+# Tetap trigger untuk ambigu
+assert detect_klarifikasi_labels('piutang') == ['laporan piutang','input piutang']
+print('[OK] bare piutang tetap trigger klarifikasi')
+"
+[OK] mode tokens → no clarification
+[OK] bare piutang tetap trigger klarifikasi
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ # ─── 3. Scenario 9: summary ───
+python -c "
+from unittest.mock import MagicMock
+from src.reports.piutang_report import PiutangReport
+
+r = PiutangReport()
+class FS:
+    def list_sheets(self): return ['KAMAL','CITRA','PAK OVRAL']
+    def summary_per_sub_agent(self, s):
+        vals = {'KAMAL':(3000000,3,'2026-10-16'),
+                'CITRA':(1500000,2,'2026-10-15'),
+                'PAK OVRAL':(500000,1,'2026-10-14')}
+        p, n, t = vals[s]
+        return [{'sub_agen':s,'tanggal':t,'kristal':0,'serut':0,'harga':0,
+                 'jumlah':p,'pembayaran':0,'piutang_berjalan':p,
+                 'invoice_count':n}]
+r.service = FS()
+res = r.generate(None, 'summary')
+assert 'RINGKASAN PIUTANG' in res['message']
+assert 'Total agen dengan piutang : 3' in res['message']
+assert 'Rp5.000.000' in res['message']
+print('[OK] Scenario 9')
+print(res['message'])
+"
+[OK] Scenario 9
+💰 *RINGKASAN PIUTANG*
+📅 Snapshot: 17-10-2026
+──────────
+📊 Total agen dengan piutang : 3
+📈 Total piutang berjalan    : Rp5.000.000
+📄 Rata-rata per agen        : Rp1.666.667
+──────────
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ # ─── 4. Scenario 10: compact list mengembalikan compact_list metadata ───
+python -c "
+from src.reports.piutang_report import PiutangReport
+
+r = PiutangReport()
+class FS:
+    def list_sheets(self): return ['KAMAL','CITRA','PAK OVRAL']
+    def summary_per_sub_agent(self, s):
+        vals = {'KAMAL':(3000000,3,'2026-10-16'),
+                'CITRA':(1500000,2,'2026-10-15'),
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ # ─── 6. End-to-end via handler.handle(): compact lalu drill-down ───
+python -c "
+from unittest.mock import patch, MagicMock
+from types import SimpleNamespace
+from src.whatsapp.command_handler import WhatsAppCommandHandler
+
+# Fakes
+class FakeRepo:
+    def all(self): return []
+
+class FakeSessionMgr:
+    class _S:
+        def __init__(self):
+            self.user_id='USR0001'; self.session_id='S1'
+    def get_by_sender(self, s): return self._S()
+    def revoke(self, sid): return True
+
+class PermissiveAuthz:
+    def check(self,*a,**k): return None
+    def can(self,*a,**k): return True
+    def permission_codes(self, u): return []
+    def roles(self, u): return []
+    def invalidate(self,*a,**k): pass
+
+class PermissiveAM:
+    def __init__(self): self.authorization = PermissiveAuthz()
+
+handler = WhatsAppCommandHandler(
+    repository=FakeRepo(),
+    session_manager=FakeSessionMgr(),
+    access_manager=PermissiveAM(),
+)
+
+# Mock piutang report dengan data
+fake = MagicMock()
+fake._render_compact = MagicMock(wraps=lambda f: {
+    'status':'SUCCESS', 'message':'COMPACT_MSG',
+    'compact_list':[
+        {'index':1,'agen':'KAMAL'},
+        {'index':2,'agen':'CITRA'},
+    ],
+})
+fake.generate = MagicMock(side_effect=[
+    {'status':'SUCCESS','message':'COMPACT_MSG',
+     'compact_list':[{'index':1,'agen':'KAMAL'},
+                     {'index':2,'agen':'CITRA'}]},
+    {'status':'SUCCESS','message':'DRILL_KAMAL_MSG'},
+])
+handler._piutang_report = fake
+handler._nlu_pipeline = MagicMock()
+handler._nlu_pipeline.resolve = MagicMock(return_value=SimpleNamespace(
+    layer='pattern', intent='laporan piutang', entity='piutang',
+    confidence=0.95, slots=SimpleNamespace(
+        shift=None, sheet=None, product=None, vehicle=None, status=None,
+        date_preset=None, parameter_type=None, date=None, missing=[]),
+    assistant_reply=None,
+))
+
+# Kirim 'piutang semua agen'
+res1 = handler.handle(SimpleNamespace(
+    raw_text='piutang semua agen', command='piutang semua agen',
+    user_id='USR0001', sender='6281234567890',
+))
+assert res1['message'] == 'COMPACT_MSG', res1
+assert handler.context_manager.get('6281234567890', {}) is not None
+print('[OK] compact dispatched, context =', handler.context_manager.get('6281234567890').get('action'))
+
+# Kirim '1' → drill-down
+res2 = handler.handle(SimpleNamespace(
+    raw_text='1', command='1',
+    user_id='USR0001', sender='6281234567890',
+))
+assert res2['message'] == 'DRILL_KAMAL_MSG', res2
+# Verify: ptype='drill_down'
+call_args = fake.generate.call_args_list[-1]
+assert call_args[0][0] == 'KAMAL'
+assert call_args[0][1] == 'drill_down'
+print('[OK] drill-down dispatched: generate(\"KAMAL\", \"drill_down\")')
+"
+Traceback (most recent call last):
+  File "<string>", line 59, in <module>
+    res1 = handler.handle(SimpleNamespace(
+        raw_text='piutang semua agen', command='piutang semua agen',
+        user_id='USR0001', sender='6281234567890',
+    ))
+  File "/home/nitesane98/Documents/ChatBot-MPA/src/whatsapp/command_handler.py", line 867, in handle
+    and not nlu_result.is_unknown
+            ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'is_unknown'
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ # ─── Test #4 — Scenario 10: compact_list metadata ───
+python -c "
+from src.reports.piutang_report import PiutangReport
+
+r = PiutangReport()
+class FS:
+    def list_sheets(self): return ['KAMAL','CITRA','PAK OVRAL']
+    def summary_per_sub_agent(self, s):
+        vals = {'KAMAL':(3000000,3,'2026-10-16'),
+                'CITRA':(1500000,2,'2026-10-15'),
+                'PAK OVRAL':(500000,1,'2026-10-14')}
+        p, n, t = vals[s]
+        return [{'sub_agen':s,'tanggal':t,'kristal':0,'serut':0,'harga':0,
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ # ─── Test #6 — E2E compact → drill-down (mock diperbaiki) ───
+python -c "
+from unittest.mock import MagicMock
+from types import SimpleNamespace
+from src.whatsapp.command_handler import WhatsAppCommandHandler
+
+class FakeRepo:
+    def all(self): return []
+
+class FakeSessionMgr:
+    class _S:
+        def __init__(self):
+            self.user_id='USR0001'; self.session_id='S1'
+    def get_by_sender(self, s): return self._S()
+    def revoke(self, sid): return True
+
+class PermissiveAuthz:
+    def check(self,*a,**k): return None
+    def can(self,*a,**k): return True
+    def permission_codes(self, u): return []
+    def roles(self, u): return []
+    def invalidate(self,*a,**k): pass
+
+class PermissiveAM:
+    def __init__(self): self.authorization = PermissiveAuthz()
+
+handler = WhatsAppCommandHandler(
+    repository=FakeRepo(),
+    session_manager=FakeSessionMgr(),
+    access_manager=PermissiveAM(),
+)
+
+# Mock piutang report
+fake = MagicMock()
+fake.generate = MagicMock(side_effect=[
+    # Call 1: generate(None, 'compact', ...)
+    {'status':'SUCCESS','message':'COMPACT_MSG',
+     'compact_list':[{'index':1,'agen':'KAMAL'},
+                     {'index':2,'agen':'CITRA'}]},
+    # Call 2: generate('KAMAL', 'drill_down', ...)
+    {'status':'SUCCESS','message':'DRILL_KAMAL_MSG'},
+])
+handler._piutang_report = fake
+
+# ─── MOCK DIPERBAIKI: lengkapi is_unknown & assistant_reply ───
+handler._nlu_pipeline = MagicMock()
+handler._nlu_pipeline.resolve = MagicMock(return_value=SimpleNamespace(
+    is_unknown=False,          # ← FIX: property NLUResult
+    layer='pattern',
+    intent='laporan piutang',
+    entity='piutang',
+    confidence=0.95,
+    slots=SimpleNamespace(
+        shift=None, sheet=None, product=None, vehicle=None,
+        status=None, date_preset=None, parameter_type=None,
+        date=None, missing=[],
+    ),
+    assistant_reply=None,      # ← FIX: diakses langsung oleh handle()
+))
+
+SENDER = '6281234567890'
+
+# Langkah 1: user kirim 'piutang semua agen' → compact
+res1 = handler.handle(SimpleNamespace(
+    raw_text='piutang semua agen',
+    command='piutang semua agen',
+    user_id='USR0001', sender=SENDER,
+))
+assert res1['message'] == 'COMPACT_MSG', res1
+ctx1 = handler.context_manager.get(SENDER) or {}
+assert ctx1.get('action') == 'piutang_compact_pending', ctx1
+assert len(ctx1.get('compact_list') or []) == 2
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ # ─── Test #6 — E2E compact → drill-down (mock diperbaiki) ───
+python -c "
+from unittest.mock import MagicMock
+from types import SimpleNamespace
+from src.whatsapp.command_handler import WhatsAppCommandHandler
+
+class FakeRepo:
+    def all(self): return []
+
+class FakeSessionMgr:
+    class _S:
+        def __init__(self):
+            self.user_id='USR0001'; self.session_id='S1'
+    def get_by_sender(self, s): return self._S()
+    def revoke(self, sid): return True
+
+class PermissiveAuthz:
+    def check(self,*a,**k): return None
+    def can(self,*a,**k): return True
+    def permission_codes(self, u): return []
+    def roles(self, u): return []
+    def invalidate(self,*a,**k): pass
+
+class PermissiveAM:
+    def __init__(self): self.authorization = PermissiveAuthz()
+
+handler = WhatsAppCommandHandler(
+    repository=FakeRepo(),
+    session_manager=FakeSessionMgr(),
+    access_manager=PermissiveAM(),
+)
+
+# Mock piutang report
+fake = MagicMock()
+fake.generate = MagicMock(side_effect=[
+    # Call 1: generate(None, 'compact', ...)
+    {'status':'SUCCESS','message':'COMPACT_MSG',
+     'compact_list':[{'index':1,'agen':'KAMAL'},
+                     {'index':2,'agen':'CITRA'}]},
+    # Call 2: generate('KAMAL', 'drill_down', ...)
+    {'status':'SUCCESS','message':'DRILL_KAMAL_MSG'},
+])
+handler._piutang_report = fake
+
+# ─── MOCK DIPERBAIKI: lengkapi is_unknown & assistant_reply ───
+handler._nlu_pipeline = MagicMock()
+handler._nlu_pipeline.resolve = MagicMock(return_value=SimpleNamespace(
+    is_unknown=False,          # ← FIX: property NLUResult
+    layer='pattern',
+    intent='laporan piutang',
+    entity='piutang',
+    confidence=0.95,
+    slots=SimpleNamespace(
+        shift=None, sheet=None, product=None, vehicle=None,
+        status=None, date_preset=None, parameter_type=None,
+        date=None, missing=[],
+    ),
+    assistant_reply=None,      # ← FIX: diakses langsung oleh handle()
+))
+
+SENDER = '6281234567890'
+
+# Langkah 1: user kirim 'piutang semua agen' → compact
+res1 = handler.handle(SimpleNamespace(
+    raw_text='piutang semua agen',
+    command='piutang semua agen',
+    user_id='USR0001', sender=SENDER,
+))
+assert res1['message'] == 'COMPACT_MSG', res1
+ctx1 = handler.context_manager.get(SENDER) or {}
+assert ctx1.get('action') == 'piutang_compact_pending', ctx1
+assert len(ctx1.get('compact_list') or []) == 2
+print('[OK] Step 1 — compact dispatched, context =', ctx1.get('action'))
+
+# Langkah 2: user kirim '1' → drill-down KAMAL
+res2 = handler.handle(SimpleNamespace(
+    raw_text='1', command='1',
+    user_id='USR0001', sender=SENDER,
+))
+assert res2['message'] == 'DRILL_KAMAL_MSG', res2
+last_call = fake.generate.call_args_list[-1]
+assert last_call[0][0] == 'KAMAL', last_call
+assert last_call[0][1] == 'drill_down', last_call
+print('[OK] Step 2 — drill-down: generate(\"KAMAL\", \"drill_down\")')
+
+# Langkah 3: user kirim 'piutang citra' setelah drill → drill CITRA
+# (context sudah clear, jadi ini panggilan generate baru)
+fake.generate.return_value = {'status':'SUCCESS','message':'DRILL_CITRA_MSG'}
+res3 = handler.handle(SimpleNamespace(
+    raw_text='piutang citra', command='piutang citra',
+    user_id='USR0001', sender=SENDER,
+))
+assert res3['message'] == 'DRILL_CITRA_MSG', res3
+last_call = fake.generate.call_args_list[-1]
+assert last_call[0][0] == 'citra', last_call
+assert last_call[0][1] == 'drill_down', last_call
+print('[OK] Step 3 — piutang citra: generate(\"citra\", \"drill_down\")')
+
+# Langkah 4: user kirim 'batal' saat context compact aktif
+res4a = handler.handle(SimpleNamespace(
+    raw_text='piutang semua agen', command='piutang semua agen',
+    user_id='USR0001', sender=SENDER,
+))
+ctx = handler.context_manager.get(SENDER) or {}
+assert ctx.get('action') == 'piutang_compact_pending', ctx
+res4b = handler.handle(SimpleNamespace(
+    raw_text='batal', command='batal',
+    user_id='USR0001', sender=SENDER,
+))
+assert res4b.get('status') == 'MENU', res4b
+ctx_after = handler.context_manager.get(SENDER) or {}
+assert ctx_after.get('action') != 'piutang_compact_pending', ctx_after
+print('[OK] Step 4 — batal keluar dari context compact')
+
+print()
+print('[OK] Test #6 — E2E compact → drill-down → drill piutang<name> → batal')
+"
+[OK] Step 1 — compact dispatched, context = piutang_compact_pending
+[OK] Step 2 — drill-down: generate("KAMAL", "drill_down")
+Traceback (most recent call last):
+  File "<string>", line 92, in <module>
+    assert res3['message'] == 'DRILL_CITRA_MSG', res3
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'status': 'CLARIFICATION', 'message': '❓ *Apakah maksud Anda?*\n\n1. laporan piutang\n2. input piutang\n\nBalas dengan nomor 1-2, atau *BATAL* untuk membatalkan.'}
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ 
+
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python -c "
+from src.whatsapp.klarifikasi import (
+    detect_klarifikasi_labels,
+    KLARIFIKASI_STATE,
+    KLARIFIKASI_REGISTRY,
+    KLARIFIKASI_TRIGGERS,
+    registry_label_lookup,
+    format_menu,
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python -c "
+from unittest.mock import MagicMock
+from types import SimpleNamespace
+from src.whatsapp.command_handler import WhatsAppCommandHandler
+
+class FakeRepo:
+    def all(self): return []
+class FakeSessionMgr:
+    class _S:
+        def __init__(self):
+            self.user_id='USR0001'; self.session_id='S1'
+    def get_by_sender(self, s): return self._S()
+    def revoke(self, sid): return True
+class PermissiveAuthz:
+    def check(self,*a,**k): return None
+    def can(self,*a,**k): return True
+    def permission_codes(self, u): return []
+    def roles(self, u): return []
+    def invalidate(self,*a,**k): pass
+class PermissiveAM:
+    def __init__(self): self.authorization = PermissiveAuthz()
+
+handler = WhatsAppCommandHandler(
+    repository=FakeRepo(),
+    session_manager=FakeSessionMgr(),
+    access_manager=PermissiveAM(),
+)
+
+# [FIX-FIXTURE] side_effect = FUNCTION (stateless per-call), bukan list.
+COMPACT_LIST = [{'index':1,'agen':'KAMAL'},{'index':2,'agen':'CITRA'}]
+def fake_generate(param, ptype, *, filters=None):
+    if ptype == 'compact':
+        return {'status':'SUCCESS','message':'COMPACT_MSG',
+                'compact_list':COMPACT_LIST}
+    if ptype == 'drill_down' and str(param) == 'KAMAL':
+        return {'status':'SUCCESS','message':'DRILL_KAMAL_MSG'}
+    if ptype == 'drill_down' and str(param).lower() == 'citra':
+        return {'status':'SUCCESS','message':'DRILL_CITRA_MSG'}
+    return {'status':'SUCCESS','message':f'UNKNOWN({param},{ptype})'}
+fake = MagicMock()
+fake.generate = MagicMock(side_effect=fake_generate)
+handler._piutang_report = fake
+
+handler._nlu_pipeline = MagicMock()
+handler._nlu_pipeline.resolve = MagicMock(return_value=SimpleNamespace(
+    is_unknown=False, layer='pattern',
+    intent='laporan piutang', entity='piutang', confidence=0.95,
+    slots=SimpleNamespace(
+        shift=None, sheet=None, product=None, vehicle=None,
+        status=None, date_preset=None, parameter_type=None,
+        date=None, missing=[]),
+    assistant_reply=None,
+))
+
+SENDER = '6281234567890'
+
+# Step 1: 'piutang semua agen' → compact + set context
+res1 = handler.handle(SimpleNamespace(
+    raw_text='piutang semua agen', command='piutang semua agen',
+    user_id='USR0001', sender=SENDER))
+assert res1['message'] == 'COMPACT_MSG', res1
+ctx1 = handler.context_manager.get(SENDER) or {}
+assert ctx1.get('action') == 'piutang_compact_pending', ctx1
+print('[OK] Step 1 — compact + context set')
+
+# Step 2: '1' → drill_down KAMAL, context cleared
+res2 = handler.handle(SimpleNamespace(
+    raw_text='1', command='1', user_id='USR0001', sender=SENDER))
+assert res2['message'] == 'DRILL_KAMAL_MSG', res2
+last = fake.generate.call_args_list[-1]
+assert last[0][0] == 'KAMAL' and last[0][1] == 'drill_down', last
+print('[OK] Step 2 — drill KAMAL (context cleared)')
+
+# Step 3: 'piutang citra' → drill_down CITRA (query baru, tanpa context)
+res3 = handler.handle(SimpleNamespace(
+    raw_text='piutang citra', command='piutang citra',
+    user_id='USR0001', sender=SENDER))
+assert res3['message'] == 'DRILL_CITRA_MSG', res3
+last = fake.generate.call_args_list[-1]
+assert last[0][0] == 'citra' and last[0][1] == 'drill_down', last
+print('[OK] Step 3 — piutang citra → drill_down')
+
+# Step 4a: 'piutang semua agen' lagi → compact + context
+handler.handle(SimpleNamespace(
+    raw_text='piutang semua agen', command='piutang semua agen',
+    user_id='USR0001', sender=SENDER))
+ctx = handler.context_manager.get(SENDER) or {}
+assert ctx.get('action') == 'piutang_compact_pending', ctx
+print('[OK] Step 4a — compact re-established')
+
+# Step 4b: 'batal' → keluar dari context
+res4b = handler.handle(SimpleNamespace(
+    raw_text='batal', command='batal',
+    user_id='USR0001', sender=SENDER))
+assert res4b.get('status') == 'MENU', res4b
+ctx_after = handler.context_manager.get(SENDER) or {}
+assert ctx_after.get('action') != 'piutang_compact_pending', ctx_after
+print('[OK] Step 4b — batal keluar dari context')
+
+print()
+print('[OK] Test #6 — E2E compact → drill → piutang<nama> → batal')
+"
+[OK] Step 1 — compact + context set
+[OK] Step 2 — drill KAMAL (context cleared)
+Traceback (most recent call last):
+  File "<string>", line 78, in <module>
+    assert res3['message'] == 'DRILL_CITRA_MSG', res3
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'status': 'SUCCESS', 'message': 'UNKNOWN(None,None)'}
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python -c "
+from src.services.query_filter import find_parameter
+from src.whatsapp.klarifikasi import detect_klarifikasi_labels
+
+# [FIX-PIUTANG-NAME] 'piutang <nama>' → drill_down (scenario 8)
+for t in ('piutang KAMAL', 'piutang citra', 'piutang pak ovral'):
+    p, pt = find_parameter(t)
+    assert pt == 'drill_down', (t, p, pt)
+print('[OK] piutang <nama> → drill_down')
+
+# 'laporan piutang <nama>' → name (scenario 1-4)
+p, pt = find_parameter('laporan piutang kamal')
+assert (p, pt) == ('kamal', 'name'), (p, pt)
+print('[OK] laporan piutang <nama> → name')
+
+# Mode summary/compact tetap
+assert find_parameter('total piutang') == (None, 'summary')
+assert find_parameter('piutang semua agen') == (None, 'compact')
+print('[OK] mode summary/compact OK')
+
+# Klarifikasi: 'piutang <nama>' TIDAK ambigu
+for t in ('piutang KAMAL', 'piutang citra', 'piutang pak ovral'):
+    lbl = detect_klarifikasi_labels(t)
+    assert lbl == [], (t, lbl)
+print('[OK] klarifikasi: piutang <nama> NOT ambiguous')
+
+# Klarifikasi: bare 'piutang' TETAP ambigu
+assert detect_klarifikasi_labels('piutang') == ['laporan piutang','input piutang']
+print('[OK] klarifikasi: bare piutang TETAP ambiguous')
+
+# Klarifikasi: mode tokens tetap tidak ambigu
+for t in ('piutang semua agen','total piutang','list piutang'):
+    assert detect_klarifikasi_labels(t) == [], t
+print('[OK] klarifikasi: mode tokens NOT ambiguous')
+"
+[OK] piutang <nama> → drill_down
+[OK] laporan piutang <nama> → name
+[OK] mode summary/compact OK
+[OK] klarifikasi: piutang <nama> NOT ambiguous
+[OK] klarifikasi: bare piutang TETAP ambiguous
+[OK] klarifikasi: mode tokens NOT ambiguous
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ 
+
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ cat > /tmp/verify_piutang_e2e.py << 'PYEOF'
+from unittest.mock import MagicMock
+from types import SimpleNamespace
+from src.whatsapp.command_handler import WhatsAppCommandHandler
+
+class FakeRepo:
+    def all(self): return []
+class FakeSessionMgr:
+    class _S:
+        def __init__(self):
+            self.user_id='USR0001'; self.session_id='S1'
+    def get_by_sender(self, s): return self._S()
+    def revoke(self, sid): return True
+class PermissiveAuthz:
+    def check(self,*a,**k): return None
+    def can(self,*a,**k): return True
+    def permission_codes(self, u): return []
+    def roles(self, u): return []
+    def invalidate(self,*a,**k): pass
+class PermissiveAM:
+    def __init__(self): self.authorization = PermissiveAuthz()
+
+handler = WhatsAppCommandHandler(
+    repository=FakeRepo(),
+    session_manager=FakeSessionMgr(),
+    access_manager=PermissiveAM(),
+)
+
+COMPACT_LIST = [
+    {'index':1,'agen':'KAMAL'},
+    {'index':2,'agen':'CITRA'},
+]
+def fake_generate(param, ptype, *, filters=None):
+    if ptype == 'compact':
+        return {'status':'SUCCESS','message':'COMPACT_MSG',
+                'compact_list':COMPACT_LIST}
+    if ptype == 'drill_down' and str(param).upper() == 'KAMAL':
+        return {'status':'SUCCESS','message':'DRILL_KAMAL_MSG'}
+    if ptype == 'drill_down' and str(param).lower() == 'citra':
+        return {'status':'SUCCESS','message':'DRILL_CITRA_MSG'}
+    return {'status':'SUCCESS','message':f'UNKNOWN({param},{ptype})'}
+fake = MagicMock()
+fake.generate = MagicMock(side_effect=fake_generate)
+handler._piutang_report = fake
+
+handler._nlu_pipeline = MagicMock()
+handler._nlu_pipeline.resolve = MagicMock(return_value=SimpleNamespace(
+    is_unknown=False, layer='pattern',
+    intent='laporan piutang', entity='piutang', confidence=0.95,
+    slots=SimpleNamespace(
+        shift=None, sheet=None, product=None, vehicle=None,
+        status=None, date_preset=None, parameter_type=None,
+        date=None, missing=[]),
+    assistant_reply=None,
+))
+
+SENDER = '6281234567890'
+
+# Step 1
+res1 = handler.handle(SimpleNamespace(
+    raw_text='piutang semua agen', command='piutang semua agen',
+    user_id='USR0001', sender=SENDER))
+assert res1['message'] == 'COMPACT_MSG', res1
+assert (handler.context_manager.get(SENDER) or {}).get('action') == 'piutang_compact_pending'
+print('[OK] Step 1 — compact + context set')
+
+# Step 2
+res2 = handler.handle(SimpleNamespace(
+    raw_text='1', command='1',
+    user_id='USR0001', sender=SENDER))
+assert res2['message'] == 'DRILL_KAMAL_MSG', res2
+print('[OK] Step 2 — drill KAMAL via compact context')
+
+# Step 3 — INI YANG GAGAL SEBELUM PATCH
+res3 = handler.handle(SimpleNamespace(
+    raw_text='piutang citra', command='piutang citra',
+    user_id='USR0001', sender=SENDER))
+assert res3['message'] == 'DRILL_CITRA_MSG', res3
+print('[OK] Step 3 — piutang citra → drill_down')
+
+# Step 4a
+handler.handle(SimpleNamespace(
+    raw_text='piutang semua agen', command='piutang semua agen',
+    user_id='USR0001', sender=SENDER))
+assert (handler.context_manager.get(SENDER) or {}).get('action') == 'piutang_compact_pending'
+print('[OK] Step 4a — compact re-established')
+
+# Step 4b
+res4b = handler.handle(SimpleNamespace(
+    raw_text='batal', command='batal',
+    user_id='USR0001', sender=SENDER))
+assert res4b.get('status') == 'MENU', res4b
+assert (handler.context_manager.get(SENDER) or {}).get('action') != 'piutang_compact_pending'
+print('[OK] Step 4b — batal keluar dari context')
+
+# Sanity: 'laporan piutang kamal hari ini' tetap ptype='today'
+res_t = handler.handle(SimpleNamespace(
+    raw_text='laporan piutang kamal hari ini',
+    command='laporan piutang kamal hari ini',
+    user_id='USR0001', sender=SENDER))
+# RuleIntentParser akan parse ini; mock NLU override → tipe apapun
+# Cukup pastikan tidak crash
+print('[OK] Tidak crash untuk laporan piutang kamal hari ini')
+
+print()
+print('[OK] Semua E2E piutang lulus')
+PYEOF
+python /tmp/verify_piutang_e2e.py
+Traceback (most recent call last):
+  File "/tmp/verify_piutang_e2e.py", line 3, in <module>
+    from src.whatsapp.command_handler import WhatsAppCommandHandler
+ModuleNotFoundError: No module named 'src'
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ 

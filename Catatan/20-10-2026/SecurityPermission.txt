@@ -1,0 +1,464 @@
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m Testing.verify_request01
+
+=== security.permission: module ===
+  audit_log            2
+  chat_log             3
+  customer             4
+  invoice              5
+  komisi               6
+  output               4
+  pembayaran           5
+  pengiriman           6
+  penjualan            5
+  permissions          4
+  produk               4
+  produksi             7
+  reference            4
+  reports              2
+  request              6
+  riject               5
+  roles                4
+  setting              4
+  user_scope           4
+  users                10
+
+=== Permission yang direferensikan codebase tetapi TIDAK ada di DB ===
+  - audit_log.create
+  - categories.create
+  - categories.delete
+  - categories.read
+  - categories.update
+  - customers.create
+  - customers.delete
+  - customers.read
+  - customers.update
+  - outputs.create
+  - outputs.delete
+  - outputs.read
+  - outputs.update
+  - permissions.delete
+  - requests.create
+  - requests.delete
+  - requests.read
+  - requests.update
+  - roles.delete
+  - units.create
+  - units.delete
+  - units.read
+  - units.update
+  - user_roles.create
+  - user_roles.delete
+  - user_roles.read
+  - user_roles.update
+  - user_scopes.create
+  - user_scopes.delete
+  - user_scopes.read
+  - user_scopes.update
+
+=== Permission yang ada di DB tetapi tidak ada di daftar referensi ===
+  + audit_log.export
+  + chat_log.create
+  + chat_log.export
+  + chat_log.read
+  + customer.create
+  + customer.disable
+  + customer.read
+  + customer.update
+  + invoice.create
+  + komisi.approve
+  + komisi.pay
+  + output.create
+  + output.manage
+  + output.read
+  + output.update
+  + pembayaran.verify
+  + pengiriman.assign_driver
+  + penjualan.approve
+  + penjualan.cancel
+  + permissions.disable
+  + produksi.approve
+  + produksi.submit
+  + produksi.validate
+  + reference.create
+  + reference.disable
+  + reference.read
+  + reference.update
+  + reports.export
+  + reports.read
+  + request.approve
+  + request.cancel
+  + request.create
+  + request.read
+  + request.reject
+  + request.update
+  + riject.verify
+  + roles.disable
+  + setting.create
+  + setting.disable
+  + setting.read
+  + setting.update
+  + user_scope.create
+  + user_scope.disable
+  + user_scope.read
+  + user_scope.update
+  + users.activate
+  + users.assign_role
+  + users.deactivate
+  + users.delete
+  + users.remove_role
+  + users.reset_password
+
+=== User / Role ===
+  user_id       : USR0001
+  username      : Ken98
+  status        : AKTIF
+  scope_required: None
+  role_id       : ROLE005
+  role_code     : DEVELOPER_IT
+  role_name     : Developer (IT)
+  full_access   : True
+
+=== Authorization ===
+  has_full_access_role(USR0001) = True
+  can(USR0001, 'invoice.read') = True
+  can(USR0001, 'komisi.read') = True
+
+=== Patch command_handler ===
+  [FAIL] klarifikasi laporan agen
+  [FAIL] guard session penagihan
+  [FAIL] guard session komisi
+  [FAIL] tidak fallback sender penagihan
+
+=== RINGKASAN ===
+  ADA YANG GAGAL — lihat detail di atas
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -c "
+from sqlalchemy import text
+from src.database.connection import pg_engine
+with pg_engine.connect() as c:
+    rows = c.execute(text('''
+        SELECT rp.role_id, p.permission_code
+          FROM security.role_permission rp
+          JOIN security.permission p ON p.permission_id = rp.permission_id
+         WHERE rp.status IN ('AKTIF','ACTIVE')
+         ORDER BY rp.role_id, p.permission_code
+    ''')).fetchall()
+    for r in rows:
+        print(r.role_id, r.permission_code)
+"
+ROLE001 audit_log.export
+ROLE001 audit_log.read
+ROLE001 chat_log.create
+ROLE001 chat_log.export
+ROLE001 chat_log.read
+ROLE001 customer.create
+ROLE001 customer.disable
+ROLE001 customer.read
+ROLE001 customer.update
+ROLE001 invoice.approve
+ROLE001 invoice.create
+ROLE001 invoice.read
+ROLE001 invoice.update
+ROLE001 invoice.void
+ROLE001 komisi.approve
+ROLE001 komisi.cancel
+ROLE001 komisi.create
+ROLE001 komisi.pay
+ROLE001 komisi.read
+ROLE001 komisi.update
+ROLE001 output.create
+ROLE001 output.manage
+ROLE001 output.read
+ROLE001 output.update
+ROLE001 pembayaran.cancel
+ROLE001 pembayaran.create
+ROLE001 pembayaran.read
+ROLE001 pembayaran.update
+ROLE001 pembayaran.verify
+ROLE001 pengiriman.assign_driver
+ROLE001 pengiriman.cancel
+ROLE001 pengiriman.create
+ROLE001 pengiriman.read
+ROLE001 pengiriman.update
+ROLE001 pengiriman.verify
+ROLE001 penjualan.approve
+ROLE001 penjualan.cancel
+ROLE001 penjualan.create
+ROLE001 penjualan.read
+ROLE001 penjualan.update
+ROLE001 permissions.create
+ROLE001 permissions.disable
+ROLE001 permissions.read
+ROLE001 permissions.update
+ROLE001 produk.create
+ROLE001 produk.disable
+ROLE001 produk.read
+ROLE001 produksi.approve
+ROLE001 produksi.create
+ROLE001 produksi.delete
+ROLE001 produksi.read
+ROLE001 produksi.submit
+ROLE001 produksi.update
+ROLE001 produksi.validate
+ROLE001 produk.update
+ROLE001 reference.create
+ROLE001 reference.disable
+ROLE001 reference.read
+ROLE001 reference.update
+ROLE001 reports.export
+ROLE001 reports.read
+ROLE001 request.approve
+ROLE001 request.cancel
+ROLE001 request.create
+ROLE001 request.read
+ROLE001 request.reject
+ROLE001 request.update
+ROLE001 riject.cancel
+ROLE001 riject.create
+ROLE001 riject.read
+ROLE001 riject.update
+ROLE001 riject.verify
+ROLE001 roles.create
+ROLE001 roles.disable
+ROLE001 roles.read
+ROLE001 roles.update
+ROLE001 setting.create
+ROLE001 setting.disable
+ROLE001 setting.read
+ROLE001 setting.update
+ROLE001 users.activate
+ROLE001 users.assign_role
+ROLE001 user_scope.create
+ROLE001 user_scope.disable
+ROLE001 user_scope.read
+ROLE001 user_scope.update
+ROLE001 users.create
+ROLE001 users.deactivate
+ROLE001 users.delete
+ROLE001 users.disable
+ROLE001 users.read
+ROLE001 users.remove_role
+ROLE001 users.reset_password
+ROLE001 users.update
+ROLE002 audit_log.read
+ROLE002 pengiriman.assign_driver
+ROLE002 pengiriman.read
+ROLE002 pengiriman.update
+ROLE002 pengiriman.verify
+ROLE002 reports.read
+ROLE002 riject.read
+ROLE002 riject.verify
+ROLE003 invoice.approve
+ROLE003 invoice.create
+ROLE003 invoice.read
+ROLE003 invoice.update
+ROLE003 invoice.void
+ROLE003 komisi.approve
+ROLE003 komisi.cancel
+ROLE003 komisi.create
+ROLE003 komisi.pay
+ROLE003 komisi.read
+ROLE003 komisi.update
+ROLE003 pembayaran.cancel
+ROLE003 pembayaran.create
+ROLE003 pembayaran.read
+ROLE003 pembayaran.update
+ROLE003 pembayaran.verify
+ROLE003 penjualan.approve
+ROLE003 penjualan.create
+ROLE003 penjualan.read
+ROLE003 penjualan.update
+ROLE003 reports.export
+ROLE003 reports.read
+ROLE004 audit_log.read
+ROLE004 customer.create
+ROLE004 customer.disable
+ROLE004 customer.read
+ROLE004 customer.update
+ROLE004 invoice.read
+ROLE004 pengiriman.create
+ROLE004 pengiriman.read
+ROLE004 pengiriman.update
+ROLE004 penjualan.read
+ROLE004 produk.create
+ROLE004 produk.disable
+ROLE004 produk.read
+ROLE004 produk.update
+ROLE004 request.approve
+ROLE004 request.create
+ROLE004 request.read
+ROLE004 request.reject
+ROLE004 request.update
+ROLE005 audit_log.export
+ROLE005 audit_log.read
+ROLE005 chat_log.create
+ROLE005 chat_log.export
+ROLE005 chat_log.read
+ROLE005 customer.create
+ROLE005 customer.disable
+ROLE005 customer.read
+ROLE005 customer.update
+ROLE005 invoice.approve
+ROLE005 invoice.create
+ROLE005 invoice.read
+ROLE005 invoice.update
+ROLE005 invoice.void
+ROLE005 komisi.approve
+ROLE005 komisi.cancel
+ROLE005 komisi.create
+ROLE005 komisi.pay
+ROLE005 komisi.read
+ROLE005 komisi.update
+ROLE005 output.create
+ROLE005 output.manage
+ROLE005 output.read
+ROLE005 output.update
+ROLE005 pembayaran.cancel
+ROLE005 pembayaran.create
+ROLE005 pembayaran.read
+ROLE005 pembayaran.update
+ROLE005 pembayaran.verify
+ROLE005 pengiriman.assign_driver
+ROLE005 pengiriman.cancel
+ROLE005 pengiriman.create
+ROLE005 pengiriman.read
+ROLE005 pengiriman.update
+ROLE005 pengiriman.verify
+ROLE005 penjualan.approve
+ROLE005 penjualan.cancel
+ROLE005 penjualan.create
+ROLE005 penjualan.read
+ROLE005 penjualan.update
+ROLE005 permissions.create
+ROLE005 permissions.disable
+ROLE005 permissions.read
+ROLE005 permissions.update
+ROLE005 produk.create
+ROLE005 produk.disable
+ROLE005 produk.read
+ROLE005 produksi.approve
+ROLE005 produksi.create
+ROLE005 produksi.delete
+ROLE005 produksi.read
+ROLE005 produksi.submit
+ROLE005 produksi.update
+ROLE005 produksi.validate
+ROLE005 produk.update
+ROLE005 reference.create
+ROLE005 reference.disable
+ROLE005 reference.read
+ROLE005 reference.update
+ROLE005 reports.export
+ROLE005 reports.read
+ROLE005 request.approve
+ROLE005 request.cancel
+ROLE005 request.create
+ROLE005 request.read
+ROLE005 request.reject
+ROLE005 request.update
+ROLE005 riject.cancel
+ROLE005 riject.create
+ROLE005 riject.read
+ROLE005 riject.update
+ROLE005 riject.verify
+ROLE005 roles.create
+ROLE005 roles.disable
+ROLE005 roles.read
+ROLE005 roles.update
+ROLE005 setting.create
+ROLE005 setting.disable
+ROLE005 setting.read
+ROLE005 setting.update
+ROLE005 users.activate
+ROLE005 users.assign_role
+ROLE005 user_scope.create
+ROLE005 user_scope.disable
+ROLE005 user_scope.read
+ROLE005 user_scope.update
+ROLE005 users.create
+ROLE005 users.deactivate
+ROLE005 users.delete
+ROLE005 users.disable
+ROLE005 users.read
+ROLE005 users.remove_role
+ROLE005 users.reset_password
+ROLE005 users.update
+ROLE006 produksi.create
+ROLE006 produksi.read
+ROLE006 produksi.submit
+ROLE006 produksi.update
+ROLE006 request.create
+ROLE006 request.read
+ROLE006 riject.create
+ROLE007 produksi.approve
+ROLE007 produksi.create
+ROLE007 produksi.read
+ROLE007 produksi.submit
+ROLE007 produksi.update
+ROLE007 produksi.validate
+ROLE007 reports.read
+ROLE007 riject.read
+ROLE007 riject.verify
+ROLE008 invoice.approve
+ROLE008 invoice.create
+ROLE008 invoice.read
+ROLE008 invoice.update
+ROLE008 invoice.void
+ROLE008 komisi.approve
+ROLE008 komisi.cancel
+ROLE008 komisi.create
+ROLE008 komisi.pay
+ROLE008 komisi.read
+ROLE008 komisi.update
+ROLE008 pembayaran.cancel
+ROLE008 pembayaran.create
+ROLE008 pembayaran.read
+ROLE008 pembayaran.update
+ROLE008 pembayaran.verify
+ROLE008 pengiriman.read
+ROLE008 pengiriman.update
+ROLE008 penjualan.approve
+ROLE008 penjualan.create
+ROLE008 penjualan.read
+ROLE008 penjualan.update
+ROLE008 reports.export
+ROLE008 reports.read
+ROLE008 request.create
+ROLE008 request.read
+ROLE009 audit_log.read
+ROLE009 invoice.read
+ROLE009 invoice.update
+ROLE009 komisi.read
+ROLE009 pembayaran.read
+ROLE009 pembayaran.update
+ROLE009 pembayaran.verify
+ROLE009 penjualan.read
+ROLE009 penjualan.update
+ROLE009 produksi.read
+ROLE009 produksi.validate
+ROLE009 reports.export
+ROLE009 reports.read
+ROLE009 riject.read
+ROLE009 riject.verify
+ROLE010 invoice.approve
+ROLE010 invoice.create
+ROLE010 invoice.read
+ROLE010 invoice.update
+ROLE010 invoice.void
+ROLE010 komisi.approve
+ROLE010 komisi.cancel
+ROLE010 komisi.create
+ROLE010 komisi.pay
+ROLE010 komisi.read
+ROLE010 komisi.update
+ROLE010 pembayaran.cancel
+ROLE010 pembayaran.create
+ROLE010 pembayaran.read
+ROLE010 pembayaran.update
+ROLE010 pembayaran.verify
+ROLE010 penjualan.approve
+ROLE010 penjualan.create
+ROLE010 penjualan.read
+ROLE010 penjualan.update
+ROLE010 reports.export
+ROLE010 reports.read
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ 

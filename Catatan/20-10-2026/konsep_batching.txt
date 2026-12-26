@@ -1,0 +1,114 @@
+def derive_batch_records(
+    staging_by_agen: dict[str, list[DerivedStagingRow]],
+    agen_records: dict[str, DerivedAgen],
+) -> list[DerivedBatch]:
+    if not staging_by_agen:
+        return []
+
+    out: list[DerivedBatch] = []
+    seq = 0
+
+    for agen in sorted(staging_by_agen.keys(), key=lambda s: s.casefold()):
+        rows = staging_by_agen[agen]
+        termin_hari = (
+            agen_records[agen].termin_hari
+            if agen in agen_records
+            else DEFAULT_TERMIN
+        )
+        termin_hari_eff = max(int(termin_hari or DEFAULT_TERMIN), 1)
+
+        ignore_month = (
+            agen_records[agen].ignore_month_boundary
+            if agen in agen_records
+            else False
+        )
+
+        per_cust: dict[str, list[tuple[date, int, DerivedStagingRow]]] = defaultdict(list)
+        for r in rows:
+            if r.tanggal is None:
+                continue
+            per_cust[r.nama_customer].append((r.tanggal, r.master_id, r))
+
+        for cust in sorted(per_cust.keys(), key=lambda s: s.casefold()):
+            items = per_cust[cust]
+            items.sort(key=lambda x: (x[0], x[1]))
+            chunks: list[list[tuple[date, int, DerivedStagingRow]]] = []
+            current: list[tuple[date, int, DerivedStagingRow]] = []
+            pb_customer = 0.0
+
+            for idx, item in enumerate(items):
+                _, _, row = item
+                jumlah = float(row.jumlah or 0.0)
+                pembayaran = float(row.pembayaran or 0.0)
+                pb_customer = jumlah + pb_customer - pembayaran
+                current.append(item)
+                remaining = items[idx + 1:]
+
+                # (1) R3: pembayaran melunasi piutang → tutup SEGERA.
+                #     SELALU berlaku (bukan month-boundary logic).
+                if _reset(pb_customer):
+                    chunks.append(current)
+                    current = []
+                    pb_customer = 0.0
+                    continue
+
+                # (2) R2.1: month-boundary.
+                #     [FIX-MONTH-BOUNDARY-COALESCING] Bila
+                #     `ignore_month=TRUE`, month-end forcing dilewati
+                #     — batch hanya tutup karena (1) reset piutang
+                #     atau (3) count-based termin_hari.
+                if not ignore_month and _is_last_transaction_of_month(items, idx):
+                    chunks.append(current)
+                    current = []
+                    pb_customer = 0.0
+                    continue
+
+                # (3) R2: count-based.
+                #     [FIX-MONTH-BOUNDARY-COALESCING] Coalescing tail
+                #     hanya berlaku bila `ignore_month=FALSE`. Bila
+                #     TRUE → setiap batch full langsung ditutup.
+                if len(current) >= termin_hari_eff:
+                    if ignore_month or not _is_last_batch_of_month(
+                        current, remaining, termin_hari_eff,
+                    ):
+                        chunks.append(current)
+                        current = []
+                        pb_customer = 0.0
+
+            if current:
+                chunks.append(current)
+
+            for chunk in chunks:
+                if not chunk:
+                    continue
+                seq += 1
+                batch_id = f"{seq:04d}"
+                _tm = chunk[0][0]
+                _ts = chunk[-1][0]
+                tanggal_mulai = _tm if _tm != date.min else None
+                tanggal_selesai = _ts if _ts != date.min else None
+                total = sum((r.jumlah or 0.0) for _, _, r in chunk)
+                if tanggal_mulai is not None:
+                    _range = (
+                        f"{tanggal_mulai.strftime('%d-%m-%Y')} s/d "
+                        f"{tanggal_selesai.strftime('%d-%m-%Y')}"
+                    )
+                else:
+                    _range = "(tanggal tidak tersedia)"
+                keterangan = (
+                    f"Batch {batch_id} agen {agen} customer {cust or '-'} "
+                    f"termin {termin_hari} hari, {_range}"
+                )
+                out.append(DerivedBatch(
+                    batch_id=batch_id,
+                    nama_agen=agen,
+                    nama_customer=cust,
+                    termin_hari=termin_hari,
+                    tanggal_mulai=tanggal_mulai,
+                    tanggal_selesai=tanggal_selesai,
+                    keterangan=keterangan,
+                    seq=seq,
+                    total=total,
+                    rows=tuple(r for _, _, r in chunk),
+                ))
+    return out

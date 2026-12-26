@@ -1,0 +1,121 @@
+python - <<'PY'
+from collections import defaultdict
+from src.services.invoice_service import InvoiceService
+from src.adapters.spreadsheet_b.transaksi import pick
+from src.reports.invoice_report import InvoiceReport
+from src.services.validation import is_date
+
+svc = InvoiceService()
+AGEN = "PAK OVRAL"
+
+all_rows = svc.adapter.rows(AGEN)
+print(f"Total ledger rows di sheet {AGEN!r}: {len(all_rows)}")
+
+# ------------------------------------------------------------------
+# 1) Kolom apa saja yang tersedia di ledger row (data-driven, bukan asumsi)
+# ------------------------------------------------------------------
+if all_rows:
+    print("\n--- Kolom yang tersedia di row pertama ---")
+    for k in sorted(all_rows[0].data.keys()):
+        v = all_rows[0].data[k]
+        print(f"  {k!r:32} = {v!r}")
+
+# ------------------------------------------------------------------
+# 2) Sampel 10 baris: date, due_note, JATUH TEMPO, marker, running
+# ------------------------------------------------------------------
+print("\n--- Sampel 10 baris ---")
+hdr = f"{'ROW':>4}  {'TANGGAL':<12}  {'DUE_NOTE':<20}  {'JATUH TEMPO(raw)':<20}  {'MARKER':<20}  {'RUNNING':>15}"
+print(hdr)
+print("-" * len(hdr))
+for r in all_rows[:10]:
+    tanggal    = str(pick(r.data, "date", "") or "")[:12]
+    due_note   = str(pick(r.data, "due_note", "") or "")[:20]
+    raw_jt     = str(r.data.get("JATUH TEMPO") or "")[:20]
+    marker     = str(pick(r.data, "invoice_marker", "") or "")[:20]
+    running    = pick(r.data, "running_receivable", 0)
+    print(f"{r.row_number:>4}  {tanggal:<12}  {due_note:<20}  {raw_jt:<20}  {marker:<20}  {str(running):>15}")
+
+# ------------------------------------------------------------------
+# 3) Berapa banyak nilai TANGGAL VALID di tiap kandidat kolom due_note?
+#    (bukan asumsi; hitung langsung dari data)
+# ------------------------------------------------------------------
+print("\n--- Kandidat kolom due_note: jumlah nilai tanggal valid ---")
+for cand in ("CATATAN JATUH TEMPO", "CATATAN JATUH", "DUE DATE",
+             "TANGGAL JATUH TEMPO", "JATUH TEMPO"):
+    n_present = sum(1 for r in all_rows if cand in r.data)
+    n_valid   = sum(
+        1 for r in all_rows
+        if cand in r.data and r.data.get(cand) not in (None, "")
+        and is_date(r.data.get(cand))
+    )
+    print(f"  {cand!r:24} hadir={n_present:>3}/{len(all_rows)}  tanggal_valid={n_valid:>3}")
+
+# ------------------------------------------------------------------
+# 4) Apa yang benar-benar dikembalikan detect_cycle_from_rows?
+# ------------------------------------------------------------------
+print("\n--- detect_cycle_from_rows(PAK OVRAL) ---")
+cycle, source, detail = svc.adapter.detect_cycle_from_rows(all_rows)
+print(f"cycle={cycle}  source={source!r}")
+print(f"detail={detail}")
+print(f"adapter.batch_size (default) = {svc.adapter.batch_size}")
+
+# ------------------------------------------------------------------
+# 5) _row_due_date() per baris → berapa baris yang None?
+# ------------------------------------------------------------------
+n_with_due    = sum(1 for r in all_rows if svc._row_due_date(r.data) is not None)
+n_without_due = len(all_rows) - n_with_due
+print(f"\n_row_due_date() != None : {n_with_due}/{len(all_rows)}")
+print(f"_row_due_date() == None : {n_without_due}/{len(all_rows)}")
+
+# ------------------------------------------------------------------
+# 6) Grup per sub_agen (kolom AGEN)
+# ------------------------------------------------------------------
+print("\n--- Grup per sub_agen ---")
+grouped = defaultdict(list)
+for r in all_rows:
+    grouped[svc._row_sub_agen(r.data)].append(r)
+for sub, rows in grouped.items():
+    print(f"  sub_agen={sub!r}  rows={len(rows)}")
+
+# ------------------------------------------------------------------
+# 7) _detect_batches_by_jatuh_tempo (metode yang dipakai skrip KAMAL)
+# ------------------------------------------------------------------
+import datetime as _dt
+rows_sorted = sorted(
+    all_rows,
+    key=lambda r: (svc._row_date(r.data) or _dt.datetime.min, r.row_number),
+)
+batches_due = svc._detect_batches_by_jatuh_tempo(rows_sorted)
+print(f"\n_detect_batches_by_jatuh_tempo → {len(batches_due)} batch")
+
+# ------------------------------------------------------------------
+# 8) business_rows() — metode runtime sebenarnya
+# ------------------------------------------------------------------
+print("\n--- business_rows(PAK OVRAL) ---")
+biz = svc.business_rows(AGEN)
+print(f"Total baris invoice: {len(biz)}")
+print()
+print(f"{'NO_INV':<22}  {'BATCH':>5}  {'TGL_AWAL':<12}  "
+      f"{'TOTAL_INV':>15}  {'BAYAR':>15}  {'OUT':>15}  {'RUN':>15}  {'STATUS':<20}")
+print("-" * 130)
+for b in biz:
+    print(f"{str(b['no_inv']):<22}  {str(b['batch_index']):>5}  "
+          f"{str(b['tanggal_awal']):<12}  "
+          f"{b['total_invoice']:>15,.0f}  "
+          f"{b['pembayaran']:>15,.0f}  "
+          f"{b['outstanding']:>15,.0f}  "
+          f"{b['running_balance']:>15,.0f}  "
+          f"{b['status']:<20}")
+
+# ------------------------------------------------------------------
+# 9) Apa yang InvoiceReport._collect(only_unpaid=True) kembalikan?
+# ------------------------------------------------------------------
+print("\n--- InvoiceReport._collect(parameter='PAK OVRAL', only_unpaid=True) ---")
+rep = InvoiceReport()
+rows = rep._collect(parameter=AGEN, parameter_type="name", only_unpaid=True)
+print(f"rows setelah filter only_unpaid: {len(rows)}")
+for r in rows:
+    print(f"  {r['no_inv']:<22} sub={r['sub_agen']:<15} "
+          f"inv={r['total_invoice']:>15,.0f} out={r['outstanding']:>15,.0f} "
+          f"status={r['status']}")
+PY

@@ -1,0 +1,508 @@
+════════════════════════════════════════════════════════════════════════
+LAPORAN STRATEGI REFACTOR — ChatBot-MPA
+Tanggal    : 17 Oktober 2026
+Versi      : 1.0
+Cakupan    : Lapisan Transport, AI, Service, dan Query
+Status     : DRAFT — untuk direview sebelum eksekusi
+════════════════════════════════════════════════════════════════════════
+
+
+────────────────────────────────────────────────────────────────────
+BAGIAN 1 — RINGKASAN EKSEKUTIF
+────────────────────────────────────────────────────────────────────
+
+Refactor ini bertujuan memisahkan tiga tanggung jawab yang saat ini
+bercampur di `src/whatsapp/command_handler.py`:
+
+    1. TRANSPORT   — routing pesan masuk/keluar, UI, dispatch
+    2. AI / NLU    — pemahaman bahasa, konteks percakapan, learning
+    3. SERVICE     — identitas, session, otorisasi, permission
+
+Selain itu, refactor juga menghilangkan duplikasi parser parameter/
+filter antara `src/ai/intent_parser.py` dan `src/services/query_filter.py`,
+serta menyatukan dua file wrapper yang tidak lagi bernilai
+(`src/chatbot/command_handler.py`).
+
+Target akhir:
+    - Satu file = satu tanggung jawab.
+    - Tidak ada duplikasi logika di dua lokasi berbeda.
+    - Semua dependency disuntikkan lewat konstruktor (DI), bukan
+      dibuat di dalam class.
+    - Semua konsumen query building (periode, filter, search, sort,
+      paginate) memakai SATU sumber: `src/services/query_filter.py`.
+
+Estimasi effort   : 5 fase, 8–12 hari kerja efektif
+Estimasi risiko   : MENENGAH (dapat diturunkan dengan migrasi bertahap)
+Backward-compat   : Dijaga dengan deprecation shim selama 1 rilis.
+
+
+────────────────────────────────────────────────────────────────────
+BAGIAN 2 — KONDISI SAAT INI (BASELINE)
+────────────────────────────────────────────────────────────────────
+
+2.1. `src/whatsapp/command_handler.py` (~900 baris)
+     Mencampur:
+       - history percakapan (self._conversation_history, lock)
+       - memory & runtime learning (_get_memory_manager,
+         _get_intent_pattern_resolver, _remember_unrecognized)
+       - NLG Claude (_nlg_generator, _assistant_reply_result)
+       - NLU pipeline (_nlu_pipeline, _get_nlu_pipeline)
+       - identitas (check_identity, _get_user_id)
+       - otorisasi (_authorize)
+       - context percakapan (ContextManager)
+       - dispatch report / wizard / CRUD / menu
+
+2.2. `src/chatbot/command_handler.py` (~140 baris)
+     Hanya wrapper tipis:
+       - delegasi ke WhatsAppCommandHandler
+       - shim authorize() -> True
+       - tidak ada logika bisnis
+
+2.3. `src/whatsapp/natural_language/intent_parser.py`
+     Menentukan action (GREETING, LOGOUT, HELP, MENU, REPORT,
+     INVOICE_DUE, CREATE, READ, UPDATE, DELETE, INPUT, WHOAMI)
+     + ekstraksi entity/parameter/record_id/data.
+     SUDAH mendelegasikan period & filter ke query_filter.
+
+2.4. `src/ai/intent_parser.py`
+     Claude-primary + fallback deterministik.
+     MASIH menulis ulang `_extract_period` dan `_extract_filters`
+     yang secara fungsional DUPLIKAT dengan query_filter.
+
+2.5. `src/services/query_filter.py`
+     Sudah canonical untuk:
+       - find_parameter, find_filters, clean_name
+       - to_number, parse_date, resolve_period
+       - search_*, filter_rows, sort_rows, paginate
+       - ClaudeQueryResolver
+
+
+────────────────────────────────────────────────────────────────────
+BAGIAN 3 — STRATEGI REFACTOR
+────────────────────────────────────────────────────────────────────
+
+3.1. FILE YANG DI-SLIM DOWN
+
+  [3.1.1] src/whatsapp/command_handler.py
+     BUANG:
+       - self._conversation_history, _history_lock,
+         _get_history, _append_history
+       - _nlg_generator, _get_nlg_generator, _assistant_reply_result
+       - _get_memory_manager, _remember_unrecognized
+       - _get_intent_pattern_resolver
+       - _get_nlu_pipeline
+       - check_identity, _get_user_id, _authorize,
+         _resolve_active_user_id
+       - pembuatan ContextManager (pindah ke DI)
+
+     SIMPAN (murni transport/dispatch):
+       - handle()
+       - _command_name()
+       - _handle_*_menu()
+       - _handle_crud, _dispatch_step_action, _execute_nlu_result
+       - _show_help, _unknown_command, _greeting_response
+       - _handle_data_submenu
+       - _handle_klarifikasi
+
+     HASIL: ~900 → ~250 baris.
+
+  [3.1.2] src/ai/intent_parser.py
+     BUANG:
+       - _extract_period()
+       - _extract_filters()
+       - _to_number()
+       - _MONTH_MAP
+
+     SIMPAN:
+       - _call_claude()
+       - _detect_intent_deterministic() — diubah memanggil
+         qf.find_parameter() / qf.find_filters()
+       - parse()
+
+     HASIL: ~700 → ~180 baris; nol duplikasi dengan query_filter.
+
+3.2. FILE YANG DI-MERGE / DIHAPUS
+
+  [3.2.1] src/chatbot/command_handler.py
+     AKSI: Deprecate → Hapus.
+     LANGKAH:
+       Fase 1: ganti isi dengan deprecation shim:
+           from src.whatsapp.command_handler import (
+               WhatsAppCommandHandler as CommandHandler,
+           )
+       Fase 2: update src/chatbot/application.py untuk import
+               langsung ke WhatsAppCommandHandler.
+       Fase 3: hapus file setelah 1 rilis stabil.
+
+  [3.2.2] src/whatsapp/natural_language/intent_parser.py
+     AKSI: PECAH → pindah ke 2 file baru di src/ai/nlu/:
+       - action_router.py       (menentukan ParsedAction)
+       - action_extractor.py    (extract_record_id, extract_fields)
+     Setelah migrasi selesai → HAPUS file lama.
+     CATATAN: TIDAK di-merge langsung ke src/ai/intent_parser.py,
+     karena kontrak berbeda (action vs intent+filters).
+
+3.3. FILE BARU
+
+  [3.3.1] src/ai/runtime_learning/history.py
+     Class: ConversationHistory
+       - get(sender) -> list[dict]
+       - append(sender, role, text)
+       - clear(sender)
+     Backing: security.chat_log (persisten) + cache in-memory.
+
+  [3.3.2] src/ai/runtime_learning/memory.py
+     Class: RuntimeMemory
+       - remember_unrecognized(sender, text)
+       - propose_lexicon_candidate(sender, text, intent_hint)
+       - resolve_pattern(text) -> Optional[IntentPattern]
+     Backing: security.lexicon, security.intent_pattern,
+              security.lexicon_candidate.
+
+  [3.3.3] src/ai/context/manager.py
+     Class: ConversationContextManager
+     Sumber: pindahan dari src/core/context.py ContextManager.
+     Konsumen: wizard registry & klarifikasi.
+
+  [3.3.4] src/services/identity_service.py
+     Class: IdentityService
+       - require_actor(sender) -> Session
+       - require_permission(user_id, code) -> None
+       - resolve_active_user_id(sender) -> str
+     Wrapper tipis di atas auth_service, session_manager,
+     authorization yang sudah ada di src.auth.runtime.
+
+  [3.3.5] src/ai/nlu/action_router.py
+     @dataclass ParsedAction
+     Class: ActionRouter
+       - route(text, intent_hint=None) -> ParsedAction | None
+
+  [3.3.6] src/ai/nlu/action_extractor.py
+     Class: ActionExtractor
+       - extract_record_id(text, entity) -> str | None
+       - extract_fields(text, entity) -> dict
+
+3.4. FILE YANG TIDAK BERUBAH
+
+  [3.4.1] src/services/query_filter.py
+     TETAP sebagai single source untuk:
+       - periode, filter, search, sort, paginate, ColumnMap.
+     TIDAK ada perubahan fungsi; hanya menerima lebih banyak
+     konsumen setelah refactor.
+
+3.5. FILE YANG MENERIMA DAMPAK LANGSUNG
+
+  [3.5.1] src/chatbot/application.py
+     Update import handler.
+     Tidak ada perubahan logika.
+
+  [3.5.2] src/whatsapp/wizards/*.py
+     Update referensi context_manager (tetap, hanya cara akses
+     via handler.context_manager yang sekarang DI).
+
+  [3.5.3] scripts/qa_tester.py
+     Update Suite D & F & H & I untuk memakai ActionRouter baru
+     dan query_filter langsung (bukan wrapper lama).
+
+
+────────────────────────────────────────────────────────────────────
+BAGIAN 4 — RISIKO
+────────────────────────────────────────────────────────────────────
+
+[RISK-01] REGRESI ROUTING DISPATCH — TINGGI
+  Deskripsi : handle() memutuskan cabang berdasarkan _command_name,
+              context aktif, dan hasil NLU. Refactor bisa mengubah
+              urutan evaluasi dan menyebabkan salah cabang.
+  Mitigasi  : Jalankan scripts/qa_tester.py Suite D + I sebelum &
+              sesudah refactor; snapshot hasil ke qa_tester_report.json
+              untuk diff.
+
+[RISK-02] DUA SUMBER TRUTH UNTUK PARAMETER — TINGGI
+  Deskripsi : Jika _extract_period/_extract_filters tidak benar-benar
+              dihapus dari ai/intent_parser.py, akan ada tiga sumber
+              (query_filter, ai/intent_parser, whatsapp/natural_language).
+  Mitigasi  : Code review checklist — cari regex `\b(\d{1,3})\s+hari\b`
+              dan `_MONTH_MAP` di luar query_filter; harus nol hit.
+
+[RISK-03] BREAKING CHANGE UNTUK KONSUMEN LAMA — MENENGAH
+  Deskripsi : Caller seperti src/chatbot/application.py, scripts/qa_tester.py,
+              scripts/verify_*.py mengimpor langsung dari file lama.
+  Mitigasi  : Deprecation shim 1 rilis + grep seluruh repo untuk
+              `from src.chatbot.command_handler import` dan
+              `from src.whatsapp.natural_language.intent_parser import`.
+
+[RISK-04] RUNTIME LEARNING CACHE HILANG — MENENGAH
+  Deskripsi : history dan memory dipindah dari instance handler ke
+              ConversationHistory/RuntimeMemory. Jika instansiasi tidak
+              singleton, tiap request bisa membuat history kosong.
+  Mitigasi  : Pastikan keduanya dibangun di src/main.py lifespan atau
+              di-inject dari runtime singleton (src.auth.runtime pola).
+
+[RISK-05] SIKLIK IMPORT — MENENGAH
+  Deskripsi : IdentityService butuh auth.runtime; AIService butuh
+              services.query_filter; handler butuh keduanya.
+  Mitigasi  : Terapkan aturan: layer bawah tidak boleh import layer atas.
+              identity_service di src/services/* TIDAK boleh import dari
+              src/whatsapp/* atau src/ai/*.
+
+[RISK-06] KONTRAK PYDANTIC/PARSEDINTENT BERUBAH — RENDAH
+  Deskripsi : ParsedIntent (dataclass lama) diganti ParsedAction.
+              Field record_id dan data ikut berpindah dari router ke
+              extractor.
+  Mitigasi  : Tambahkan @property backward-compat di ParsedAction
+              selama masa transisi.
+
+[RISK-07] QA COVERAGE CELAH — RENDAH
+  Deskripsi : Ada skenario KLARIFIKASI dan WIZARD yang tidak tercakup
+              di qa_tester.py.
+  Mitigasi  : Sebelum refactor, tambahkan Suite J baru (Klarifikasi
+              + Wizard step) sebagai regression baseline.
+
+[RISK-08] PENINGKATAN WAKTU STARTUP — RENDAH
+  Deskripsi : DI di handler perlu instansiasi 4–5 service saat boot.
+  Mitigasi  : Lazy instantiate pada akses pertama (pola yang sudah
+              dipakai handler saat ini) atau pakai singleton runtime.
+
+
+────────────────────────────────────────────────────────────────────
+BAGIAN 5 — DAMPAK
+────────────────────────────────────────────────────────────────────
+
+5.1. DAMPAK KODE
+
+  Positif:
+    - command_handler.py turun dari ~900 → ~250 baris.
+    - ai/intent_parser.py turun dari ~700 → ~180 baris.
+    - Satu file wrapper (chatbot/command_handler.py) dihapus.
+    - Satu file natural_language/intent_parser.py dipecah ke
+      action_router + action_extractor lalu dihapus.
+    - Nol duplikasi logika parameter/filter.
+    - Setiap modul punya satu tanggung jawab.
+    - Dependency graph acyclic (layer lower → upper dilarang).
+
+  Negatif (sementara):
+    - Jumlah file bertambah 6 (runtime_learning 2, context 1,
+      identity_service 1, action_router 1, action_extractor 1).
+    - Perlu satu rilis dengan deprecation shim di
+      chatbot/command_handler.py.
+
+5.2. DAMPAK TESTING
+
+  Wajib ditambah:
+    - Suite J (Klarifikasi + Wizard baseline) sebagai prasyarat.
+    - Unit test baru untuk:
+        * ActionRouter.route()          — minimal 12 kasus
+        * ActionExtractor.extract_fields()  — minimal 5 kasus
+        * RuntimeMemory.resolve_pattern()
+        * IdentityService.require_permission()
+
+  Wajib di-update:
+    - Suite D (handler) — konstruktor handler berubah.
+    - Suite F (klarifikasi) — konteks dikelola manager eksternal.
+    - Suite H, I — pakai query_filter langsung, bukan wrapper.
+
+5.3. DAMPAK OPERASIONAL
+
+  - Tidak ada downtime. Migrasi file tidak mengubah runtime signature.
+  - Sesi WhatsApp yang aktif saat deploy tetap berjalan karena
+    ConversationHistory/RuntimeMemory baru saja diinstansiasi
+    di lifespan; sesi lama hanya kehilangan riwayat 6 pesan terakhir.
+  - Tidak ada perubahan skema database.
+  - Tidak ada perubahan API publik (`/nlu/*`, `/actions/*`,
+    `/whatsapp/*`) — kontrak tetap.
+
+5.4. DAMPAK KEAMANAN
+
+  - Positif: identity & authorization terisolasi di satu service.
+    Audit permission code cukup di IdentityService.require_permission().
+  - Positif: seluruh caller harus melewati identity_service, tidak
+    ada lagi jalur bypass langsung ke user_service di handler.
+  - Netral: tidak ada perubahan pada JWT, session, scope, atau
+    middleware.
+
+
+────────────────────────────────────────────────────────────────────
+BAGIAN 6 — KEUNTUNGAN
+────────────────────────────────────────────────────────────────────
+
+[KEUNTUNGAN-01] SINGLE SOURCE OF TRUTH UNTUK QUERY
+  Semua parsing periode, filter, search, sort, dan paginate
+  berada di src/services/query_filter.py. Tidak ada lagi heuristik
+  yang tersebar.
+
+[KEUNTUNGAN-02] LAPISAN BERSIH — TESTABLE
+  ActionRouter, ActionExtractor, IdentityService, RuntimeMemory
+  dapat diuji terisolasi tanpa WhatsApp client, DB, atau Claude.
+  Coverage test naik signifikan.
+
+[KEUNTUNGAN-03] DI-FRIENDLY
+  Semua dependency (identity, authz, ai, context, crud, wizards)
+  disuntikkan lewat konstruktor. Penggantian implementasi
+  (mis. untuk staging) tidak perlu patch class.
+
+[KEUNTUNGAN-04] RUNTIME LEARNING TERSTRUKTUR
+  Riwayat percakapan dan pembelajaran lewat security.lexicon +
+  security.intent_pattern dipisah dari transport. Distiller
+  (lexicon/distiller.py) dan promoter tinggal memanggil
+  RuntimeMemory, bukan handler.
+
+[KEUNTUNGAN-05] ONGKOS MAINTENANCE TURUN
+  Tidak ada dua tempat untuk memperbaiki bug filter.
+  Bug pada "min 1 juta" cukup diperbaiki di satu file.
+
+[KEUNTUNGAN-06] AUDIT & OBSERVABILITY
+  IdentityService menjadi titik tunggal pencatatan permission
+  check. RuntimeMemory menjadi titik tunggal pencatatan
+  learning event (propose candidate, resolve pattern).
+
+[KEUNTUNGAN-07] SKALABILITAS AI
+  Penambahan layer AI baru (mis. retrieval KB, classifier L5)
+  tidak mengubah command_handler. Cukup menambah pada AIService.
+
+[KEUNTUNGAN-08] KOMPATIBILITAS PYDANTIC / FASTAPI
+  Tidak ada perubahan schema request/response. Middleware,
+  dependency injection FastAPI (Depends), dan pydantic model
+  tidak tersentuh.
+
+[KEUNTUNGAN-09] MIGRASI K6→K8 / MULTI-NODE
+  ConversationHistory dan RuntimeMemory siap diganti backend
+  Redis/Postgres tanpa mengubah handler.
+
+[KEUNTUNGAN-10] DEPRECATION DISCIPLINE
+  Menghapus wrapper tanpa logika (chatbot/command_handler.py)
+  menegakkan prinsip "tidak ada file yang hanya jadi alias".
+  Deprecation shim memperlihatkan pola transisi yang bisa
+  dipakai ulang untuk refactor berikutnya.
+
+
+────────────────────────────────────────────────────────────────────
+BAGIAN 7 — RENCANA EKSEKUSI (5 FASE)
+────────────────────────────────────────────────────────────────────
+
+FASE 1 — EKSTRAKSI TANPA HAPUS (2–3 hari)
+  - Buat src/ai/runtime_learning/history.py
+  - Buat src/ai/runtime_learning/memory.py
+  - Buat src/ai/context/manager.py
+  - Buat src/services/identity_service.py
+  - Buat src/ai/nlu/action_router.py
+  - Buat src/ai/nlu/action_extractor.py
+  - Handler & parser lama TETAP ADA. Hanya delegasi.
+  - Semua test hijau.
+
+FASE 2 — MIGRASI KONSUMEN (2 hari)
+  - Update command_handler.py untuk memakai file baru.
+  - Update application.py untuk import langsung.
+  - Update qa_tester.py + scripts/verify_*.py.
+  - Tambahkan Suite J (regression baseline).
+
+FASE 3 — PANGKAS ai/intent_parser.py (1 hari)
+  - Hapus _extract_period, _extract_filters, _to_number,
+    _MONTH_MAP.
+  - Ganti panggilan dengan qf.find_parameter / qf.find_filters.
+  - Verifikasi: grep regex filter di luar query_filter = 0 hit.
+
+FASE 4 — DEPRECATE & HAPUS FILE LAMA (1–2 hari)
+  - chatbot/command_handler.py → shim.
+  - whatsapp/natural_language/intent_parser.py → hapus
+    (setelah caller pindah).
+
+FASE 5 — CLEANUP & DOCS (1 hari)
+  - Hapus chatbot/command_handler.py.
+  - Update docstring modul terkait.
+  - Update Master Data/Struktur Project.txt.
+  - Update Master Data/Arsitektur.txt (bila ada perubahan).
+
+
+────────────────────────────────────────────────────────────────────
+BAGIAN 8 — KRITERIA SUKSES
+────────────────────────────────────────────────────────────────────
+
+[ ] Tidak ada file yang mengimpor
+    `src.whatsapp.natural_language.intent_parser`
+[ ] Tidak ada file yang mengimpor
+    `src.chatbot.command_handler`
+[ ] `grep -rn "_extract_period\|_extract_filters\|_MONTH_MAP" src/ai/`
+    = 0 hit (di luar query_filter)
+[ ] `command_handler.py` ≤ 300 baris
+[ ] `ai/intent_parser.py` ≤ 200 baris
+[ ] `scripts/qa_tester.py` Suite A..I pass rate ≥ baseline
+[ ] Suite J (baru) pass rate 100%
+[ ] `src/services/query_filter.py` tidak berubah signature publik
+[ ] Semua endpoint HTTP (via `python -m scripts.verify_claude_nlu`)
+    berstatus OK/WARN tanpa FAIL
+
+
+────────────────────────────────────────────────────────────────────
+BAGIAN 9 — ROLLBACK PLAN
+────────────────────────────────────────────────────────────────────
+
+Rollback dipicu bila:
+  - Suite A..I turun > 5% pass rate dibanding baseline, atau
+  - Ada FAIL di Suite D (dispatch handler), atau
+  - Regression pada runtime learning (history/memory kosong).
+
+Langkah rollback:
+  1. Revert commit Fase 3 (pangkas ai/intent_parser.py).
+     Duplikasi `_extract_period/_extract_filters` dikembalikan.
+  2. Revert commit Fase 4 (hapus file lama).
+     File natural_language/intent_parser.py dihidupkan kembali
+     dari git.
+  3. Runtime learning tetap aman: ConversationHistory dan
+     RuntimeMemory tidak menghapus data, hanya tidak dipanggil.
+  4. Handler lama (instance-based) diaktifkan kembali dari
+     git history bila diperlukan.
+
+Titik rollback aman: akhir Fase 2 (semua file baru ada, tidak
+ada file lama yang dihapus).
+
+
+────────────────────────────────────────────────────────────────────
+LAMPIRAN A — DIAGRAM LAPISAN TARGET
+────────────────────────────────────────────────────────────────────
+
+  ┌─────────────────────────────────────────────────────────┐
+  │ TRANSPORT — api/routes/*, whatsapp/command_handler.py   │
+  │   handle() · _handle_*_menu() · _dispatch_step_action() │
+  └─────────────────────────────────────────────────────────┘
+        │                                       │
+        ▼                                       ▼
+  ┌───────────────────────────┐   ┌───────────────────────────┐
+  │ AI LAYER (src/ai/*)       │   │ SERVICE LAYER             │
+  │                           │   │ (src/services/*)          │
+  │ • nlu/pipeline.py         │   │ • identity_service.py     │
+  │ • nlu/action_router.py    │   │ • authorization_service.py│
+  │ • nlu/action_extractor.py │   │ • query_filter.py         │
+  │ • intent_parser.py        │   │ • mutation_audit.py       │
+  │ • runtime_learning/       │   │                           │
+  │     history.py            │   │                           │
+  │     memory.py             │   │                           │
+  │ • context/manager.py      │   │                           │
+  └───────────────────────────┘   └───────────────────────────┘
+        │                                       │
+        ▼                                       ▼
+  ┌─────────────────────────────────────────────────────────┐
+  │ DOMAIN / REPOSITORY / DB                                │
+  │ security.lexicon · security.intent_pattern · chat_log   │
+  └─────────────────────────────────────────────────────────┘
+
+
+LAMPIRAN B — CHECKLIST PRE-FLIGHT
+────────────────────────────────────────────────────────────────────
+
+  [ ] Snapshot baseline: python -m scripts.qa_tester --output
+      Testing/baseline_$(date +%Y%m%d).json
+  [ ] Backup git branch: git checkout -b refactor/transport-ai-service
+  [ ] Grep caller lama:
+        grep -rn "from src.chatbot.command_handler" src/ scripts/
+        grep -rn "from src.whatsapp.natural_language.intent_parser" src/ scripts/
+  [ ] Grep duplikasi filter:
+        grep -rn "_extract_filters\|_extract_period" src/
+  [ ] Konfirmasi akses DB ke security.lexicon & intent_pattern
+  [ ] Konfirmasi file user_admin.txt dapat dibaca QA tester
+  [ ] Tim notified: cut-off deploy setelah Fase 2 (jangan deploy
+      di tengah Fase 3/4).
+
+
+════════════════════════════════════════════════════════════════════════
+SELESAI
+════════════════════════════════════════════════════════════════════════

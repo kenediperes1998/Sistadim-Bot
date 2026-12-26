@@ -1,0 +1,181 @@
+SKENARIO A
+==========================================
+
+PARAMETER
+---------
+termin_hari      = 7 hari
+overdue          = 7 hari
+tanggal_terbit   = akhir periode batch
+due_date         = tanggal_terbit + termin_hari + overdue
+batas_peringatan = due_date + 3 hari
+
+Contoh:
+Batch 001 periode 01-09-2026 s.d. 07-09-2026
+-> tanggal terbit = 07-09-2026
+-> due_date       = 07-09-2026 + 7 hari = 14-09-2026
+
+ATURAN STATUS INVOICE
+---------------------
+1. LANCAR
+   Jika tanggal evaluasi < due_date dan invoice belum lunas.
+
+2. JATUH_TEMPO
+   Jika due_date <= tanggal evaluasi < due_date + 3 hari
+   dan invoice belum lunas.
+
+3. PERINGATAN_3_HARI
+   Jika tanggal evaluasi >= due_date + 3 hari
+   dan masih ada sisa pembayaran atau belum pembayaran sama sekali
+
+4. CASH_CPB ( bayar cash + mecicil piutang berjalan )
+   Jika invoice sudah berstatus PERINGATAN_3_HARI,
+   belum ada pembayaran, dan invoice berikutnya untuk customer yang sama
+   sudah terbit, ia harus melakukan proses CASH_CPB
+
+DAFTAR INVOICE PER BATCH
+------------------------
+Berlaku untuk Acong Kirim dan Acong Ambil.
+
+Batch  Periode                         Tgl Terbit    Due Date      Peringatan+3  Nominal
+001    01-09-2026 s.d. 07-09-2026       07-09-2026    14-09-2026    17-09-2026    Rp1.000.000
+002    08-09-2026 s.d. 14-09-2026       14-09-2026    21-09-2026    24-09-2026    Rp1.000.000
+003    15-09-2026 s.d. 21-09-2026       21-09-2026    28-09-2026    01-10-2026    Rp1.000.000
+004    22-09-2026 s.d. 30-09-2026       30-09-2026    07-10-2026    10-10-2026    Rp1.000.000
+005    01-10-2026 s.d. 07-10-2026       07-10-2026    14-10-2026    17-10-2026    Rp1.000.000
+006    08-10-2026 s.d. 14-10-2026       14-10-2026    21-10-2026    24-10-2026    Rp1.000.000
+007    15-10-2026 s.d. 21-10-2026       21-10-2026    28-10-2026    31-10-2026    Rp1.000.000
+008    22-10-2026 s.d. 31-10-2026       31-10-2026    07-11-2026    10-11-2026    Rp1.000.000
+
+Catatan:
+- Setiap batch terdiri atas 1 invoice Acong Kirim dan 1 invoice Acong Ambil.
+- Total invoice = 16 x Rp1.000.000 = Rp16.000.000.
+- Periode batch 007 Acong Ambil yang semula tertulis 08-10-2026 s.d. 14-10-2026
+  dikoreksi menjadi 15-10-2026 s.d. 21-10-2026 agar tidak tumpang tindih
+  dengan batch 006.
+
+RIWAYAT PEMBAYARAN DENGAN KOREKSI TANGGAL TERBIT
+------------------------------------------------
+1. Tanggal 15-09-2026
+   Pembayaran masuk: Rp5.000.000
+
+   Invoice yang sudah terbit sampai 15-09-2026:
+   - Batch 001 Kirim dan Ambil, terbit 07-09-2026, due 14-09-2026
+     -> status JATUH_TEMPO
+   - Batch 002 Kirim dan Ambil, terbit 14-09-2026, due 21-09-2026
+     -> status LANCAR
+
+   Alokasi yang dapat dilakukan:
+   - Batch 001 Kirim  : Rp1.000.000
+   - Batch 001 Ambil  : Rp1.000.000
+   - Batch 002 Kirim  : Rp1.000.000
+   - Batch 002 Ambil  : Rp1.000.000
+   - Sisa Rp1.000.000 dicatat sebagai uang muka/advance.
+
+   Sisa piutang terhadap total invoice: Rp11.000.000.
+   Catatan: invoice batch 003 belum terbit pada 15-09-2026,
+   sehingga tidak dapat dilunaskan pada tanggal tersebut.
+
+2. Tanggal 30-09-2026
+   Pembayaran masuk: Rp5.000.000
+
+   Invoice yang sudah terbit sampai 30-09-2026:
+   - Batch 003 Kirim dan Ambil, terbit 21-09-2026, due 28-09-2026
+     -> status JATUH_TEMPO
+   - Batch 004 Kirim dan Ambil, terbit 30-09-2026, due 07-10-2026
+     -> status LANCAR
+
+   Alokasi yang dapat dilakukan:
+   - Batch 003 Kirim  : Rp1.000.000
+   - Batch 003 Ambil  : Rp1.000.000
+   - Batch 004 Kirim  : Rp1.000.000
+   - Batch 004 Ambil  : Rp1.000.000
+   - Sisa Rp1.000.000 dicatat sebagai uang muka/advance.
+
+   Sisa piutang terhadap total invoice: Rp6.000.000.
+   Catatan: invoice batch 005 belum terbit pada 30-09-2026
+   karena baru terbit 07-10-2026.
+
+3. Tanggal 07-10-2026
+   Pembayaran masuk: Rp3.000.000
+
+   Invoice yang terbit pada 07-10-2026:
+   - Batch 005 Kirim dan Ambil, due 14-10-2026
+     -> status LANCAR
+
+   Alokasi yang dapat dilakukan:
+   - Batch 005 Kirim  : Rp1.000.000
+   - Batch 005 Ambil  : Rp1.000.000
+   - Sisa Rp1.000.000 dicatat sebagai uang muka/advance.
+
+   Sisa piutang terhadap total invoice: Rp3.000.000.
+   Catatan: invoice batch 006 baru terbit 14-10-2026 dan batch 007
+   baru terbit 21-10-2026, sehingga tidak dapat dilunaskan pada 07-10-2026.
+
+4. Tanggal 12-10-2026
+   Pembayaran masuk: Rp1.500.000
+
+   Belum ada invoice baru yang terbit antara 08-10-2026 s.d. 12-10-2026.
+   Invoice batch 006 baru terbit 14-10-2026.
+   Oleh karena itu, pembayaran Rp1.500.000 dicatat sebagai uang muka/advance.
+
+   Sisa piutang terhadap total invoice: Rp1.500.000.
+
+REKAPITULASI
+------------
+Total invoice       : Rp16.000.000
+Total pembayaran    : Rp14.500.000
+Sisa piutang akhir  : Rp1.500.000
+
+CATATAN KONSISTENSI
+-------------------
+CATATAN KHUSUS RENTANG TANGGAL
+------------------------------
+
+1. Rentang 22-09-2026 s.d. 30-09-2026 (Batch 004)
+   - Rentang ini mencakup 9 hari kalender, bukan 7 hari.
+   - Dengan aturan tanggal terbit = akhir periode batch, invoice batch 004
+     terbit pada 30-09-2026.
+   - Due date batch 004 = 30-09-2026 + 7 hari = 07-10-2026.
+   - Batas PERINGATAN_3_HARI = 10-10-2026.
+   - Sebelum 30-09-2026, invoice batch 004 belum terbit. Pembayaran yang masuk
+     sebelum tanggal tersebut tidak boleh dialokasikan ke batch 004.
+   - Pada 30-09-2026 setelah invoice terbit, status batch 004 adalah LANCAR.
+     Pembayaran pada 30-09-2026 dapat melunaskan batch 004 hanya jika diproses
+     setelah penerbitan invoice.
+   - Batch 003 (terbit 21-09-2026, due 28-09-2026) berada pada status
+     JATUH_TEMPO sejak 28-09-2026 s.d. 30-09-2026. Mulai 01-10-2026 berubah
+     menjadi PERINGATAN_3_HARI jika belum lunas.
+   - Jika termin 7 hari diterapkan secara ketat, periode batch 004 seharusnya
+     22-09-2026 s.d. 28-09-2026, terbit 28-09-2026, dan due 05-10-2026.
+     Karena tabel memakai 30-09-2026, periode ini harus didokumentasikan
+     sebagai "periode akhir bulan", bukan periode 7 hari murni.
+
+2. Rentang 22-10-2026 s.d. 31-10-2026 (Batch 008)
+   - Rentang ini mencakup 10 hari kalender, bukan 7 hari.
+   - Dengan aturan tanggal terbit = akhir periode batch, invoice batch 008
+     terbit pada 31-10-2026.
+   - Due date batch 008 = 31-10-2026 + 7 hari = 07-11-2026.
+   - Batas PERINGATAN_3_HARI = 10-11-2026.
+   - Sebelum 31-10-2026, invoice batch 008 belum terbit. Pembayaran yang masuk
+     pada 22-10-2026 s.d. 30-10-2026 tidak boleh dialokasikan ke batch 008 dan
+     harus dicatat sebagai uang muka/advance.
+   - Batch 007 (terbit 21-10-2026, due 28-10-2026) berada pada status
+     JATUH_TEMPO sejak 28-10-2026 s.d. 30-10-2026. Pada 31-10-2026 batch 007
+     mencapai PERINGATAN_3_HARI.
+   - Karena batch 008 terbit pada 31-10-2026, batch 007 yang belum dibayar dapat
+     berstatus CASH_CPB pada 31-10-2026, tergantung urutan proses:
+     status PERINGATAN_3_HARI harus terbentuk lebih dulu, lalu invoice batch 008
+     terbit.
+   - Jika termin 7 hari diterapkan secara ketat, periode batch 008 seharusnya
+     22-10-2026 s.d. 28-10-2026, terbit 28-10-2026, dan due 04-11-2026.
+     Karena tabel memakai 31-10-2026, periode ini harus didokumentasikan
+     sebagai "periode akhir bulan", bukan periode 7 hari murni.
+
+KESIMPULAN KONSISTENSI
+----------------------
+- Kedua rentang tanggal tidak sesuai dengan termin_hari = 7 hari secara ketat.
+- Jika aturan "tanggal terbit mengikuti termin_hari" dipertahankan, periode
+  batch 004 dan batch 008 perlu dipendekkan menjadi 7 hari.
+- Jika periode akhir bulan dipertahankan, dokumentasikan secara eksplisit bahwa
+  batch terakhir setiap bulan memakai periode sampai akhir bulan, sehingga
+  tanggal terbit dan due_date bergeser mengikuti akhir bulan.

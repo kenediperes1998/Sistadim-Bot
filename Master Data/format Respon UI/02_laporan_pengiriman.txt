@@ -1,0 +1,787 @@
+# 08_laporan_pengiriman.txt
+# Format output respon WhatsApp — LAPORAN PENGIRIMAN
+# Sumber data: DeliveryService / Database PostgreSQL (operasional.pengiriman)
+#
+# Render PER ROW (bukan per sheet) — mengikuti gaya laporan penjualan.
+# Kolom yang dirender:
+#   - tanggal   → dari kode sheet "DD" + bulan/tahun parameter
+#   - shift     → "Shift 1" / "Shift 2" (dari suffix "S<n>")
+#   - mobil     → row.mobil
+#   - supir     → row.supir
+#   - produk    → row.quantities (satu baris per produk)
+#   - kuantitas → total qty seluruh produk pada row
+#
+# Prinsip header:
+#   - Header HANYA memuat judul + periode (dan total + halaman bila perlu).
+#   - Filter TIDAK diulang di header — cukup tampil di blok row.
+#
+# Layout blok per row:
+#   📎 *PENGIRIMAN #n*
+#   📅 Tanggal    : DD-MM-YYYY
+#   🕐 Shift      : Shift <n>
+#   🚚 Mobil      : <plat>
+#   👤 Supir      : <nama>
+#   💎 <Produk>   : <qty> qty   ← diulang per produk
+#   📈 Kuantitas  : <total> qty
+#   ──────────
+#
+# Default limit: MAX_ITEMS.
+# Filter multi-value didukung: mobil, supir, produk.
+# ============================================================================
+
+
+# ============================================================================
+# BAGIAN I — SKENARIO YANG SUDAH DIDUKUNG
+# ============================================================================
+
+# ----------------------------------------------------------------------------
+# 1. Laporan pengiriman hari ini (ada data)
+# User: "laporan pengiriman hari ini" / "pengiriman hari ini"
+# Parameter: today
+# ----------------------------------------------------------------------------
+
+	📦 *LAPORAN PENGIRIMAN*
+	📅 Hari Ini (16-10-2026)
+	📊 Total Pickup: 3
+
+	📎 *PENGIRIMAN #1*
+	📅 Tanggal    : 16-10-2026
+	🕐 Shift      : Shift 1
+	🚚 Mobil      : B 1234 XYZ
+	👤 Supir      : KAMAL
+	💎 Es Kristal : 100 qty
+	💎 Es Serut   : 50 qty
+	📈 Kuantitas  : 150 qty
+	──────────
+
+	📎 *PENGIRIMAN #2*
+	📅 Tanggal    : 16-10-2026
+	🕐 Shift      : Shift 1
+	🚚 Mobil      : B 5678 ABC
+	👤 Supir      : CITRA
+	💎 Es Kristal : 80 qty
+	💎 Es Serut   : 20 qty
+	📈 Kuantitas  : 100 qty
+	──────────
+
+	📎 *PENGIRIMAN #3*
+	📅 Tanggal    : 16-10-2026
+	🕐 Shift      : Shift 2
+	🚚 Mobil      : B 9999 DEF
+	👤 Supir      : PAK OVRAL
+	💎 Es Kristal : 60 qty
+	💎 Es Serut   : 20 qty
+	📈 Kuantitas  : 80 qty
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 2. Laporan pengiriman kemarin
+# User: "pengiriman kemarin" / "laporan pengiriman kemarin"
+# Parameter: yesterday
+# ----------------------------------------------------------------------------
+
+	📦 *LAPORAN PENGIRIMAN*
+	📅 Kemarin (15-10-2026)
+	📊 Total Pickup: 3
+
+	📎 *PENGIRIMAN #1*
+	📅 Tanggal    : 15-10-2026
+	🕐 Shift      : Shift 1
+	🚚 Mobil      : B 1234 XYZ
+	👤 Supir      : KAMAL
+	💎 Es Kristal : 90 qty
+	💎 Es Serut   : 30 qty
+	📈 Kuantitas  : 120 qty
+	──────────
+
+	📎 *PENGIRIMAN #2*
+	📅 Tanggal    : 15-10-2026
+	🕐 Shift      : Shift 2
+	🚚 Mobil      : B 5678 ABC
+	👤 Supir      : CITRA
+	💎 Es Kristal : 70 qty
+	💎 Es Serut   : 20 qty
+	📈 Kuantitas  : 90 qty
+	──────────
+
+	📎 *PENGIRIMAN #3*
+	📅 Tanggal    : 15-10-2026
+	🕐 Shift      : Shift 2
+	🚚 Mobil      : B 9999 DEF
+	👤 Supir      : PAK OVRAL
+	💎 Es Kristal : 50 qty
+	💎 Es Serut   : 10 qty
+	📈 Kuantitas  : 60 qty
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 3. Laporan pengiriman tanggal tertentu
+# User: "pengiriman 15-10-2026" / "laporan pengiriman tanggal 15-10-2026"
+# Parameter: date
+# ----------------------------------------------------------------------------
+
+	📦 *LAPORAN PENGIRIMAN*
+	📅 15-10-2026
+	📊 Total Pickup: 3
+
+	📎 *PENGIRIMAN #1*
+	📅 Tanggal    : 15-10-2026
+	🕐 Shift      : Shift 1
+	🚚 Mobil      : B 1234 XYZ
+	👤 Supir      : KAMAL
+	💎 Es Kristal : 90 qty
+	💎 Es Serut   : 30 qty
+	📈 Kuantitas  : 120 qty
+	──────────
+
+	📎 *PENGIRIMAN #2*
+	📅 Tanggal    : 15-10-2026
+	🕐 Shift      : Shift 2
+	🚚 Mobil      : B 5678 ABC
+	👤 Supir      : CITRA
+	💎 Es Kristal : 70 qty
+	💎 Es Serut   : 20 qty
+	📈 Kuantitas  : 90 qty
+	──────────
+
+	📎 *PENGIRIMAN #3*
+	📅 Tanggal    : 15-10-2026
+	🕐 Shift      : Shift 2
+	🚚 Mobil      : B 9999 DEF
+	👤 Supir      : PAK OVRAL
+	💎 Es Kristal : 50 qty
+	💎 Es Serut   : 10 qty
+	📈 Kuantitas  : 60 qty
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 4. Laporan pengiriman berdasarkan hari tanpa tahun
+# User: "pengiriman tanggal 15" / "pengiriman day 15"
+# Parameter: day
+# ----------------------------------------------------------------------------
+
+	📦 *LAPORAN PENGIRIMAN*
+	📅 Tanggal 15
+	📊 Total Pickup: 1
+
+	📎 *PENGIRIMAN #1*
+	📅 Tanggal    : 15-10-2026
+	🕐 Shift      : Shift 1
+	🚚 Mobil      : B 1234 XYZ
+	👤 Supir      : KAMAL
+	💎 Es Kristal : 90 qty
+	💎 Es Serut   : 30 qty
+	📈 Kuantitas  : 120 qty
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 5. Laporan pengiriman N hari terakhir
+# User: "pengiriman 7 hari terakhir" / "pengiriman 30 hari terakhir"
+# Parameter: last_days
+# ----------------------------------------------------------------------------
+
+	📦 *LAPORAN PENGIRIMAN*
+	📅 7 Hari Terakhir
+	📊 Total Pickup: 3
+
+	📎 *PENGIRIMAN #1*
+	📅 Tanggal    : 16-10-2026
+	🕐 Shift      : Shift 1
+	🚚 Mobil      : B 1234 XYZ
+	👤 Supir      : KAMAL
+	💎 Es Kristal : 100 qty
+	💎 Es Serut   : 50 qty
+	📈 Kuantitas  : 150 qty
+	──────────
+
+	📎 *PENGIRIMAN #2*
+	📅 Tanggal    : 16-10-2026
+	🕐 Shift      : Shift 1
+	🚚 Mobil      : B 5678 ABC
+	👤 Supir      : CITRA
+	💎 Es Kristal : 80 qty
+	💎 Es Serut   : 20 qty
+	📈 Kuantitas  : 100 qty
+	──────────
+
+	📎 *PENGIRIMAN #3*
+	📅 Tanggal    : 15-10-2026
+	🕐 Shift      : Shift 1
+	🚚 Mobil      : B 1234 XYZ
+	👤 Supir      : KAMAL
+	💎 Es Kristal : 90 qty
+	💎 Es Serut   : 30 qty
+	📈 Kuantitas  : 120 qty
+	──────────
+
+	… dan 5 pickup lain di halaman berikutnya.
+
+
+# ----------------------------------------------------------------------------
+# 6. Laporan pengiriman rentang tanggal
+# User: "pengiriman 01-10-2026 s/d 16-10-2026"
+# Parameter: range
+# ----------------------------------------------------------------------------
+
+	📦 *LAPORAN PENGIRIMAN*
+	📅 01-10-2026 s/d 16-10-2026
+	📊 Total Pickup: 3
+
+	📎 *PENGIRIMAN #1*
+	📅 Tanggal    : 16-10-2026
+	🕐 Shift      : Shift 1
+	🚚 Mobil      : B 1234 XYZ
+	👤 Supir      : KAMAL
+	💎 Es Kristal : 100 qty
+	💎 Es Serut   : 50 qty
+	📈 Kuantitas  : 150 qty
+	──────────
+
+	📎 *PENGIRIMAN #2*
+	📅 Tanggal    : 16-10-2026
+	🕐 Shift      : Shift 1
+	🚚 Mobil      : B 5678 ABC
+	👤 Supir      : CITRA
+	💎 Es Kristal : 80 qty
+	💎 Es Serut   : 20 qty
+	📈 Kuantitas  : 100 qty
+	──────────
+
+	📎 *PENGIRIMAN #3*
+	📅 Tanggal    : 15-10-2026
+	🕐 Shift      : Shift 1
+	🚚 Mobil      : B 1234 XYZ
+	👤 Supir      : KAMAL
+	💎 Es Kristal : 90 qty
+	💎 Es Serut   : 30 qty
+	📈 Kuantitas  : 120 qty
+	──────────
+
+	… dan 3 pickup lain di halaman berikutnya.
+
+
+# ----------------------------------------------------------------------------
+# 7. Filter shift hari ini
+# User: "pengiriman hari ini shift 1" / "pengiriman shift 2"
+# Filter: shift="1" / shift="S1"
+# ----------------------------------------------------------------------------
+
+	📦 *LAPORAN PENGIRIMAN*
+	📅 Hari Ini (16-10-2026)
+	📊 Total Pickup: 2
+
+	📎 *PENGIRIMAN #1*
+	📅 Tanggal    : 16-10-2026
+	🕐 Shift      : Shift 1
+	🚚 Mobil      : B 1234 XYZ
+	👤 Supir      : KAMAL
+	💎 Es Kristal : 100 qty
+	💎 Es Serut   : 50 qty
+	📈 Kuantitas  : 150 qty
+	──────────
+
+	📎 *PENGIRIMAN #2*
+	📅 Tanggal    : 16-10-2026
+	🕐 Shift      : Shift 1
+	🚚 Mobil      : B 5678 ABC
+	👤 Supir      : CITRA
+	💎 Es Kristal : 80 qty
+	💎 Es Serut   : 20 qty
+	📈 Kuantitas  : 100 qty
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 8. Filter mobil
+# User: "pengiriman mobil B 1234 XYZ" / "pengiriman B1234XYZ"
+# Filter: mobil="B 1234 XYZ"
+# ----------------------------------------------------------------------------
+
+	📦 *LAPORAN PENGIRIMAN*
+	📅 Hari Ini (16-10-2026)
+	📊 Total Pickup: 1
+
+	📎 *PENGIRIMAN #1*
+	📅 Tanggal    : 16-10-2026
+	🕐 Shift      : Shift 1
+	🚚 Mobil      : B 1234 XYZ
+	👤 Supir      : KAMAL
+	💎 Es Kristal : 100 qty
+	💎 Es Serut   : 50 qty
+	📈 Kuantitas  : 150 qty
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 9. Filter supir / driver
+# User: "pengiriman supir KAMAL" / "pengiriman driver CITRA"
+# Filter: supir="KAMAL" / driver="CITRA"
+# ----------------------------------------------------------------------------
+
+	📦 *LAPORAN PENGIRIMAN*
+	📅 Hari Ini (16-10-2026)
+	📊 Total Pickup: 1
+
+	📎 *PENGIRIMAN #1*
+	📅 Tanggal    : 16-10-2026
+	🕐 Shift      : Shift 1
+	🚚 Mobil      : B 1234 XYZ
+	👤 Supir      : KAMAL
+	💎 Es Kristal : 100 qty
+	💎 Es Serut   : 50 qty
+	📈 Kuantitas  : 150 qty
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 10. Filter produk
+# User: "pengiriman Es Kristal" / "pengiriman es serut"
+# Filter: produk="Es Kristal"
+# Catatan: row yang punya produk tsb ditampilkan seluruh qty-nya.
+# ----------------------------------------------------------------------------
+
+	📦 *LAPORAN PENGIRIMAN*
+	📅 Hari Ini (16-10-2026)
+	📊 Total Pickup: 2
+
+	📎 *PENGIRIMAN #1*
+	📅 Tanggal    : 16-10-2026
+	🕐 Shift      : Shift 1
+	🚚 Mobil      : B 1234 XYZ
+	👤 Supir      : KAMAL
+	💎 Es Kristal : 100 qty
+	💎 Es Serut   : 50 qty
+	📈 Kuantitas  : 150 qty
+	──────────
+
+	📎 *PENGIRIMAN #2*
+	📅 Tanggal    : 16-10-2026
+	🕐 Shift      : Shift 1
+	🚚 Mobil      : B 5678 ABC
+	👤 Supir      : CITRA
+	💎 Es Kristal : 80 qty
+	💎 Es Serut   : 20 qty
+	📈 Kuantitas  : 100 qty
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 11. Filter gabungan
+# User: "pengiriman hari ini shift 1 mobil B 1234 XYZ supir KAMAL"
+# Filter: shift + mobil + supir + produk
+# ----------------------------------------------------------------------------
+
+	📦 *LAPORAN PENGIRIMAN*
+	📅 Hari Ini (16-10-2026)
+	📊 Total Pickup: 1
+
+	📎 *PENGIRIMAN #1*
+	📅 Tanggal    : 16-10-2026
+	🕐 Shift      : Shift 1
+	🚚 Mobil      : B 1234 XYZ
+	👤 Supir      : KAMAL
+	💎 Es Kristal : 100 qty
+	💎 Es Serut   : 50 qty
+	📈 Kuantitas  : 150 qty
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 12. Filter multi mobil
+# User: "pengiriman mobil B 1234 XYZ dan B 5678 ABC"
+# Filter: mobil="B 1234 XYZ, B 5678 ABC"
+# ----------------------------------------------------------------------------
+
+	📦 *LAPORAN PENGIRIMAN*
+	📅 Hari Ini (16-10-2026)
+	📊 Total Pickup: 2
+
+	📎 *PENGIRIMAN #1*
+	📅 Tanggal    : 16-10-2026
+	🕐 Shift      : Shift 1
+	🚚 Mobil      : B 1234 XYZ
+	👤 Supir      : KAMAL
+	💎 Es Kristal : 100 qty
+	💎 Es Serut   : 50 qty
+	📈 Kuantitas  : 150 qty
+	──────────
+
+	📎 *PENGIRIMAN #2*
+	📅 Tanggal    : 16-10-2026
+	🕐 Shift      : Shift 1
+	🚚 Mobil      : B 5678 ABC
+	👤 Supir      : CITRA
+	💎 Es Kristal : 80 qty
+	💎 Es Serut   : 20 qty
+	📈 Kuantitas  : 100 qty
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 13. Tidak ada data pengiriman untuk periode
+# User: "pengiriman 01-01-2026"
+# ----------------------------------------------------------------------------
+
+	📭 Tidak ada data pengiriman untuk periode yang diminta.
+
+
+# ----------------------------------------------------------------------------
+# 14. Sheet ada, tetapi tidak ada data pickup
+# User: "pengiriman hari ini" (sheet kosong)
+# ----------------------------------------------------------------------------
+
+	📦 *LAPORAN PENGIRIMAN*
+	📅 Hari Ini (16-10-2026)
+	──────────
+
+	📭 Tidak ada data pickup untuk periode ini.
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 15. Sheet ada, filter tidak cocok
+# User: "pengiriman supir XXX"
+# ----------------------------------------------------------------------------
+
+	📦 *LAPORAN PENGIRIMAN*
+	📅 Hari Ini (16-10-2026)
+	──────────
+
+	📭 Tidak ada data pickup yang cocok dengan filter.
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 16. Paginasi / lebih dari MAX_ITEMS
+# User: "pengiriman 30 hari terakhir" (banyak sheet)
+# ----------------------------------------------------------------------------
+
+	📦 *LAPORAN PENGIRIMAN*
+	📅 30 Hari Terakhir
+	📊 Total Pickup: 45 · Halaman 2 dari 5
+	──────────
+
+	📎 *PENGIRIMAN #11*
+	📅 Tanggal    : 16-10-2026
+	🕐 Shift      : Shift 1
+	🚚 Mobil      : B 1234 XYZ
+	👤 Supir      : KAMAL
+	💎 Es Kristal : 100 qty
+	💎 Es Serut   : 50 qty
+	📈 Kuantitas  : 150 qty
+	──────────
+
+	📎 *PENGIRIMAN #12*
+	📅 Tanggal    : 16-10-2026
+	🕐 Shift      : Shift 2
+	🚚 Mobil      : B 5678 ABC
+	👤 Supir      : CITRA
+	💎 Es Kristal : 70 qty
+	💎 Es Serut   : 30 qty
+	📈 Kuantitas  : 100 qty
+	──────────
+
+	… dan 33 pickup lain di halaman berikutnya.
+
+	📄 Halaman 2 · Ketik "lanjut" untuk halaman berikutnya.
+	──────────
+
+
+# ============================================================================
+# BAGIAN II — REKOMENDASI SKENARIO TAMBAHAN
+# ============================================================================
+
+# ----------------------------------------------------------------------------
+# R1. Ringkasan pengiriman hari ini
+# User: "ringkasan pengiriman hari ini" / "total pengiriman hari ini"
+# ----------------------------------------------------------------------------
+
+	📦 *RINGKASAN PENGIRIMAN*
+	📅 16-10-2026
+	──────────
+	🚚 Total Pickup     : 3
+	🚙 Mobil Aktif      : 3
+	👤 Supir Bertugas   : 3
+	──────────
+	💎 Es Kristal       : 240 qty
+	💎 Es Serut         : 90 qty
+	📈 Total Kuantitas  : 330 qty
+	──────────
+	📊 Per Shift:
+	   1. Shift 1 · 2 pickup · 250 qty
+	   2. Shift 2 · 1 pickup · 80 qty
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R2. Rekap pengiriman per shift
+# User: "rekap pengiriman per shift" / "pengiriman shift 1"
+# ----------------------------------------------------------------------------
+
+	📦 *REKAP PENGIRIMAN PER SHIFT*
+	📅 Snapshot · 16-10-2026
+	──────────
+	1. *Shift 1* · 2 pickup · 250 qty
+	   • 🚚 B 1234 XYZ · 👤 KAMAL · 150 qty
+	   • 🚚 B 5678 ABC · 👤 CITRA · 100 qty
+	2. *Shift 2* · 1 pickup · 80 qty
+	   • 🚚 B 9999 DEF · 👤 PAK OVRAL · 80 qty
+	──────────
+	📈 Total: 3 pickup · 330 qty
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R3. Rekap pengiriman per mobil
+# User: "rekap pengiriman per mobil" / "pengiriman per mobil"
+# ----------------------------------------------------------------------------
+
+	📦 *REKAP PENGIRIMAN PER MOBIL*
+	📅 Snapshot · 16-10-2026
+	──────────
+	1. *B 1234 XYZ* · 1 pickup · 150 qty · 👤 KAMAL
+	2. *B 5678 ABC* · 1 pickup · 100 qty · 👤 CITRA
+	3. *B 9999 DEF* · 1 pickup · 80 qty · 👤 PAK OVRAL
+	──────────
+	📈 Total: 3 pickup · 330 qty
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R4. Rekap pengiriman per supir
+# User: "rekap pengiriman per supir" / "pengiriman per driver"
+# ----------------------------------------------------------------------------
+
+	📦 *REKAP PENGIRIMAN PER SUPIR*
+	📅 Snapshot · 16-10-2026
+	──────────
+	1. *KAMAL* · 1 pickup · 150 qty · 🚚 B 1234 XYZ
+	2. *CITRA* · 1 pickup · 100 qty · 🚚 B 5678 ABC
+	3. *PAK OVRAL* · 1 pickup · 80 qty · 🚚 B 9999 DEF
+	──────────
+	📈 Total: 3 pickup · 330 qty
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R5. Rekap pengiriman per produk
+# User: "rekap pengiriman per produk" / "total es kristal terkirim"
+# ----------------------------------------------------------------------------
+
+	📦 *REKAP PENGIRIMAN PER PRODUK*
+	📅 Snapshot · 16-10-2026
+	──────────
+	💎 *Es Kristal* : 240 qty
+	💎 *Es Serut*   : 90 qty
+	──────────
+	📈 Total Kuantitas: 330 qty
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R6. Pengiriman terbesar hari ini
+# User: "pengiriman terbesar hari ini" / "pickup terbesar"
+# ----------------------------------------------------------------------------
+
+	📦 *PENGIRIMAN TERBESAR*
+	📅 16-10-2026
+	──────────
+	1. *KAMAL* · 150 qty · 🚚 B 1234 XYZ · Shift 1
+	   💎 Es Kristal 100 qty · Es Serut 50 qty
+	2. *CITRA* · 100 qty · 🚚 B 5678 ABC · Shift 1
+	   💎 Es Kristal 80 qty · Es Serut 20 qty
+	3. *PAK OVRAL* · 80 qty · 🚚 B 9999 DEF · Shift 2
+	   💎 Es Kristal 60 qty · Es Serut 20 qty
+	──────────
+	📈 Total Top 3: 330 qty
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R7. Top supir paling produktif
+# User: "supir paling banyak kirim" / "top driver pengiriman"
+# ----------------------------------------------------------------------------
+
+	📦 *TOP SUPIR PENGIRIMAN*
+	📅 16-10-2026
+	──────────
+	1. *KAMAL* · 150 qty · 1 pickup
+	2. *CITRA* · 100 qty · 1 pickup
+	3. *PAK OVRAL* · 80 qty · 1 pickup
+	──────────
+	📈 Total: 330 qty
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R8. Top mobil paling sering / paling banyak
+# User: "mobil paling sering" / "top mobil pengiriman"
+# ----------------------------------------------------------------------------
+
+	📦 *TOP MOBIL PENGIRIMAN*
+	📅 16-10-2026
+	──────────
+	1. *B 1234 XYZ* · 1 pickup · 150 qty
+	2. *B 5678 ABC* · 1 pickup · 100 qty
+	3. *B 9999 DEF* · 1 pickup · 80 qty
+	──────────
+	📈 Total: 330 qty
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R9. Perbandingan pengiriman hari ini vs kemarin
+# User: "bandingkan pengiriman hari ini vs kemarin"
+# ----------------------------------------------------------------------------
+
+	📦 *PERBANDINGAN PENGIRIMAN*
+	📅 16-10-2026 vs 15-10-2026
+	──────────
+	Hari Ini : 3 pickup · 330 qty
+	Kemarin  : 3 pickup · 270 qty
+	──────────
+	📈 Selisih Pickup : 0 (0%)
+	📈 Selisih Qty    : +60 qty (+22.2%)
+	📊 Status         : NAIK
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R10. Export Excel / CSV pengiriman
+# User: "download excel pengiriman" / "export csv pengiriman"
+# ----------------------------------------------------------------------------
+
+	📥 *DOWNLOAD EXCEL PENGIRIMAN*
+	📅 Periode : Hari Ini (16-10-2026)
+	🚚 Jumlah  : 3 pickup
+	──────────
+	🔗 Link    : http://localhost:8000/pengiriman/xlsx
+	──────────
+	ℹ️ Kolom: tanggal, shift, mobil, supir, produk, qty
+
+
+# ----------------------------------------------------------------------------
+# R11. Daftar supir aktif
+# User: "daftar supir pengiriman" / "supir yang bertugas hari ini"
+# ----------------------------------------------------------------------------
+
+	📦 *DAFTAR SUPIR PENGIRIMAN*
+	📅 16-10-2026
+	──────────
+	1. *KAMAL* · 🚚 B 1234 XYZ · Shift 1 · 150 qty
+	2. *CITRA* · 🚚 B 5678 ABC · Shift 1 · 100 qty
+	3. *PAK OVRAL* · 🚚 B 9999 DEF · Shift 2 · 80 qty
+	──────────
+	📊 Total: 3 supir
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R12. Daftar mobil aktif
+# User: "daftar mobil pengiriman" / "mobil yang jalan hari ini"
+# ----------------------------------------------------------------------------
+
+	📦 *DAFTAR MOBIL PENGIRIMAN*
+	📅 16-10-2026
+	──────────
+	1. *B 1234 XYZ* · 👤 KAMAL · Shift 1 · 150 qty
+	2. *B 5678 ABC* · 👤 CITRA · Shift 1 · 100 qty
+	3. *B 9999 DEF* · 👤 PAK OVRAL · Shift 2 · 80 qty
+	──────────
+	📊 Total: 3 mobil
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R13. Pengiriman tanpa supir / mobil kosong
+# User: "pengiriman tanpa supir" / "mobil kosong"
+# ----------------------------------------------------------------------------
+
+	📦 *PENGIRIMAN TANPA SUPIR*
+	📅 16-10-2026
+	──────────
+	1. Shift 1 · 🚚 B 1234 XYZ · 👤 -
+	2. Shift 2 · 🚚 B 9999 DEF · 👤 -
+	──────────
+	ℹ️ Lengkapi data supir pada sheet terkait.
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R14. Rekap pengiriman per tanggal
+# User: "rekap pengiriman per tanggal" / "pengiriman harian"
+# ----------------------------------------------------------------------------
+
+	📦 *REKAP PENGIRIMAN PER TANGGAL*
+	📅 01-10-2026 s/d 16-10-2026
+	──────────
+	1. 16-10-2026 · 3 pickup · 330 qty
+	2. 15-10-2026 · 3 pickup · 270 qty
+	3. 14-10-2026 · 2 pickup · 210 qty
+	──────────
+	📈 Total: 8 pickup · 810 qty
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R15. Kirim rekap pengiriman ke admin
+# User: "kirim rekap pengiriman" / "reminder pengiriman"
+# ----------------------------------------------------------------------------
+
+	✅ Rekap pengiriman dikirim ke admin operasional (628131228751).
+
+	Jika tidak ada data:
+
+	📦 *REKAP PENGIRIMAN*
+	📅 16-10-2026
+	──────────
+	📭 Tidak ada data pengiriman untuk dikirim.
+	──────────
+
+
+# ============================================================================
+# CATATAN IMPLEMENTASI
+# ============================================================================
+# Prinsip header:
+#   - Header HANYA memuat: judul + periode + total pickup (+ halaman).
+#   - Filter (mobil/supir/produk/shift) TIDAK diulang di header.
+#   - Informasi filter sudah cukup terlihat dari isi blok row di bawahnya.
+#
+# Contoh header per parameter:
+#   today       → 📅 Hari Ini (16-10-2026)
+#   yesterday   → 📅 Kemarin (15-10-2026)
+#   date        → 📅 15-10-2026
+#   day         → 📅 Tanggal 15
+#   last_days   → 📅 7 Hari Terakhir
+#   range       → 📅 01-10-2026 s/d 16-10-2026
+#
+# Helper yang perlu ditambahkan di `pengiriman_report.py`:
+#   • `_shift_label(sheet)`         → sudah ada (mengembalikan "1"/"2")
+#   • `_shift_title(shift_label)`   → "Shift 1" / "Shift 2"
+#   • `_sheet_date(sheet, ref)`     → konversi "DD" ke DD-MM-YYYY
+#   • `_human_period(parameter_type, parameter)` → label periode
+#   • `_format_quantities(quantities, width)` → baris produk
+#
+# Method baru untuk skenario rekomendasi:
+#   • summary()          → R1
+#   • by_shift()         → R2
+#   • by_mobil()         → R3, R8, R12
+#   • by_supir()         → R4, R7, R11
+#   • by_product()       → R5
+#   • top_pickups()      → R6
+#   • compare_periods()  → R9
+#   • export_excel/csv() → R10
+#   • missing_driver()   → R13
+#   • daily_recap()      → R14
+#   • send_recap()       → R15
+#
+# Catatan filter `produk`:
+#   Saat ini menyaring row yang memiliki produk tsb, tetapi tetap
+#   menampilkan seluruh qty produk pada row tersebut. Jika ingin
+#   hanya menampilkan produk yang difilter, sesuaikan loop pada
+#   `quantities.items()`.
+# ============================================================================

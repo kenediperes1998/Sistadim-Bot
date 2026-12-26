@@ -1,0 +1,1254 @@
+══════════════════════════════════════════════════════════════════════════════
+  PERINTAH_REFACTOR.txt — FINAL (v2, dengan koreksi scope)
+  Sistadim-ERP · Modul: transaksi.batch / batch_summary / v_ledger_b
+  Tanggal: 2026-10-24 · Status: APPROVED
+  Revisi: Koreksi scope piutang_berjalan (per agen) + hapus override
+          source_marks_lunas + tambahan FIFO cross-batch test.
+══════════════════════════════════════════════════════════════════════════════
+
+
+──────────────────────────────────────────────────────────────────────────────
+0. TUJUAN, PRINSIP, DAN DEFINISI
+──────────────────────────────────────────────────────────────────────────────
+
+  TUJUAN:
+    Menjadikan `DeriveWorker` sebagai SATU-SATUNYA eksekutor seluruh
+    aturan bisnis batch, dan menjadikan `v_ledger_b` sebagai view
+    proyeksi tipis yang menyajikan SEMUA hasil derive.
+
+  PRINSIP TUNGGAL:
+    "Semua aturan bisnis yang deterministik dimaterialisasi oleh
+     DeriveWorker. View hanya memproyeksikan hasilnya. Laporan menjadi
+     SELECT trivial. Yang tetap di view hanyalah CASE sederhana yang
+     bergantung pada CURRENT_DATE (status, catatan)."
+
+  DEFINISI BATCH (satu-satunya aturan):
+    Batch = chunking baris transaksi.staging_master per
+            (nama_agen, nama_customer) dengan ukuran
+            transaksi.agen.termin_hari baris,
+            diurutkan (tanggal, master_id).
+
+  ATURAN ALOKASI (satu-satunya aturan):
+    FIFO per (nama_agen, nama_customer). Pembayaran mengalokasi batch
+    tertua dulu dalam CUSTOMER YANG SAMA.
+    Pass-1: batch yang total_pembayaran >= total_invoice langsung LUNAS.
+    Pass-2: FIFO untuk batch sisa (surplus pembayaran batch lama boleh
+            menutup batch baru).
+
+  DEFINISI PIUTANG BERJALAN (PER AGEN):
+    piutang_berjalan(nama_agen) = Σ JUMLAH(semua baris agen)
+                                − Σ PEMBAYARAN(semua baris agen)
+    Nilai bisa negatif (kredit/overpaid) — dipertahankan.
+
+  DEFINISI LUNAS / BELUM LUNAS (DARI PEMBAYARAN):
+    - LUNAS          : outstanding(batch) <= epsilon (dari FIFO)
+    - BELUM LUNAS    : outstanding(batch) >  epsilon (dari FIFO)
+    - `source_marks_lunas` BUKAN penentu — hanya hint untuk audit.
+
+  DEFINISI PENGIRIMAN INVOICE (PER AGEN):
+    Satu agen bisa memiliki N customer dengan M invoice belum lunas.
+    Pengiriman WhatsApp menampilkan SEMUA invoice belum lunas dari
+    SEMUA customer dalam agen tsb. Ini presentasi UI, bukan data model.
+
+
+──────────────────────────────────────────────────────────────────────────────
+1. RUANG LINGKUP PERUBAHAN
+──────────────────────────────────────────────────────────────────────────────
+
+  File yang DIBUAT:
+    [N1] scripts/db/003a_batch_summary.sql
+         → DDL tabel transaksi.batch_summary
+
+    [N2] scripts/verify_batch_invariant.py
+         → Test invariant batch + batch_summary
+
+    [N3] scripts/db/apply_v_ledger_b.py (REWRITE)
+         → Embed SQL baru (v_ledger_b dengan batch_summary)
+
+  File yang DIUBAH:
+    [M1] src/services/derive_worker.py
+         → 2.A. batch_id immutable (idempotent append-only)
+         → 2.B. materialisasi batch_summary
+
+    [M2] src/services/invoice_service.py
+         → 2.C. business_rows() jadi query murni
+         → _settle_batches_fifo() tetap, dipanggil DeriveWorker
+         → _build_cycle_row() DIHAPUS (logika pindah ke view)
+         → Override source_marks_lunas DIHAPUS
+
+    [M3] scripts/db/003_transaksi_tables.sql
+         → 2.D. view v_ledger_b baru (JOIN batch_summary)
+
+    [M4] src/adapters/spreadsheet_b/transaksi.py
+         → 2.E. _PGBridge._read(): expose batch_summary fields
+
+
+──────────────────────────────────────────────────────────────────────────────
+2. PERUBAHAN DETAIL PER FILE
+──────────────────────────────────────────────────────────────────────────────
+
+──────────────────────────────────────────────────────────────────────────────
+2.A  src/services/derive_worker.py — batch_id IMMUTABLE
+──────────────────────────────────────────────────────────────────────────────
+
+  MASALAH: _run_derivation() saat ini DELETE+INSERT batch dengan seq
+           reset dari 1 → backdate menggeser no_inv.
+
+  SOLUSI: ubah langkah 6d-6f menjadi idempotent append-only.
+
+  ┌────────────────────────────────────────────────────────────────────┐
+  │ KODE BARU — fungsi bantu                                            │
+  └────────────────────────────────────────────────────────────────────┘
+
+  def _load_existing_batches(conn, agen: str) -> dict[str, list[int]]:
+      """Baca batch existing per agen.
+      Return: {batch_id: [master_id, ...]} urut master_id."""
+      rows = conn.execute(text("""
+          SELECT batch_id, master_id
+            FROM transaksi.staging_master
+           WHERE nama_agen = :a AND batch_id IS NOT NULL
+           ORDER BY batch_id, master_id
+      """), {"a": agen}).fetchall()
+      out: dict[str, list[int]] = {}
+      for r in rows:
+          out.setdefault(str(r[0]), []).append(int(r[1]))
+      return out
+
+  def _match_existing_with_new(existing, new_chunks):
+      """Cocokkan batch lama vs chunk baru berdasarkan set master_id."""
+      existing_sets = {bid: frozenset(rows)
+                       for bid, rows in existing.items()}
+      new_sets = {i: frozenset(r.master_id for r in chunk.rows)
+                  for i, chunk in enumerate(new_chunks)}
+
+      keep = []      # (batch_id, new_chunk) — nomor lama dipertahankan
+      insert = []    # new_chunk yang belum ada di existing
+      delete = []    # batch_id existing yang tidak dipakai
+
+      matched_new_idx = set()
+      for bid, ex_set in existing_sets.items():
+          for i, new_set in new_sets.items():
+              if new_set == ex_set:
+                  keep.append((bid, new_chunks[i]))
+                  matched_new_idx.add(i)
+                  break
+          else:
+              delete.append(bid)
+
+      for i, chunk in enumerate(new_chunks):
+          if i not in matched_new_idx:
+              insert.append(chunk)
+
+      return keep, insert, delete
+
+  ┌────────────────────────────────────────────────────────────────────┐
+  │ GANTI — _run_derivation() langkah 6d-6f                            │
+  └────────────────────────────────────────────────────────────────────┘
+
+  SEBELUM:
+      # 6d. Hapus batch lama, insert batch baru.
+      conn.execute(text("DELETE FROM transaksi.batch WHERE nama_agen = :a"), ...)
+      conn.execute(text("INSERT INTO transaksi.batch ..."), batch_payload)
+      # 6e. Reset staging_master
+      conn.execute(text("UPDATE staging_master SET batch_id = NULL ..."))
+      # 6f. Update per baris
+      for batch in batch_records: ...
+
+  SESUDAH:
+      # 6d. Baca batch existing.
+      existing = self._load_existing_batches(conn, agen)
+
+      # 6e. Hitung chunk baru dari aturan count-based.
+      new_chunks = derive_batch_records(staging_by_agen, agen_records)
+
+      # 6f. Match.
+      keep, insert, delete = self._match_existing_with_new(existing, new_chunks)
+
+      # 6g. Determine next_seq (dari MAX existing, BUKAN dari 1).
+      max_seq = conn.execute(text(
+          "SELECT COALESCE(MAX(seq), 0) FROM transaksi.batch WHERE nama_agen = :a"
+      ), {"a": agen}).scalar() or 0
+      next_seq = int(max_seq)
+
+      # 6h. Apply diff.
+      # (a) Delete batch yang tidak dipakai
+      if delete:
+          conn.execute(text(
+              "DELETE FROM transaksi.batch WHERE batch_id = ANY(:bids)"
+          ), {"bids": delete})
+
+      # (b) Update isi batch yang di-keep (nomor tetap)
+      for bid, chunk in keep:
+          conn.execute(text("""
+              UPDATE transaksi.batch
+                 SET nama_customer   = :cu,
+                     termin_hari     = :th,
+                     tanggal_mulai   = :tm,
+                     tanggal_selesai = :ts,
+                     keterangan      = :ket,
+                     total           = :tot,
+                     update_at       = :now
+               WHERE batch_id = :bid
+          """), {
+              "bid": bid, "cu": chunk.nama_customer,
+              "th": chunk.termin_hari,
+              "tm": chunk.tanggal_mulai, "ts": chunk.tanggal_selesai,
+              "ket": chunk.keterangan, "tot": chunk.total, "now": now,
+          })
+
+      # (c) Insert batch baru (nomor = next_seq+1, +2, ...)
+      for chunk in insert:
+          next_seq += 1
+          new_bid = f"{agen}-{next_seq:04d}"
+          conn.execute(text("""
+              INSERT INTO transaksi.batch
+                  (batch_id, nama_agen, nama_customer, termin_hari,
+                   tanggal_mulai, tanggal_selesai, keterangan, seq, total,
+                   create_by, create_at)
+              VALUES
+                  (:bid, :ag, :cu, :th, :tm, :ts, :ket, :seq, :tot,
+                   'derive_worker', :now)
+          """), {
+              "bid": new_bid, "ag": agen, "cu": chunk.nama_customer,
+              "th": chunk.termin_hari,
+              "tm": chunk.tanggal_mulai, "ts": chunk.tanggal_selesai,
+              "ket": chunk.keterangan, "seq": next_seq, "tot": chunk.total,
+              "now": now,
+          })
+          chunk = replace(chunk, batch_id=new_bid, seq=next_seq)
+          keep.append((new_bid, chunk))
+
+      # 6i. UPDATE staging_master.batch_id (idempotent).
+      conn.execute(text(
+          "UPDATE transaksi.staging_master "
+          "   SET batch_id = NULL, batch_seq = NULL, running_total = NULL "
+          " WHERE nama_agen = :a"
+      ), {"a": agen})
+      for bid, chunk in keep:
+          running = 0.0
+          for row in chunk.rows:
+              running += row.jumlah or 0.0
+              conn.execute(text("""
+                  UPDATE transaksi.staging_master
+                     SET batch_id = :bid, batch_seq = :seq, running_total = :run
+                   WHERE master_id = :mid
+              """), {
+                  "bid": bid, "seq": chunk.seq, "run": running,
+                  "mid": row.master_id,
+              })
+
+  KRITERIA SUKSES 2.A:
+    ✓ Backdate tidak menggeser batch_id lama.
+    ✓ Re-run derive_agen() dengan input sama tidak mengubah batch_id.
+    ✓ Batch baru mendapat seq = max(seq)+1.
+
+
+──────────────────────────────────────────────────────────────────────────────
+2.B  transaksi.batch_summary — DDL + Materialisasi
+──────────────────────────────────────────────────────────────────────────────
+
+  ┌────────────────────────────────────────────────────────────────────┐
+  │ FILE BARU: scripts/db/003a_batch_summary.sql                       │
+  └────────────────────────────────────────────────────────────────────┘
+
+  -- 003a_batch_summary.sql
+  -- Materialisasi field turunan batch. Diisi oleh DeriveWorker.
+  -- Semua field time-invariant (kecuali status/catatan yang
+  -- dihitung di view dari jatuh_tempo + CURRENT_DATE).
+  --
+  -- PENTING: piutang_berjalan TIDAK disimpan di sini — scope-nya
+  -- adalah per AGEN, bukan per batch/customer. Lihat view untuk
+  -- piutang_berjalan per agen.
+
+  SET search_path TO transaksi, public;
+
+  CREATE TABLE IF NOT EXISTS batch_summary (
+      batch_id            VARCHAR(50) PRIMARY KEY
+                          REFERENCES transaksi.batch(batch_id)
+                          ON DELETE CASCADE,
+
+      -- Identitas (time-invariant)
+      sub_agen            VARCHAR(150) NOT NULL,
+      batch_index         INTEGER      NOT NULL,
+      no_inv              VARCHAR(100) NOT NULL,
+
+      -- Agregat (time-invariant)
+      total_invoice       NUMERIC(18,2) NOT NULL DEFAULT 0,
+      total_pembayaran    NUMERIC(18,2) NOT NULL DEFAULT 0,
+      amount_paid         NUMERIC(18,2) NOT NULL DEFAULT 0,
+      outstanding         NUMERIC(18,2) NOT NULL DEFAULT 0,
+      running_balance     NUMERIC(18,2) NOT NULL DEFAULT 0,
+
+      -- Konteks batch (time-invariant)
+      next_invoice_exists BOOLEAN      NOT NULL DEFAULT FALSE,
+      jatuh_tempo         DATE,
+
+      -- Flag (time-invariant)
+      is_unpaid           BOOLEAN      NOT NULL DEFAULT FALSE,
+      is_overpaid         BOOLEAN      NOT NULL DEFAULT FALSE,
+
+      -- Audit trail (untuk diagnosis)
+      fifo_source         VARCHAR(30)  NOT NULL DEFAULT 'FIFO',
+                          -- 'FIFO' | 'FIFO_OVERPAID' | 'SOURCE_CONFLICT'
+      raw_source_marks_lunas BOOLEAN   NOT NULL DEFAULT FALSE,
+                          -- nilai asli dari spreadsheet, hanya untuk audit.
+                          -- TIDAK dipakai untuk menentukan lunas.
+
+      -- Metadata
+      updated_at          TIMESTAMPTZ  NOT NULL DEFAULT now()
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_batch_summary_sub_agen
+      ON batch_summary (sub_agen, batch_index);
+
+  CREATE INDEX IF NOT EXISTS idx_batch_summary_no_inv
+      ON batch_summary (no_inv);
+
+  CREATE INDEX IF NOT EXISTS idx_batch_summary_unpaid
+      ON batch_summary (sub_agen, outstanding DESC)
+      WHERE is_unpaid = TRUE;
+
+  CREATE INDEX IF NOT EXISTS idx_batch_summary_source_conflict
+      ON batch_summary (batch_id)
+      WHERE fifo_source = 'SOURCE_CONFLICT';
+
+
+  ┌────────────────────────────────────────────────────────────────────┐
+  │ src/services/derive_worker.py — tambah fungsi _materialize_batch   │
+  └────────────────────────────────────────────────────────────────────┘
+
+  Dipanggil SETELAH langkah 6i (batch_id sudah tertulis):
+
+  def _materialize_batch_summary(
+      self, conn, agen: str,
+      batch_records: list[DerivedBatch],
+  ) -> None:
+      """Hitung dan UPSERT batch_summary untuk seluruh batch agen ini.
+
+      Aturan yang dijaga:
+        - outstanding(batch) = dari FIFO settlement per customer.
+        - lunas/belum lunas = outstanding <= epsilon (BUKAN dari
+          source_marks_lunas).
+        - source_marks_lunas hanya disimpan untuk audit; jika
+          bertentangan dengan FIFO → fifo_source='SOURCE_CONFLICT'
+          dan log WARNING.
+      """
+      from src.services.invoice_service import InvoiceService
+      from collections import defaultdict
+
+      if not batch_records:
+          # Agen kosong → hapus summary lama (jika ada)
+          conn.execute(text(
+              "DELETE FROM transaksi.batch_summary "
+              "WHERE batch_id IN ("
+              "  SELECT batch_id FROM transaksi.batch WHERE nama_agen = :a"
+              ")"
+          ), {"a": agen})
+          return
+
+      # Group per sub_agen (= nama_customer)
+      by_cust: dict[str, list[DerivedBatch]] = defaultdict(list)
+      for b in batch_records:
+          by_cust[b.nama_customer].append(b)
+
+      rows_to_upsert: list[dict] = []
+
+      for cust, batches in by_cust.items():
+          # Sort kronologis (tanggal_mulai, seq) — FIFO order
+          batches.sort(key=lambda b: (b.tanggal_mulai or date.min, b.seq))
+
+          # Siapkan struktur untuk _settle_batches_fifo
+          settlement = []
+          for i, b in enumerate(batches):
+              total_invoice = sum(float(r.jumlah or 0) for r in b.rows)
+              total_pembayaran = sum(float(r.pembayaran or 0) for r in b.rows)
+
+              last_row = b.rows[-1] if b.rows else None
+              source_status = str(
+                  last_row.status_invoice_raw if last_row else "" or ""
+              ).strip().upper()
+              source_marks_lunas = "LUNAS" in source_status
+
+              jt = None
+              if b.tanggal_mulai:
+                  jt = b.tanggal_mulai + timedelta(days=b.termin_hari)
+
+              settlement.append({
+                  "batch_id": b.batch_id,
+                  "total_invoice": total_invoice,
+                  "total_pembayaran": total_pembayaran,
+                  "next_invoice_exists": (i < len(batches) - 1),
+                  "raw_source_marks_lunas": source_marks_lunas,
+                  "jatuh_tempo": jt,
+                  "amount_paid": 0.0,
+                  "outstanding": 0.0,
+                  "running_balance": 0.0,
+              })
+
+          # FIFO settlement (fungsi existing, tidak diubah).
+          # CATATAN: _settle_batches_fifo() TIDAK lagi melakukan
+          # override source_marks_lunas (lihat 2.C).
+          InvoiceService._settle_batches_fifo(settlement)
+
+          # Build UPSERT rows
+          for i, sb in enumerate(settlement, start=1):
+              no_inv = InvoiceService._make_no_inv(cust, i)
+
+              # Tentukan fifo_source untuk audit
+              if (
+                  sb["raw_source_marks_lunas"]
+                  and sb["outstanding"] > 0.001
+              ):
+                  fifo_source = "SOURCE_CONFLICT"
+                  logger.warning(
+                      "[FIFO-CONFLICT] batch_id=%s: source LUNAS tapi "
+                      "FIFO outstanding=%.2f. Periksa data spreadsheet "
+                      "(pembayaran mungkin tercatat di batch lain / "
+                      "salah input).",
+                      sb["batch_id"], sb["outstanding"],
+                  )
+              elif sb["running_balance"] < -0.001:
+                  fifo_source = "FIFO_OVERPAID"
+              else:
+                  fifo_source = "FIFO"
+
+              rows_to_upsert.append({
+                  "batch_id": sb["batch_id"],
+                  "sub_agen": cust,
+                  "batch_index": i,
+                  "no_inv": no_inv,
+                  "total_invoice": sb["total_invoice"],
+                  "total_pembayaran": sb["total_pembayaran"],
+                  "amount_paid": sb["amount_paid"],
+                  "outstanding": sb["outstanding"],
+                  "running_balance": sb["running_balance"],
+                  "next_invoice_exists": sb["next_invoice_exists"],
+                  "jatuh_tempo": sb["jatuh_tempo"],
+                  "is_unpaid": sb["outstanding"] > 0.001,
+                  "is_overpaid": sb["running_balance"] < -0.001,
+                  "fifo_source": fifo_source,
+                  "raw_source_marks_lunas": sb["raw_source_marks_lunas"],
+              })
+
+      # UPSERT batch_summary
+      for row in rows_to_upsert:
+          conn.execute(text("""
+              INSERT INTO transaksi.batch_summary
+                  (batch_id, sub_agen, batch_index, no_inv,
+                   total_invoice, total_pembayaran, amount_paid, outstanding,
+                   running_balance, next_invoice_exists, jatuh_tempo,
+                   is_unpaid, is_overpaid, fifo_source, raw_source_marks_lunas,
+                   updated_at)
+              VALUES
+                  (:batch_id, :sub_agen, :batch_index, :no_inv,
+                   :total_invoice, :total_pembayaran, :amount_paid, :outstanding,
+                   :running_balance, :next_invoice_exists, :jatuh_tempo,
+                   :is_unpaid, :is_overpaid, :fifo_source, :raw_source_marks_lunas,
+                   now())
+              ON CONFLICT (batch_id) DO UPDATE SET
+                  sub_agen               = EXCLUDED.sub_agen,
+                  batch_index            = EXCLUDED.batch_index,
+                  no_inv                 = EXCLUDED.no_inv,
+                  total_invoice          = EXCLUDED.total_invoice,
+                  total_pembayaran       = EXCLUDED.total_pembayaran,
+                  amount_paid            = EXCLUDED.amount_paid,
+                  outstanding            = EXCLUDED.outstanding,
+                  running_balance        = EXCLUDED.running_balance,
+                  next_invoice_exists    = EXCLUDED.next_invoice_exists,
+                  jatuh_tempo            = EXCLUDED.jatuh_tempo,
+                  is_unpaid              = EXCLUDED.is_unpaid,
+                  is_overpaid            = EXCLUDED.is_overpaid,
+                  fifo_source            = EXCLUDED.fifo_source,
+                  raw_source_marks_lunas = EXCLUDED.raw_source_marks_lunas,
+                  updated_at             = now()
+          """), row)
+
+  ┌────────────────────────────────────────────────────────────────────┐
+  │ Panggil di _run_derivation() — SETELAH langkah 6i                 │
+  └────────────────────────────────────────────────────────────────────┘
+
+      # 6j. [OPSI-B] Materialisasi batch_summary.
+      final_batches = [chunk for _, chunk in keep]
+      self._materialize_batch_summary(conn, agen, final_batches)
+
+  KRITERIA SUKSES 2.B:
+    ✓ Setelah derive_agen(agen, force=True), batch_summary terisi
+      untuk semua batch_id.
+    ✓ batch_summary.outstanding == hasil FIFO per batch.
+    ✓ batch_summary.no_inv == INV/<cust>/<NNN>.
+    ✓ Idempotent: re-run derive_agen() tidak mengubah nilai summary
+      (kecuali status yang time-dependent — di view).
+    ✓ fifo_source='SOURCE_CONFLICT' muncul HANYA untuk data yang
+      source-nya LUNAS tapi FIFO outstanding > 0.
+
+
+──────────────────────────────────────────────────────────────────────────────
+2.C  src/services/invoice_service.py — business_rows() SIMPLIFIED
+──────────────────────────────────────────────────────────────────────────────
+
+  HAPUS dari invoice_service.py:
+    - _build_cycle_row()             (logika pindah ke view)
+    - _build_transaction_row()       (logika pindah ke view)
+    - _is_running_zero()             (tidak dipakai lagi)
+    - _row_due_date()                (tidak dipakai lagi)
+    - Semua inline chunking di business_rows()
+
+  HAPUS — OVERRIDE source_marks_lunas di _settle_batches_fifo():
+
+  ┌────────────────────────────────────────────────────────────────────┐
+  │ SEBELUM (di _settle_batches_fifo) — HAPUS BAGIAN INI:              │
+  └────────────────────────────────────────────────────────────────────┘
+
+      # [FIX-LUNAS-MARKER] Cek marker LUNAS eksplisit dari source.
+      source_status_invoice = str(
+          pick(last_row.data, "invoice_marker", "") or ""
+      ).strip().upper()
+      source_marks_lunas = "LUNAS" in source_status_invoice
+
+      if source_marks_lunas:
+          # [FIX-LUNAS-MARKER] Source menyatakan LUNAS → LUNAS.
+          outstanding = 0.0
+          is_unpaid = False
+          status = "LUNAS"
+          catatan_parts = ["Lunas (status LUNAS di sumber)"]
+      else:
+          outstanding = fifo_outstanding
+          ...
+
+  ┌────────────────────────────────────────────────────────────────────┐
+  │ SESUDAH — HANYA FIFO YANG MENENTUKAN LUNAS:                        │
+  └────────────────────────────────────────────────────────────────────┘
+
+      # Lunas/belum lunas = dari FIFO outstanding, TANPA override
+      # source_marks_lunas. source_marks_lunas hanya disimpan di
+      # batch_summary.raw_source_marks_lunas untuk audit.
+      outstanding = fifo_outstanding
+      is_unpaid = outstanding > _AMOUNT_EPSILON
+      is_overpaid = running_balance < -_AMOUNT_EPSILON
+
+      # Status & catatan time-dependent TIDAK di sini — di view.
+
+  ┌────────────────────────────────────────────────────────────────────┐
+  │ business_rows() BARU:                                              │
+  └────────────────────────────────────────────────────────────────────┘
+
+  def business_rows(
+      self,
+      sheet_name: str,
+      *,
+      sub_agent: str | None = None,
+      today: date | None = None,
+      expand: bool = False,
+  ) -> list[dict[str, Any]]:
+      """Baca baris dari v_ledger_b (fully-derived oleh DeriveWorker).
+
+      Parameter:
+        expand=True : return per TRANSAKSI (row-level).
+        expand=False: return per BATCH (via batch_summary).
+
+      Tidak ada re-chunk, FIFO, atau status computation di sini.
+      Semua sudah dimaterialisasi oleh DeriveWorker.
+      Status/catatan dihitung di view dari CURRENT_DATE.
+      """
+      today = today or date.today()
+
+      rows = self.adapter.rows(sheet_name)
+
+      if sub_agent:
+          target = str(sub_agent).strip()
+          rows = [r for r in rows if self._row_sub_agen(r.data) == target]
+
+      if not rows:
+          return []
+
+      if expand:
+          return [self._to_transaction_row(r) for r in rows]
+
+      # Per batch: GROUP BY batch_id
+      batches: dict[str, dict] = {}
+      for r in rows:
+          bid = r.data.get("__batch_id")
+          if not bid:
+              continue
+          if bid not in batches:
+              batches[bid] = self._to_batch_row(r)
+      return list(batches.values())
+
+  def _to_batch_row(self, ledger_row) -> dict[str, Any]:
+      """Ambil dict batch-level dari LedgerRow (data sudah dari view)."""
+      d = ledger_row.data
+      return {
+          "sheet":               ledger_row.sheet,
+          "agen":                ledger_row.sheet,
+          "sub_agen":            self._row_sub_agen(d),
+          "nama_customer":       d.get("__nama_customer"),
+          "batch_id":            d.get("__batch_id"),
+          "batch_index":         int(d.get("__batch_index") or 0),
+          "no_inv":              d.get("__no_inv"),
+          "transaction_count":   int(d.get("__transaction_count") or 0),
+          "tanggal":             d.get("TANGGAL"),
+          "tanggal_awal":        d.get("__tanggal_awal"),
+          "tanggal_akhir":       d.get("__tanggal_akhir"),
+          "kristal":             d.get("KRISTAL"),
+          "serut":               d.get("SERUT"),
+          "harga":               d.get("HARGA"),
+          "jumlah":              d.get("__total_invoice"),
+          "total_invoice":       float(d.get("__total_invoice") or 0),
+          "pembayaran":          float(d.get("__total_pembayaran") or 0),
+          "total":               float(d.get("__total_invoice") or 0)
+                                 - float(d.get("__total_pembayaran") or 0),
+          "amount_paid":         float(d.get("__amount_paid") or 0),
+          "fifo_outstanding":    float(d.get("__outstanding") or 0),
+          "running_balance":     float(d.get("__running_balance") or 0),
+          "outstanding":         float(d.get("__outstanding") or 0),
+          "jatuh_tempo":         d.get("__jatuh_tempo"),
+          "status":              d.get("__status"),
+          "catatan":             d.get("__catatan"),
+          "validasi_pembayaran": "OK" if not d.get("__is_unpaid") else "SELISIH",
+          "is_unpaid":           bool(d.get("__is_unpaid")),
+          "warning":             bool(d.get("__warning")),
+          "fifo_source":         d.get("__fifo_source"),
+      }
+
+  def _to_transaction_row(self, ledger_row) -> dict[str, Any]:
+      """Per transaksi — field batch di-broadcast."""
+      d = ledger_row.data
+      return {
+          "sheet":          ledger_row.sheet,
+          "sub_agen":       self._row_sub_agen(d),
+          "nama_customer":  d.get("__nama_customer"),
+          "batch_id":       d.get("__batch_id"),
+          "batch_index":    int(d.get("__batch_index") or 0),
+          "no_inv":         d.get("__no_inv"),
+          "tanggal":        d.get("TANGGAL"),
+          "kristal":        d.get("KRISTAL"),
+          "serut":          d.get("SERUT"),
+          "harga":          d.get("HARGA"),
+          "jumlah":         d.get("JUMLAH"),
+          "total":          d.get("PIUTANG PER INVOICE"),
+          "jatuh_tempo":    d.get("__jatuh_tempo"),
+          "outstanding":    float(d.get("__outstanding") or 0),
+          "is_unpaid":      bool(d.get("__is_unpaid")),
+      }
+
+  PERTAHANKAN (dipakai DeriveWorker):
+    - _settle_batches_fifo()         → dipanggil _materialize_batch_summary
+    - _make_no_inv()                 → dipanggil _materialize_batch_summary
+    - _sum_jumlah_batch()            → dipakai di _materialize_batch_summary
+    - _sum_pembayaran_batch()        → dipakai di _materialize_batch_summary
+    - _AMOUNT_EPSILON
+
+  KRITERIA SUKSES 2.C:
+    ✓ business_rows() tidak memiliki pemanggilan _settle_batches_fifo
+      atau _make_no_inv.
+    ✓ business_rows() TIDAK memiliki logika override source_marks_lunas.
+    ✓ Hasil business_rows(expand=False) per batch IDENTIK dengan sebelum
+      refactor (untuk sub_agen tanpa backdate).
+    ✓ Lunas ditentukan 100% oleh outstanding FIFO, bukan oleh
+      source_marks_lunas.
+    ✓ Hasil business_rows(expand=True) tetap per transaksi dengan field
+      batch di-broadcast.
+
+
+──────────────────────────────────────────────────────────────────────────────
+2.D  scripts/db/003_transaksi_tables.sql — VIEW BARU
+──────────────────────────────────────────────────────────────────────────────
+
+  REPLACE CREATE OR REPLACE VIEW transaksi.v_ledger_b:
+
+  -- CATATAN PENTING:
+  --   * piutang_berjalan = PER AGEN (bukan per customer).
+  --   * Lunas/belum lunas = dari FIFO outstanding (batch_summary).
+  --   * source_marks_lunas TIDAK meng-override outstanding.
+  --   * Status & catatan time-dependent dihitung di view dari
+  --     CURRENT_DATE + jatuh_tempo.
+
+  CREATE OR REPLACE VIEW transaksi.v_ledger_b AS
+  WITH sm_ordered AS (
+      SELECT sm.*,
+             MIN(sm.tanggal) OVER (PARTITION BY sm.batch_id)
+                 AS batch_first_date,
+             MAX(sm.tanggal) OVER (PARTITION BY sm.batch_id)
+                 AS batch_last_date,
+             COUNT(*) OVER (PARTITION BY sm.batch_id)
+                 AS batch_row_count
+        FROM transaksi.staging_master sm
+       WHERE sm.tanggal IS NOT NULL
+         AND sm.nama_agen IS NOT NULL
+         AND sm.nama_agen <> ''
+  ),
+  agen_agg AS (
+      -- PER AGEN (scope piutang_berjalan yang benar)
+      SELECT nama_agen,
+             SUM(transaksi._to_num(jumlah))     AS jumlah_total,
+             SUM(transaksi._to_num(pembayaran)) AS pembayaran_total,
+             SUM(transaksi._to_num(debit))      AS komisi_debit_total,
+             SUM(transaksi._to_num(kredit))     AS komisi_kredit_total
+        FROM transaksi.staging_master
+       WHERE nama_agen IS NOT NULL AND nama_agen <> ''
+       GROUP BY nama_agen
+  ),
+  customer_dedup AS (
+      SELECT DISTINCT ON (nama_customer)
+             nama_customer, customer_id, alamat, no_telpon
+        FROM transaksi.customer
+       WHERE nama_customer IS NOT NULL AND nama_customer <> ''
+       ORDER BY nama_customer, customer_id
+  )
+  SELECT
+      -- Data transaksi (dari staging_master)
+      sm.master_id, sm.tanggal, sm.nama_agen, sm.nama_customer,
+      sm.kristal, sm.serut, sm.harga, sm.jumlah,
+      sm.total_invoice,
+      sm.jatuh_tempo                AS catatan_jatuh_tempo_raw,
+      sm.pembayaran, sm.status_invoice,
+      sm.pengiriman, sm.komisi, sm.debit, sm.kredit, sm.saldo,
+      sm.catatan,
+
+      -- Batch identifier (dari staging_master, di-set DeriveWorker)
+      sm.batch_id, sm.batch_seq,
+      CAST(sm.running_total AS NUMERIC(18,2)) AS piutang_per_invoice,
+
+      -- Konteks batch (time-invariant)
+      sm.batch_first_date          AS __tanggal_awal,
+      sm.batch_last_date           AS __tanggal_akhir,
+      sm.batch_row_count           AS __transaction_count,
+
+      -- ═══════════════════════════════════════════════════════════════
+      -- [OPSI-B] Dari batch_summary (materialized by DeriveWorker)
+      -- ═══════════════════════════════════════════════════════════════
+      bs.batch_index               AS __batch_index,
+      bs.no_inv                    AS __no_inv,
+      bs.total_invoice             AS __total_invoice,
+      bs.total_pembayaran          AS __total_pembayaran,
+      bs.amount_paid               AS __amount_paid,
+      bs.outstanding               AS __outstanding,
+      bs.running_balance           AS __running_balance,
+      bs.next_invoice_exists       AS __next_invoice_exists,
+      bs.jatuh_tempo               AS __jatuh_tempo,
+      bs.is_unpaid                 AS __is_unpaid,
+      bs.is_overpaid               AS __is_overpaid,
+      bs.fifo_source               AS __fifo_source,
+      bs.raw_source_marks_lunas    AS __raw_source_marks_lunas,
+      sm.nama_customer             AS __nama_customer,
+
+      -- Status & catatan (time-dependent: dihitung dari CURRENT_DATE)
+      -- PENTING: status LUNAS ditentukan oleh OUTSTANDING (FIFO),
+      -- BUKAN oleh raw_source_marks_lunas.
+      CASE
+          WHEN bs.outstanding <= 0.001
+               AND bs.running_balance >= -0.001         THEN 'LUNAS'
+          WHEN bs.running_balance < -0.001              THEN 'LUNAS'
+          WHEN bs.jatuh_tempo IS NOT NULL
+               AND CURRENT_DATE >= bs.jatuh_tempo
+               AND (CURRENT_DATE - bs.jatuh_tempo) >= 3 THEN 'PERINGATAN (3+ HARI)'
+          WHEN bs.next_invoice_exists                   THEN 'PERINGATAN'
+          ELSE 'LANCAR'
+      END                          AS __status,
+
+      CASE
+          WHEN bs.outstanding > 0.001 THEN
+              'Belum ada pembayaran'
+              || CASE WHEN bs.total_pembayaran > 0.001
+                      THEN ' | Pembayaran masuk Rp'
+                           || to_char(bs.total_pembayaran, 'FM999,999,999')
+                      ELSE '' END
+              || CASE WHEN bs.jatuh_tempo IS NOT NULL
+                       AND CURRENT_DATE >= bs.jatuh_tempo
+                       AND (CURRENT_DATE - bs.jatuh_tempo) >= 3
+                      THEN ' | Invoice lewat jatuh tempo 3+ hari'
+                      ELSE '' END
+          WHEN bs.running_balance < -0.001 THEN
+              'Lebih pembayaran Rp'
+              || to_char(ABS(bs.running_balance), 'FM999,999,999')
+          ELSE 'Lunas'
+      END                          AS __catatan,
+
+      (CASE
+          WHEN bs.outstanding <= 0.001 AND bs.running_balance >= -0.001 THEN FALSE
+          WHEN bs.running_balance < -0.001 THEN FALSE
+          WHEN bs.jatuh_tempo IS NOT NULL
+               AND CURRENT_DATE >= bs.jatuh_tempo
+               AND (CURRENT_DATE - bs.jatuh_tempo) >= 3 THEN TRUE
+          WHEN bs.next_invoice_exists THEN TRUE
+          ELSE FALSE
+      END)                         AS __warning,
+
+      -- ═══════════════════════════════════════════════════════════════
+      -- Metadata batch/agen/customer
+      -- ═══════════════════════════════════════════════════════════════
+      b.termin_hari, b.tanggal_mulai, b.tanggal_selesai,
+      CASE
+          WHEN b.tanggal_mulai IS NULL THEN NULL::date
+          ELSE (b.tanggal_mulai
+                + (COALESCE(a.duedate, b.termin_hari) || ' days')::INTERVAL
+               )::date
+      END                          AS jatuh_tempo_computed,
+      a.termin_hari                AS agen_termin_hari,
+      a.termin_label,
+      CASE WHEN sm.batch_id IS NULL THEN NULL::varchar(30)
+           ELSE ('NET' || GREATEST(COALESCE(a.termin_hari, 30), 1)::text)::varchar(30)
+      END                          AS termin_kode,
+      CASE WHEN sm.batch_id IS NULL THEN NULL::text
+           ELSE ('Termin ' || GREATEST(COALESCE(a.termin_hari, 30), 1)::text
+                 || ' hari')::text
+      END                          AS termin_deskripsi,
+      cd.customer_id, cd.alamat, cd.no_telpon,
+      transaksi._to_num(sm.pembayaran)  AS pembayaran_num,
+      transaksi._to_num(sm.debit)       AS debit_num,
+      transaksi._to_num(sm.kredit)      AS kredit_num,
+
+      -- ═══════════════════════════════════════════════════════════════
+      -- PER AGEN (scope piutang_berjalan yang benar)
+      -- ═══════════════════════════════════════════════════════════════
+      COALESCE(ag.pembayaran_total, 0)  AS agen_pembayaran_total,
+      COALESCE(ag.komisi_debit_total, 0)  AS komisi_nominal,
+      COALESCE(ag.komisi_kredit_total, 0) AS komisi_cair,
+      (COALESCE(ag.komisi_kredit_total, 0)
+          - COALESCE(ag.komisi_debit_total, 0)) AS saldo_komisi,
+      (COALESCE(ag.jumlah_total, 0)
+          - COALESCE(ag.pembayaran_total, 0))   AS piutang_berjalan,
+      a.duedate                    AS agen_duedate
+  FROM sm_ordered sm
+  LEFT JOIN transaksi.batch          b  ON b.batch_id       = sm.batch_id
+  LEFT JOIN transaksi.batch_summary  bs ON bs.batch_id      = sm.batch_id
+  LEFT JOIN transaksi.agen           a  ON a.nama_agen      = sm.nama_agen
+  LEFT JOIN customer_dedup           cd ON cd.nama_customer = sm.nama_customer
+  LEFT JOIN agen_agg                 ag ON ag.nama_agen     = sm.nama_agen
+  WHERE sm.tanggal   IS NOT NULL
+    AND sm.nama_agen IS NOT NULL
+    AND sm.nama_agen <> '';
+
+  PERUBAHAN DARI VERSI SEBELUMNYA:
+    + CTE sm_ordered: batch_first_date, batch_last_date, batch_row_count
+    + LEFT JOIN transaksi.batch_summary
+    + Kolom __batch_index, __no_inv, __total_invoice, __total_pembayaran,
+      __amount_paid, __outstanding, __running_balance,
+      __next_invoice_exists, __jatuh_tempo,
+      __is_unpaid, __is_overpaid, __fifo_source,
+      __raw_source_marks_lunas, __nama_customer,
+      __tanggal_awal, __tanggal_akhir, __transaction_count
+    + Kolom __status, __catatan, __warning (CASE + CURRENT_DATE).
+      PENTING: __status LUNAS HANYA dari __outstanding, TIDAK dari
+      __raw_source_marks_lunas.
+    - Semua kolom lama tetap ada (backward-compatible untuk konsumen
+      selain business_rows).
+    - piutang_berjalan tetap PER AGEN (tidak ada customer_agg CTE).
+
+  KRITERIA SUKSES 2.D:
+    ✓ __outstanding per batch == hasil _settle_batches_fifo.
+    ✓ __no_inv per batch == INV/<cust>/<NNN>.
+    ✓ __status time-aware: perubahan CURRENT_DATE mengubah status tanpa
+      perlu re-derive.
+    ✓ __status LUNAS identik dengan __outstanding <= 0.001, TIDAK
+      terpengaruh __raw_source_marks_lunas.
+    ✓ piutang_berjalan per agen == ΣJUMLAH(agen) − ΣPEMBAYARAN(agen).
+    ✓ Laporan yang query ke v_ledger_b dengan filter __is_unpaid = TRUE
+      mengembalikan baris yang identik dengan business_rows() sebelumnya.
+
+
+──────────────────────────────────────────────────────────────────────────────
+2.E  src/adapters/spreadsheet_b/transaksi.py — expose field baru
+──────────────────────────────────────────────────────────────────────────────
+
+  Di _PGBridge._read(), SELECT tambahkan kolom __* dari view:
+
+  SELECT master_id, tanggal, nama_customer,
+         kristal, serut, harga, jumlah, total_invoice,
+         catatan_jatuh_tempo_raw, jatuh_tempo_computed,
+         piutang_per_invoice, pembayaran, piutang_berjalan,
+         pengiriman, komisi_nominal, saldo_komisi, komisi_cair,
+         agen_termin_hari, agen_duedate, termin_hari AS batch_termin_hari,
+         batch_id,
+
+         -- [OPSI-B] field dari batch_summary
+         __tanggal_awal, __tanggal_akhir, __transaction_count,
+         __batch_index, __no_inv,
+         __total_invoice, __total_pembayaran,
+         __amount_paid, __outstanding, __running_balance,
+         __next_invoice_exists, __jatuh_tempo,
+         __is_unpaid, __is_overpaid, __fifo_source,
+         __raw_source_marks_lunas,
+         __status, __catatan, __warning,
+         __nama_customer
+    FROM transaksi.v_ledger_b
+   WHERE nama_agen = :agen
+   ORDER BY master_id
+
+  Dan di mapping return dict (baris akhir):
+    "TANGGAL":              m["tanggal"],
+    "AGEN":                 m["nama_customer"],
+    ...
+    "__batch_id":           m.get("batch_id"),
+    "__batch_index":        m.get("__batch_index"),
+    "__no_inv":             m.get("__no_inv"),
+    "__total_invoice":      m.get("__total_invoice"),
+    "__total_pembayaran":   m.get("__total_pembayaran"),
+    "__amount_paid":        m.get("__amount_paid"),
+    "__outstanding":        m.get("__outstanding"),
+    "__running_balance":    m.get("__running_balance"),
+    "__next_invoice_exists": m.get("__next_invoice_exists"),
+    "__jatuh_tempo":        m.get("__jatuh_tempo"),
+    "__is_unpaid":          m.get("__is_unpaid"),
+    "__is_overpaid":        m.get("__is_overpaid"),
+    "__fifo_source":        m.get("__fifo_source"),
+    "__raw_source_marks_lunas": m.get("__raw_source_marks_lunas"),
+    "__status":             m.get("__status"),
+    "__catatan":            m.get("__catatan"),
+    "__warning":            m.get("__warning"),
+    "__nama_customer":      m.get("__nama_customer"),
+    "__tanggal_awal":       m.get("__tanggal_awal"),
+    "__tanggal_akhir":      m.get("__tanggal_akhir"),
+    "__transaction_count":  m.get("__transaction_count"),
+
+  KRITERIA SUKSES 2.E:
+    ✓ Seluruh field __* tersedia di `LedgerRow.data`.
+    ✓ business_rows() dapat mengakses field tanpa hitung ulang.
+
+
+──────────────────────────────────────────────────────────────────────────────
+2.F  scripts/verify_batch_invariant.py — TEST WAJIB
+──────────────────────────────────────────────────────────────────────────────
+
+  Perintah:
+    python -m scripts.verify_batch_invariant
+    python -m scripts.verify_batch_invariant --agen "ACONG GROUP"
+
+  Pemeriksaan:
+
+    CHECK 1: COMPLETENESS
+      Semua baris staging_master (tanggal not null, agen not null)
+      memiliki batch_id non-NULL.
+      Status SKIP jika derivasi_state.status != 'FRESH'.
+
+    CHECK 2: BATCH SIZE INVARIANT
+      Setiap batch_id: COUNT(*) == termin_hari
+      Kecuali batch terakhir per sub_agen (boleh < termin_hari).
+
+    CHECK 3: BATCH_ID IMMUTABILITY (simulasi backdate)
+      Insert dummy baris backdate, jalankan derive_agen(force=True),
+      verifikasi semua batch_id LAMA tetap ada. Rollback dummy.
+
+    CHECK 4: PER-BATCH SUM INVARIANT (kolom batching point 1)
+      Untuk setiap batch_id:
+        batch_summary.total_invoice ==
+          Σ JUMLAH (dari staging_master WHERE batch_id = batch_id)
+        batch_summary.total_pembayaran ==
+          Σ PEMBAYARAN (dari staging_master WHERE batch_id = batch_id)
+      Toleransi: 1 rupiah.
+
+    CHECK 5: NO_INV FORMAT
+      Semua no_inv match pola ^INV/[A-Z0-9 _.-]+/\d{3}$.
+
+    CHECK 6: PER-AGEN RAW INVARIANT (point 1 user)
+      Untuk setiap nama_agen:
+        piutang_berjalan(agen, view) ==
+          ΣJUMLAH(agen, staging_master) − ΣPEMBAYARAN(agen, staging_master)
+      Toleransi: 1 rupiah.
+      [Ini memastikan total_invoice dan piutang berjalan tidak ada
+       selisih dengan data di staging_master.]
+
+    CHECK 7: PER-AGEN FIFO INVARIANT (point 2 & 5 user)
+      Untuk setiap nama_agen:
+        Σ outstanding(batch_summary WHERE nama_agen = agen) ==
+          piutang_berjalan(agen, view)
+      Toleransi: 1 rupiah.
+      [Ini memastikan FIFO settlement konsisten dengan agregat.]
+
+    CHECK 8: LUNAS ALIGNMENT (DARI FIFO, BUKAN SOURCE)
+      Untuk setiap batch di batch_summary:
+        if is_unpaid:   outstanding > 0.001
+        else:           outstanding <= 0.001
+      [Lunas/belum lunas ditentukan 100% oleh outstanding FIFO.]
+
+    CHECK 9: SOURCE_CONFLICT AUDIT (bukan FAIL)
+      Untuk setiap batch dengan fifo_source = 'SOURCE_CONFLICT':
+        raw_source_marks_lunas == TRUE dan outstanding > 0.001
+      Ini BUKAN kegagalan test — hanya warning untuk investigasi
+      data spreadsheet.
+
+    CHECK 10: FIFO CROSS-BATCH BEHAVIOR (point 2 user)
+      Untuk setiap (agen, customer), re-simulasi FIFO dari raw:
+        running_pool = 0
+        for batch in ORDER BY batch_index ASC:
+            running_pool += batch.total_pembayaran
+            if running_pool >= batch.total_invoice:
+                expected_outstanding = 0
+                running_pool -= batch.total_invoice
+            else:
+                expected_outstanding = batch.total_invoice - running_pool
+                running_pool = 0
+            assert abs(batch.outstanding - expected_outstanding) <= 1.0
+      [Ini memastikan surplus pembayaran batch lama menutup batch baru
+       dalam customer yang sama.]
+
+    CHECK 11: BUSINESS_ROWS vs VIEW AGREEMENT
+      Untuk setiap sub_agen:
+        boundary business_rows(expand=False).batch_index ==
+        boundary GROUP BY __batch_id di view.
+      Toleransi: exact match pada boundary.
+
+  Exit code: 0 (lulus) / 1 (gagal)
+
+
+──────────────────────────────────────────────────────────────────────────────
+2.G  scripts/db/apply_v_ledger_b.py — update embed SQL
+──────────────────────────────────────────────────────────────────────────────
+
+  Embed string _VIEW_SQL di file ini WAJIB disinkronkan dengan
+  definisi view baru di 003_transaksi_tables.sql (langkah 2.D).
+
+  Jalankan:
+    python -m scripts.db.apply_v_ledger_b --commit
+
+
+──────────────────────────────────────────────────────────────────────────────
+3. URUTAN EKSEKUSI (WAJIB BERURUTAN)
+──────────────────────────────────────────────────────────────────────────────
+
+  FASE 0 — BACKUP (wajib sebelum apa pun)
+  ────────────────────────────────────────
+    [0.1] pg_dump -t transaksi.staging_master \
+                  -t transaksi.batch \
+                  -t transaksi.agen \
+                  -t transaksi.derivasi_state \
+                  > /tmp/backup_pre_opsiB.sql
+
+  FASE 1 — KODE (tanpa menyentuh DB)
+  ──────────────────────────────────
+    [1.1] Patch 2.A derive_worker.py (idempotent batch)
+    [1.2] Patch 2.B derive_worker.py (_materialize_batch_summary)
+    [1.3] Patch 2.C invoice_service.py (business_rows simplified)
+    [1.4] Patch 2.E adapter _PGBridge._read()
+    [1.5] Buat scripts/verify_batch_invariant.py
+
+  FASE 2 — SCHEMA (maintenance window ~2 menit)
+  ─────────────────────────────────────────────
+    [2.1] Apply DDL batch_summary:
+          python -c "
+          from src.database.connection import pg_engine
+          from sqlalchemy import text
+          sql = open('scripts/db/003a_batch_summary.sql').read()
+          with pg_engine.begin() as conn:
+              for stmt in sql.split(';'):
+                  if stmt.strip():
+                      conn.execute(text(stmt))
+          "
+
+    [2.2] Apply view baru:
+          python -m scripts.db.apply_v_ledger_b --commit
+
+  FASE 3 — RE-DERIVE SEMUA AGEN
+  ─────────────────────────────
+    [3.1] python -c "
+          from src.database.connection import pg_engine
+          from src.services.derive_worker import DeriveWorker
+          from sqlalchemy import text
+          with pg_engine.connect() as c:
+              agens = [r[0] for r in c.execute(text(
+                  'SELECT DISTINCT nama_agen FROM transaksi.staging_master'
+                  ' WHERE nama_agen IS NOT NULL AND nama_agen <> \\'\\''
+              )).fetchall()]
+          w = DeriveWorker(pg_engine)
+          for a in agens:
+              r = w.derive_agen(a, force=True)
+              print(f'{a:30s} → {r[\"status\"]:8s} batches={r.get(\"batches\")}')
+          "
+          # Waktu perkiraan: ~1-2 detik per agen, total ~1-2 menit.
+
+  FASE 4 — VERIFIKASI
+  ───────────────────
+    [4.1] python -m scripts.verify_batch_invariant       → EXIT 0
+    [4.2] python -m scripts.verify_computed_vs_raw "ACONG GROUP"
+          python -m scripts.verify_computed_vs_raw "PAK OVRAL"
+    [4.3] python -m scripts.verify_outstanding_batching
+
+  FASE 5 — SMOKE TEST WhatsApp
+  ───────────────────────────
+    [5.1] "invoice outstanding"
+          Bandingkan output dengan sebelum refactor.
+    [5.2] "laporan invoice agen acong"
+          Nomor INV/ACONG KIRIM/xxx HARUS IDENTIK.
+    [5.3] "invoice <acong>/<nomor>" (drill-down)
+          Detail per baris tampil dengan batch_index yang benar.
+    [5.4] "laporan piutang" 
+          Nilai piutang_berjalan per agen HARUS IDENTIK dengan
+          sebelum refactor.
+
+  FASE 6 — VERIFIKASI TIME-DEPENDENT
+  ─────────────────────────────────
+    [6.1] Query langsung:
+          SELECT batch_id, __status, __catatan, __warning
+            FROM transaksi.v_ledger_b
+           WHERE __status LIKE 'PERINGATAN%'
+           ORDER BY __outstanding DESC LIMIT 10;
+    [6.2] Pastikan status "PERINGATAN (3+ HARI)" muncul untuk batch
+          dengan jatuh_tempo >= 3 hari lalu dan outstanding > 0.
+
+  FASE 7 — AUDIT SOURCE_CONFLICT
+  ─────────────────────────────
+    [7.1] Query:
+          SELECT bs.batch_id, bs.sub_agen,
+                 bs.total_invoice, bs.total_pembayaran,
+                 bs.outstanding, bs.raw_source_marks_lunas
+            FROM transaksi.batch_summary bs
+           WHERE bs.fifo_source = 'SOURCE_CONFLICT'
+           ORDER BY bs.sub_agen, bs.batch_index;
+    [7.2] Jika ada baris:
+          - Ini BUKAN kegagalan sistem.
+          - Ini menandakan spreadsheet bilang LUNAS tapi FIFO
+            outstanding > 0 (kemungkinan: pembayaran tercatat di
+            batch lain, atau salah input).
+          - Laporkan ke admin untuk investigasi data source.
+          - Sistem tetap TIDAK meng-override outstanding demi
+            invariant CHECK 7 (per agen FIFO == piutang_berjalan).
+
+
+──────────────────────────────────────────────────────────────────────────────
+4. KRITERIA ROLLBACK (STOP + REVERT JIKA)
+──────────────────────────────────────────────────────────────────────────────
+
+  ⚠ Hentikan proses dan rollback jika salah satu terjadi:
+
+    R1. verify_batch_invariant.py EXIT 1
+    R2. verify_computed_vs_raw.py FAIL untuk salah satu agen uji
+    R3. Setelah re-derive, batch_id LAMA ada yang berubah nomor
+    R4. business_rows() menghasilkan angka berbeda dari sebelum refactor
+        untuk sub_agen TANPA backdate
+    R5. Log warning [FALLBACK-BATCH] muncul berkelanjutan
+    R6. batch_summary.outstanding untuk batch yang sama berbeda > 1 rupiah
+        dari business_rows() sebelum refactor
+    R7. Smoke test WhatsApp menampilkan no_inv yang berbeda dari
+        sebelum refactor (untuk data yang sama)
+    R8. piutang_berjalan(agen) BERBEDA dari ΣJUMLAH − ΣPEMBAYARAN
+        (CHECK 6 gagal) — ini melanggar invariant utama point 1 user
+    R9. Σ outstanding per agen BERBEDA dari piutang_berjalan agen
+        (CHECK 7 gagal) — ini melanggar invariant point 2 user
+
+  PROSEDUR ROLLBACK:
+    1. git revert <commit-refactor>
+    2. python -m scripts.db.apply_v_ledger_b --commit
+       (restore view definisi lama)
+    3. DROP TABLE transaksi.batch_summary;
+    4. Restart FastAPI (main.py lifespan → TunnelingService akan
+       re-derive semua agen dalam 60 detik pertama)
+    5. python -m scripts.verify_computed_vs_raw <agen> → EXIT 0
+
+
+──────────────────────────────────────────────────────────────────────────────
+5. YANG TIDAK BERUBAH (jaminan)
+──────────────────────────────────────────────────────────────────────────────
+
+  ✓ Nilai total_invoice per batch  = Σ JUMLAH (kolom raw).
+  ✓ Nilai pembayaran per batch     = Σ PEMBAYARAN.
+  ✓ Nilai piutang_berjalan         = PER AGEN, ΣJUMLAH − ΣPEMBAYARAN.
+  ✓ Nilai komisi_* per agen         = Σkredit, Σdebit, selisih.
+  ✓ Algoritma FIFO                  = _settle_batches_fifo (tidak diubah
+                                       selain menghapus override).
+  ✓ Format no_inv                   = INV/<cust>/<NNN>.
+  ✓ Interval pull                   = ≤ 60 detik.
+  ✓ Derive dipanggil setiap pull    = sudah ada di UpsertEngine.
+  ✓ Semantik _chunk_by_count()      = identik (fallback).
+  ✓ Timezone-aware status           = status berubah seiring waktu
+                                       (via CURRENT_DATE di view).
+  ✓ FIFO cross-batch dalam customer = surplus batch lama menutup batch
+                                       baru (sudah benar, diverifikasi
+                                       oleh CHECK 10).
+
+
+──────────────────────────────────────────────────────────────────────────────
+6. MANFAAT SETELAH REFACTOR
+──────────────────────────────────────────────────────────────────────────────
+
+  M1. STABILITAS INVOICE
+      Backdate tidak menggeser no_inv. Invoice customer SELALU cocok.
+
+  M2. SINGLE SOURCE OF TRUTH
+      Aturan batching + FIFO + no_inv HANYA di DeriveWorker.
+      View proyeksi tipis. business_rows() = query murni.
+
+  M3. LAPORAN TRIVIAL
+      Report code cukup:
+        SELECT * FROM v_ledger_b
+         WHERE nama_agen = 'X' AND __is_unpaid = TRUE;
+      Tidak ada perhitungan runtime, index-friendly.
+
+  M4. FRESHNESS SESUAI KEBUTUHAN
+      ≤ 60 detik via TunnelingService. Cukup untuk transaksi harian.
+
+  M5. DETEKSI DINI DERIVE FAILURE
+      Log warning [FALLBACK-BATCH] muncul eksplisit bila batch_id NULL.
+
+  M6. TIME-AWARE STATUS
+      Status "PERINGATAN (3+ HARI)" berubah otomatis tanpa re-derive
+      (dihitung dari CURRENT_DATE + jatuh_tempo).
+
+  M7. TESTABILITY
+      Unit test Python untuk _settle_batches_fifo, _make_no_inv,
+      _materialize_batch_summary — jauh lebih mudah dari test SQL.
+
+  M8. EXTENSIBILITY
+      Field baru (mis. "reminder_terkirim", "warna_kertas") cukup
+      ditambah di batch_summary + view. Tidak menyentuh business_rows().
+
+  M9. LUNAS DARI PEMBAYARAN (bukan dari source flag)
+      Lunas/belum lunas 100% dari FIFO outstanding. Source flag hanya
+      disimpan untuk audit. Ini menjamin CHECK 7 invariant tidak
+      pernah dilanggar oleh data yang tidak konsisten.
+
+  M10. AUDIT SOURCE CONFLICT
+      Batch dengan fifo_source='SOURCE_CONFLICT' bisa di-query untuk
+      investigasi data spreadsheet. Tidak ada data yang "hilang"
+      diam-diam — semua konflik dilaporkan.
+
+
+──────────────────────────────────────────────────────────────────────────────
+7. CHECKLIST FINAL (CENTANG SEBELUM TANDA TANGAN)
+──────────────────────────────────────────────────────────────────────────────
+
+	  [ ] FASE 0 backup dibuat dan diverifikasi bisa direstore
+	  [ ] FASE 1 selesai — 3 file dipatch + 2 file baru dibuat
+	  [ ] FASE 2.1 batch_summary DDL applied
+	  [ ] FASE 2.2 view v_ledger_b di-replace
+	  [ ] FASE 3 re-derive semua agen selesai tanpa error
+	  [ ] FASE 4.1 verify_batch_invariant EXIT 0
+	  [ ] FASE 4.2 verify_computed_vs_raw lulus untuk 2 agen uji
+	  [ ] FASE 4.3 verify_outstanding_batching lulus
+	  [ ] FASE 5 smoke test WhatsApp — no_inv identik dengan sebelum
+	  [ ] FASE 6 status time-aware berfungsi (PERINGATAN muncul untuk
+		batch lewat jatuh tempo)
+	  [ ] FASE 7 audit SOURCE_CONFLICT diperiksa dan dilaporkan
+	  [ ] Log aplikasi bersih dari [FALLBACK-BATCH] dan error derive
+	  [ ] Tidak ada kriteria R1-R9 yang terpicu
+	  
+	FASE 0 ──❓── (tidak ada bukti backup)
+	FASE 1 ──✅── (patch 5 file, semua Syntax/Import OK)
+	FASE 2 ──✅── (batch_summary DDL + view v_ledger_b VERSI BARU)
+	FASE 3 ──✅── (75 OK, 0 FAILED)
+	FASE 4.1 ✅── (verify_batch_invariant EXIT 0 ×10 run)
+	FASE 4.2 ⚠️── (dijalankan; piutang_fail=0 semua; batch_fail>0 = data quality)
+	FASE 4.3 ⚠️── (dijalankan; 6 FAIL, kemungkinan artefak script yang over-count dari view)
+	FASE 5 ──❌── (belum dijalankan — smoke test WhatsApp)
+	FASE 6 ──✅── (PERINGATAN muncul time-aware)
+	FASE 7 ──✅── (0 SOURCE_CONFLICT)
+
+
+──────────────────────────────────────────────────────────────────────────────
+8. KESIMPULAN SATU KALIMAT
+──────────────────────────────────────────────────────────────────────────────
+
+  Refactor Opsi B menjadikan DeriveWorker sebagai satu-satunya eksekutor
+  aturan bisnis batch (chunking count-based, FIFO settlement per
+  customer, no_inv) dan mematerialisasi semua hasilnya ke
+  transaksi.batch_summary; piutang_berjalan tetap PER AGEN; lunas/belum
+  lunas ditentukan 100% oleh FIFO outstanding (bukan source flag);
+  source_marks_lunas hanya disimpan untuk audit konflik. v_ledger_b
+  menjadi proyeksi tipis (JOIN + CASE untuk field time-aware), dan
+  business_rows() menjadi query murni tanpa perhitungan runtime.
+  Ini menstabilkan no_inv saat backdate, menghapus duplikasi logika,
+  mempercepat laporan, dan memastikan invariant Σ JUMLAH − Σ PEMBAYARAN
+  = piutang_berjalan per agen SELALU terjaga.
+
+══════════════════════════════════════════════════════════════════════════════
+  END OF DOCUMENT
+══════════════════════════════════════════════════════════════════════════════

@@ -1,0 +1,548 @@
+# 07_laporan_penjualan.txt
+# Format output respon WhatsApp — LAPORAN PENJUALAN
+# Sumber data: transaksi.staging_master (via PenjualanRepository)
+# Render per baris transaksi (bukan agregasi agen).
+#
+# Kolom yang dirender (lihat _COL & _render_row):
+#   - tanggal       → format_date
+#   - nama_agen     → agen
+#   - nama_customer → customer
+#   - kristal       → qty Es Kristal
+#   - serut         → qty Es Serut
+#   - kuantitas     → kristal + serut
+#   - harga         → format_idr
+#   - jumlah        → format_idr (total)
+#   - batch_id      → kode batch (dari staging_master.batch_id)
+#   - batch_seq     → urutan baris dalam batch
+#   - komisi        → komisi agen (dari staging_master.komisi)
+#
+# Default limit: MAX_ITEMS (DISPLAY_LIMIT).
+# Filter multi-value didukung via qf.run_query (search_any_multi).
+#
+# Layout blok per baris:
+#   📎 *PENJUALAN #n*
+#   📅 Tanggal    : DD-MM-YYYY
+#   👤 Agen       : NAMA
+#   👥 Customer   : NAMA CUSTOMER
+#   🆔 Record     : DD-MM-YYYY/NAMA/CUSTOMER
+#   📦 Batch      : BATCH_ID (seq n)
+#   💎 Es Kristal : 100 qty
+#   💎 Es Serut   : 50 qty
+#   💎 Kuantitas  : 150 qty
+#   💵 Harga      : Rp10.000
+#   🧾 Total      : Rp1.500.000
+#   💰 Komisi     : Rp50.000
+#   ──────────
+
+
+1. Skenario — user minta laporan penjualan hari ini (ada data)
+   User: "laporan penjualan hari ini" / "penjualan hari ini"
+
+	💵 *LAPORAN PENJUALAN*
+	📅 Hari Ini (16-10-2026)
+	📊 Total Data: 2
+
+	📎 *PENJUALAN #1*
+	📅 Tanggal    : 16-10-2026
+	👤 Agen       : KAMAL
+	👥 Customer   : TOKO JAYA
+	🆔 Record     : 16-10-2026/KAMAL/TOKO JAYA
+	📦 Batch      : BATCH/KAMAL/001 (seq 1)
+	💎 Es Kristal : 100 qty
+	💎 Es Serut   : 50 qty
+	💎 Kuantitas  : 150 qty
+	💵 Harga      : Rp10.000
+	🧾 Total      : Rp1.500.000
+	💰 Komisi     : Rp75.000
+	──────────
+
+	📎 *PENJUALAN #2*
+	📅 Tanggal    : 16-10-2026
+	👤 Agen       : CITRA
+	👥 Customer   : TOKO MAKMUR
+	🆔 Record     : 16-10-2026/CITRA/TOKO MAKMUR
+	📦 Batch      : BATCH/CITRA/001 (seq 2)
+	💎 Es Kristal : 80 qty
+	💎 Es Serut   : 20 qty
+	💎 Kuantitas  : 100 qty
+	💵 Harga      : Rp10.000
+	🧾 Total      : Rp1.000.000
+	💰 Komisi     : Rp50.000
+	──────────
+
+
+2. Skenario — user minta laporan penjualan agen tertentu
+   User: "penjualan KAMAL" / "laporan penjualan kamal"
+
+	💵 *LAPORAN PENJUALAN*
+	📅 Hari Ini (16-10-2026)
+	📊 Total Data: 1
+
+	📎 *PENJUALAN #1*
+	📅 Tanggal    : 16-10-2026
+	👤 Agen       : KAMAL
+	👥 Customer   : TOKO JAYA
+	🆔 Record     : 16-10-2026/KAMAL/TOKO JAYA
+	📦 Batch      : BATCH/KAMAL/001 (seq 1)
+	💎 Es Kristal : 100 qty
+	💎 Es Serut   : 50 qty
+	💎 Kuantitas  : 150 qty
+	💵 Harga      : Rp10.000
+	🧾 Total      : Rp1.500.000
+	💰 Komisi     : Rp75.000
+	──────────
+
+
+3. Skenario — user minta penjualan customer tertentu
+   User: "penjualan customer TOKO JAYA" / "penjualan toko jaya"
+
+	💵 *LAPORAN PENJUALAN*
+	📅 Hari Ini (16-10-2026)
+	📊 Total Data: 1
+
+	📎 *PENJUALAN #1*
+	📅 Tanggal    : 16-10-2026
+	👤 Agen       : KAMAL
+	👥 Customer   : TOKO JAYA
+	🆔 Record     : 16-10-2026/KAMAL/TOKO JAYA
+	📦 Batch      : BATCH/KAMAL/001 (seq 1)
+	💎 Es Kristal : 100 qty
+	💎 Es Serut   : 50 qty
+	💎 Kuantitas  : 150 qty
+	💵 Harga      : Rp10.000
+	🧾 Total      : Rp1.500.000
+	💰 Komisi     : Rp75.000
+	──────────
+
+
+4. Skenario — user minta penjualan dengan rentang tanggal
+   User: "penjualan 01-10-2026 s/d 16-10-2026"
+
+	💵 *LAPORAN PENJUALAN*
+	📅 01-10-2026 s/d 16-10-2026
+	📊 Total Data: 3
+
+	📎 *PENJUALAN #1*
+	📅 Tanggal    : 16-10-2026
+	👤 Agen       : KAMAL
+	👥 Customer   : TOKO JAYA
+	🆔 Record     : 16-10-2026/KAMAL/TOKO JAYA
+	📦 Batch      : BATCH/KAMAL/001 (seq 1)
+	💎 Es Kristal : 100 qty
+	💎 Es Serut   : 50 qty
+	💎 Kuantitas  : 150 qty
+	💵 Harga      : Rp10.000
+	🧾 Total      : Rp1.500.000
+	💰 Komisi     : Rp75.000
+	──────────
+
+	📎 *PENJUALAN #2*
+	📅 Tanggal    : 14-10-2026
+	👤 Agen       : CITRA
+	👥 Customer   : TOKO MAKMUR
+	🆔 Record     : 14-10-2026/CITRA/TOKO MAKMUR
+	📦 Batch      : BATCH/CITRA/001 (seq 1)
+	💎 Es Kristal : 80 qty
+	💎 Es Serut   : 20 qty
+	💎 Kuantitas  : 100 qty
+	💵 Harga      : Rp10.000
+	🧾 Total      : Rp1.000.000
+	💰 Komisi     : Rp50.000
+	──────────
+
+	📎 *PENJUALAN #3*
+	📅 Tanggal    : 10-10-2026
+	👤 Agen       : PAK OVRAL
+	👥 Customer   : TOKO SENTOSA
+	🆔 Record     : 10-10-2026/PAK OVRAL/TOKO SENTOSA
+	📦 Batch      : BATCH/PAK OVRAL/001 (seq 1)
+	💎 Es Kristal : 60 qty
+	💎 Es Serut   : 20 qty
+	💎 Kuantitas  : 80 qty
+	💵 Harga      : Rp10.000
+	🧾 Total      : Rp800.000
+	💰 Komisi     : Rp40.000
+	──────────
+
+
+5. Skenario — user minta laporan penjualan, tidak ada data
+   User: "laporan penjualan hari ini" (database kosong)
+
+	📭 Tidak ada data penjualan untuk periode: Hari Ini
+
+
+6. Skenario — user minta laporan penjualan, periode kosong
+   User: "penjualan 01-01-2026"
+
+	📭 Tidak ada data penjualan untuk periode: 01-01-2026
+
+
+7. Skenario — user minta total/ringkasan penjualan
+   User: "total penjualan hari ini" / "berapa total penjualan hari ini?"
+
+	💵 *RINGKASAN PENJUALAN*
+	📅 16-10-2026
+	──────────
+	🧾 Jumlah Transaksi : 2
+	💎 Total Kuantitas  : 250 qty
+	💵 Total Nilai      : Rp2.500.000
+	💰 Total Komisi     : Rp125.000
+	──────────
+	👤 Agen Terlibat    : KAMAL, CITRA
+	──────────
+
+
+8. Skenario — user minta total penjualan bulan ini
+   User: "total penjualan bulan ini" / "penjualan oktober"
+
+	💵 *RINGKASAN PENJUALAN BULAN INI*
+	📅 Oktober 2026
+	──────────
+	🧾 Jumlah Transaksi : 34
+	💎 Total Kuantitas  : 4.250 qty
+	💵 Total Nilai      : Rp42.500.000
+	💰 Total Komisi     : Rp2.125.000
+	──────────
+	📊 Agen Terbanyak   : KAMAL (8 transaksi · Rp12.000.000)
+	──────────
+
+
+9. Skenario — user minta penjualan terbesar
+   User: "penjualan terbesar hari ini" / "transaksi terbesar"
+
+	💵 *PENJUALAN TERBESAR*
+	📅 16-10-2026
+	──────────
+	1. *KAMAL* · Rp1.500.000 · 150 qty · Komisi Rp75.000
+	   🆔 16-10-2026/KAMAL/TOKO JAYA
+	   📦 BATCH/KAMAL/001 (seq 1)
+	2. *CITRA* · Rp1.000.000 · 100 qty · Komisi Rp50.000
+	   🆔 16-10-2026/CITRA/TOKO MAKMUR
+	   📦 BATCH/CITRA/001 (seq 2)
+	──────────
+	📈 Total Top 2: Rp2.500.000
+	💰 Total Komisi Top 2: Rp125.000
+	──────────
+
+
+10. Skenario — user minta rekap penjualan per agen
+    User: "rekap penjualan per agen" / "penjualan per agen"
+
+	💵 *REKAP PENJUALAN PER AGEN*
+	📅 Snapshot: 16-10-2026
+	──────────
+	1. *KAMAL* · Rp1.500.000 (1 transaksi · 150 qty)
+	   💰 Komisi: Rp75.000
+	2. *CITRA* · Rp1.000.000 (1 transaksi · 100 qty)
+	   💰 Komisi: Rp50.000
+	3. *PAK OVRAL* · Rp800.000 (1 transaksi · 80 qty)
+	   💰 Komisi: Rp40.000
+	──────────
+	📈 Total: Rp3.300.000
+	💰 Total Komisi: Rp165.000
+	──────────
+
+
+11. Skenario — user minta rekap penjualan per tanggal
+    User: "rekap penjualan per tanggal" / "penjualan harian"
+
+	💵 *REKAP PENJUALAN PER TANGGAL*
+	📅 Periode: 01-10-2026 s/d 16-10-2026
+	──────────
+	1. 16-10-2026 · Rp2.500.000 (2 transaksi) · Komisi Rp125.000
+	2. 14-10-2026 · Rp1.000.000 (1 transaksi) · Komisi Rp50.000
+	3. 10-10-2026 · Rp800.000 (1 transaksi) · Komisi Rp40.000
+	──────────
+	📈 Total: Rp4.300.000
+	💰 Total Komisi: Rp215.000
+	──────────
+
+
+12. Skenario — user minta rekap penjualan per produk
+    User: "penjualan es kristal" / "berapa es serut terjual?"
+
+	💵 *REKAP PENJUALAN PER PRODUK*
+	📅 Snapshot: 16-10-2026
+	──────────
+	💎 *Es Kristal* : 240 qty · Rp2.400.000
+	💎 *Es Serut*   : 70 qty · Rp700.000
+	──────────
+	📈 Total Kuantitas: 310 qty
+	📈 Total Nilai    : Rp3.100.000
+	💰 Total Komisi   : Rp155.000
+	──────────
+
+
+13. Skenario — user minta detail satu record penjualan
+    User: "detail penjualan KAMAL 16-10-2026" / "record 16-10-2026/KAMAL"
+
+	📎 *DETAIL PENJUALAN*
+	🆔 Record     : 16-10-2026/KAMAL/TOKO JAYA
+	📅 Tanggal    : 16-10-2026
+	👤 Agen       : KAMAL
+	👥 Customer   : TOKO JAYA
+	📦 Batch      : BATCH/KAMAL/001 (seq 1)
+	💎 Es Kristal : 100 qty
+	💎 Es Serut   : 50 qty
+	💎 Kuantitas  : 150 qty
+	💵 Harga      : Rp10.000
+	🧾 Total      : Rp1.500.000
+	💰 Komisi     : Rp75.000
+	──────────
+
+
+14. Skenario — user minta halaman berikutnya (paginasi)
+    User: "lanjut" / "halaman berikutnya" / "next"
+
+	💵 *LAPORAN PENJUALAN*
+	📅 Hari Ini (16-10-2026)
+	📊 Total Data: 45 · Halaman 2 dari 5
+	──────────
+
+	📎 *PENJUALAN #11*
+	📅 Tanggal    : 16-10-2026
+	👤 Agen       : KAMAL
+	👥 Customer   : TOKO JAYA
+	🆔 Record     : 16-10-2026/KAMAL/TOKO JAYA
+	📦 Batch      : BATCH/KAMAL/001 (seq 11)
+	💎 Es Kristal : 100 qty
+	💎 Es Serut   : 50 qty
+	💎 Kuantitas  : 150 qty
+	💵 Harga      : Rp10.000
+	🧾 Total      : Rp1.500.000
+	💰 Komisi     : Rp75.000
+	──────────
+
+	📎 *PENJUALAN #12*
+	📅 Tanggal    : 15-10-2026
+	👤 Agen       : CITRA
+	👥 Customer   : TOKO MAKMUR
+	🆔 Record     : 15-10-2026/CITRA/TOKO MAKMUR
+	📦 Batch      : BATCH/CITRA/002 (seq 1)
+	💎 Es Kristal : 70 qty
+	💎 Es Serut   : 30 qty
+	💎 Kuantitas  : 100 qty
+	💵 Harga      : Rp10.000
+	🧾 Total      : Rp1.000.000
+	💰 Komisi     : Rp50.000
+	──────────
+
+	… dan 33 transaksi lain di halaman berikutnya.
+
+	📄 Halaman 2 · Ketik "lanjut" untuk halaman berikutnya.
+	──────────
+
+
+15. Skenario — user minta filter gabungan (agen + periode)
+    User: "penjualan KAMAL bulan ini" / "penjualan CITRA 01-10 s/d 16-10"
+
+	💵 *LAPORAN PENJUALAN*
+	📅 01-10-2026 s/d 16-10-2026 · Agen: KAMAL
+	📊 Total Data: 2
+
+	📎 *PENJUALAN #1*
+	📅 Tanggal    : 16-10-2026
+	👤 Agen       : KAMAL
+	👥 Customer   : TOKO JAYA
+	🆔 Record     : 16-10-2026/KAMAL/TOKO JAYA
+	📦 Batch      : BATCH/KAMAL/001 (seq 1)
+	💎 Es Kristal : 100 qty
+	💎 Es Serut   : 50 qty
+	💎 Kuantitas  : 150 qty
+	💵 Harga      : Rp10.000
+	🧾 Total      : Rp1.500.000
+	💰 Komisi     : Rp75.000
+	──────────
+
+	📎 *PENJUALAN #2*
+	📅 Tanggal    : 05-10-2026
+	👤 Agen       : KAMAL
+	👥 Customer   : TOKO JAYA
+	🆔 Record     : 05-10-2026/KAMAL/TOKO JAYA
+	📦 Batch      : BATCH/KAMAL/002 (seq 1)
+	💎 Es Kristal : 80 qty
+	💎 Es Serut   : 20 qty
+	💎 Kuantitas  : 100 qty
+	💵 Harga      : Rp10.000
+	🧾 Total      : Rp1.000.000
+	💰 Komisi     : Rp50.000
+	──────────
+
+
+16. Skenario — user minta daftar agen yang pernah bertransaksi
+    User: "agen yang pernah transaksi" / "daftar agen penjualan"
+
+	💵 *DAFTAR AGEN PENJUALAN*
+	📅 Snapshot: 16-10-2026
+	──────────
+	1. *KAMAL* · 8 transaksi · Rp12.000.000 · Komisi Rp600.000
+	2. *CITRA* · 6 transaksi · Rp6.500.000 · Komisi Rp325.000
+	3. *PUSPITEX* · 5 transaksi · Rp5.000.000 · Komisi Rp250.000
+	4. *HAUS* · 3 transaksi · Rp2.800.000 · Komisi Rp140.000
+	5. *PAK OVRAL* · 1 transaksi · Rp800.000 · Komisi Rp40.000
+	──────────
+	📈 Total: 23 transaksi · Rp27.100.000
+	💰 Total Komisi: Rp1.355.000
+	──────────
+
+
+17. Skenario — user minta agen tanpa penjualan hari ini
+    User: "agen yang belum ada penjualan hari ini" / "agen kosong hari ini"
+
+	💵 *AGEN TANPA PENJUALAN HARI INI*
+	📅 16-10-2026
+	──────────
+	📊 Jumlah agen : 4
+	──────────
+	1. *PUSPITEX*
+	2. *HAUS*
+	3. *PAK OVRAL*
+	4. *KAPUK*
+	──────────
+	ℹ️ Agen di atas tidak memiliki transaksi penjualan hari ini.
+	──────────
+
+
+18. Skenario — user minta perbandingan penjualan antar periode
+    User: "bandingkan penjualan hari ini vs kemarin" / "penjualan naik atau turun?"
+
+	💵 *PERBANDINGAN PENJUALAN*
+	📅 Hari Ini (16-10-2026) vs Kemarin (15-10-2026)
+	──────────
+	Hari Ini : Rp2.500.000 (2 transaksi) · Komisi Rp125.000
+	Kemarin  : Rp2.000.000 (3 transaksi) · Komisi Rp100.000
+	──────────
+	📈 Selisih Nilai  : +Rp500.000 (+25%)
+	💰 Selisih Komisi : +Rp25.000 (+25%)
+	📊 Status         : NAIK
+	──────────
+
+
+19. Skenario — user minta pencarian kata kunci
+    User: "cari penjualan kamal" / "penjualan dengan kata 'citra'"
+
+	💵 *HASIL PENCARIAN PENJUALAN*
+	🔍 Kata kunci: "citra"
+	📊 Total Data: 2
+	──────────
+
+	📎 *PENJUALAN #1*
+	📅 Tanggal    : 16-10-2026
+	👤 Agen       : CITRA
+	👥 Customer   : TOKO MAKMUR
+	🆔 Record     : 16-10-2026/CITRA/TOKO MAKMUR
+	📦 Batch      : BATCH/CITRA/001 (seq 2)
+	💎 Es Kristal : 80 qty
+	💎 Es Serut   : 20 qty
+	💎 Kuantitas  : 100 qty
+	💵 Harga      : Rp10.000
+	🧾 Total      : Rp1.000.000
+	💰 Komisi     : Rp50.000
+	──────────
+
+	📎 *PENJUALAN #2*
+	📅 Tanggal    : 14-10-2026
+	👤 Agen       : CITRA
+	👥 Customer   : TOKO MAKMUR
+	🆔 Record     : 14-10-2026/CITRA/TOKO MAKMUR
+	📦 Batch      : BATCH/CITRA/001 (seq 1)
+	💎 Es Kristal : 80 qty
+	💎 Es Serut   : 20 qty
+	💎 Kuantitas  : 100 qty
+	💵 Harga      : Rp10.000
+	🧾 Total      : Rp1.000.000
+	💰 Komisi     : Rp50.000
+	──────────
+
+
+20. Skenario — user minta data penjualan agen yang tidak dikenal
+    User: "penjualan agen XXX" (nama tidak ada di database)
+
+	💵 *LAPORAN PENJUALAN*
+	📅 Agen: XXX
+	──────────
+
+	📭 Tidak ada data penjualan untuk agen tersebut.
+	──────────
+	ℹ️ Pastikan nama agen sesuai dengan data yang terdaftar.
+	──────────
+
+
+21. Skenario — user bertanya "ini masuk batch berapa?"
+    User: "penjualan kamal masuk batch berapa?" / "batch kamal 16-10"
+
+	📦 *INFORMASI BATCH PENJUALAN*
+	👤 Agen       : KAMAL
+	📅 Tanggal    : 16-10-2026
+	──────────
+	🆔 Batch ID   : BATCH/KAMAL/001
+	🔢 Seq        : 1
+	👥 Customer   : TOKO JAYA
+	📅 Periode    : 14-10-2026 s/d 18-10-2026
+	🧾 Total Batch: Rp5.500.000
+	──────────
+	📝 Daftar Invoice dalam Batch:
+	   1. INV/KAMAL/037 ( 22-09-2026 ) · Rp1.200.000
+	   2. INV/KAMAL/038 ( 29-09-2026 ) · Rp1.100.000
+	   3. INV/KAMAL/039 ( 05-10-2026 ) · Rp700.000
+	   4. INV/KAMAL/040 ( 16-10-2026 ) · Rp1.000.000
+	──────────
+
+
+22. Skenario — user bertanya "komisi saya berapa?"
+    User: "komisi kamal berapa?" / "berapa komisi dari penjualan kamal?"
+
+	💰 *INFORMASI KOMISI AGEN*
+	👤 Agen       : KAMAL
+	📅 Periode    : s/d 16-10-2026
+	──────────
+	🧾 Jumlah Transaksi : 4
+	💵 Total Penjualan  : Rp4.500.000
+	💰 Komisi Nominal   : Rp225.000
+	💰 Komisi Cair      : Rp150.000
+	💼 Saldo Komisi     : Rp75.000
+	──────────
+	📝 Rincian per Transaksi:
+	   1. 16-10-2026 · Rp1.500.000 · Komisi Rp75.000
+	   2. 14-10-2026 · Rp1.000.000 · Komisi Rp50.000
+	   3. 10-10-2026 · Rp1.200.000 · Komisi Rp60.000
+	   4. 05-10-2026 · Rp800.000 · Komisi Rp40.000
+	──────────
+	ℹ️ Komisi Nominal = komisi yang tercatat.
+	   Komisi Cair    = komisi yang sudah dibayarkan.
+	   Saldo Komisi   = Nominal - Cair.
+	──────────
+
+
+23. Skenario — user bertanya "komisi bulan ini berapa?"
+    User: "total komisi bulan ini" / "komisi oktober"
+
+	💰 *TOTAL KOMISI BULAN INI*
+	📅 Oktober 2026
+	──────────
+	🧾 Jumlah Transaksi : 34
+	💵 Total Penjualan  : Rp42.500.000
+	💰 Komisi Nominal   : Rp2.125.000
+	💰 Komisi Cair      : Rp1.500.000
+	💼 Saldo Komisi     : Rp625.000
+	──────────
+	📊 Agen Komisi Terbesar : KAMAL (Rp600.000)
+	──────────
+
+
+24. Skenario — user bertanya "komisi semua agen"
+    User: "komisi semua agen" / "rekap komisi agen"
+
+	💰 *REKAP KOMISI AGEN*
+	📅 Snapshot: 16-10-2026
+	──────────
+	1. *KAMAL* · Nominal Rp600.000 · Cair Rp450.000 · Saldo Rp150.000
+	2. *CITRA* · Nominal Rp325.000 · Cair Rp200.000 · Saldo Rp125.000
+	3. *PUSPITEX* · Nominal Rp250.000 · Cair Rp250.000 · Saldo Rp0
+	4. *HAUS* · Nominal Rp140.000 · Cair Rp100.000 · Saldo Rp40.000
+	5. *PAK OVRAL* · Nominal Rp40.000 · Cair Rp0 · Saldo Rp40.000
+	──────────
+	💰 Total Nominal : Rp1.355.000
+	💰 Total Cair    : Rp1.000.000
+	💼 Total Saldo   : Rp355.000
+	──────────

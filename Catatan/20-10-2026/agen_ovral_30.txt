@@ -1,0 +1,13 @@
+kasus
+1. value saldo piutang berjalan agen PAK OVRAL Rp163,260,000
+2. termin / siklus = 30 hari
+3. invoice A = Rp. 28,280,000
+4. invoice B = Rp. 29,390,000
+5. invoice C = Rp. 23,200,000
+6. invoice D = Rp. 82,390,000
+
+1. Tampilan laporan status invoice tidak menampilkan 4 invoice tersebut secara tepat (jumlah, nilai, atau daftar invoice yang muncul tidak sesuai).
+2. Yang seharusnya muncul di laporan adalah 4 invoice (A, B, C, dan D) karena:
+	- Keempat invoice belum memiliki pembayaran (Rp0).
+	- Totalnya sesuai dengan Saldo Piutang Berjalan agen.
+	- Tidak ada invoice lain di luar keempat invoice tersebut yang membentuk saldo Rp163.260.000

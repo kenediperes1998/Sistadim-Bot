@@ -1,0 +1,844 @@
+================================================================================
+                    COMMAND_ADMIN — TUTORIAL & REFERENCE
+                    scripts/db/command_admin.py
+================================================================================
+Versi       : 2026-10-21
+Penulis     : Sistadim-ERP
+Ruang lingkup: CRUD + catalog + auto-detect perintah parameterized
+Storage     : security.parameter_grammar (DB-only, tidak menyentuh codebase)
+
+
+--------------------------------------------------------------------------------
+  DAFTAR ISI
+--------------------------------------------------------------------------------
+  1.  Konsep Dasar — Apa itu "perintah parameterized"?
+  2.  Prerequisites & Setup
+  3.  Anatomi Perintah (argparse)
+  4.  Subcommand: resolve        — Lihat cara sebuah phrase di-resolve
+  5.  Subcommand: add            — Tambah perintah baru
+  6.  Subcommand: update         — Ubah perintah existing
+  7.  Subcommand: delete         — Hapus perintah
+  8.  Subcommand: list           — List raw pattern
+  9.  Subcommand: catalog        — Katalog perintah end-to-end
+  10. Subcommand: verify         — Verifikasi konsistensi
+  11. Flag --auto-detect         — Deteksi reference otomatis
+  12. Flag --pattern-override    — Pattern regex manual
+  13. Idempotency — Bukti tidak menulis ganda
+  14. Alur Kerja — Workflow standar
+  15. Troubleshooting
+  16. Contoh Kasus End-to-End
+  17. Batasan & Catatan Penting
+
+
+================================================================================
+  1. KONSEP DASAR — Apa itu "perintah parameterized"?
+================================================================================
+
+Sistem ChatBot-MPA mengenali sebuah pesan user lewat "pattern" yang tersimpan
+di tabel `security.parameter_grammar` (DB). Setiap pattern punya:
+
+  - `parameter_type` : nama "intent" (mis. "laporan_penjualan",
+                       "invoice_list_agent"). Ini yang menentukan HANDLER
+                       mana yang akan dieksekusi.
+
+  - `pattern`        : regex yang mencocokkan pesan user dan MENANGKAP satu
+                       grup (parameter) — mis. nama agen dari
+                       "laporan invoice pak ovral".
+
+  - `priority`       : urutan evaluasi (angka kecil = dicoba lebih dulu).
+
+  - `transform`, `extract_group`, `is_active`, `language`.
+
+Contoh alur:
+
+  User kirim : "laporan invoice pak ovral"
+       ↓
+  IntentRegistry.get_parameter() mencoba setiap pattern di DB
+       ↓
+  Pattern "invoice_list_agent" menangkap param="pak ovral"
+       ↓
+  Handler `InvoiceReport::generate` dipanggil dengan param tsb
+       ↓
+  Output: daftar invoice khusus agen "pak ovral"
+
+Tool `command_admin.py` membantu Anda MENAMBAH / MENGUBAH / MENGHAPUS
+pattern tersebut — TANPA perlu deploy ulang codebase.
+
+
+================================================================================
+  2. PREREQUISITES & SETUP
+================================================================================
+
+  2.1. Environment
+       - Python 3.10+ dengan dependency proyek terinstall
+       - Environment variable DB sudah diset (PG_DSN atau SYNC_PG_DSN)
+       - Service FastAPI sudah pernah jalan minimal sekali (untuk inisialisasi
+         schema jika belum ada)
+
+  2.2. Verifikasi koneksi DB
+
+       python -c "from src.database.connection import pg_engine; \
+           print(pg_engine.connect().execute(__import__('sqlalchemy').text('SELECT 1')).scalar())"
+
+       Output diharapkan: 1
+
+  2.3. Verifikasi registry aktif
+
+       python -m scripts.db.command_admin verify
+
+       Output diharapkan diakhiri:
+         [VERIFY] OK — N auto-pattern valid.
+
+  2.4. Lokasi kerja
+
+       Semua perintah dijalankan dari ROOT project (folder yang berisi
+       `src/` dan `scripts/`):
+
+         cd ~/Documents/Sistadim-ERP
+         python -m scripts.db.command_admin ...
+
+  2.5. Backup DB SEBELUM migrasi (best practice)
+
+       pg_dump "$PG_DSN" \
+           -t security.parameter_grammar \
+           -t security.intent_command \
+           -t security.intent \
+           > /tmp/cmd_admin_pre_$(date +%Y%m%d_%H%M%S).sql
+
+
+================================================================================
+  3. ANATOMI PERINTAH (argparse)
+================================================================================
+
+  python -m scripts.db.command_admin <SUBCOMMAND> [OPTIONS]
+
+  SUBCOMMANDS:
+    resolve   Lihat cara sebuah phrase di-resolve (read-only)
+    add       Tambah perintah baru (dry-run default)
+    update    Ubah perintah existing (dry-run default)
+    delete    Hapus auto-pattern (dry-run default)
+    list      List raw pattern parameter_grammar
+    catalog   Lihat semua perintah yang bisa diproses sistem
+    verify    Verifikasi konsistensi auto-pattern
+
+  OPTIONS UMUM:
+    --commit   Benar-benar menulis ke DB (default: DRY-RUN)
+    -h, --help Bantuan per subcommand
+
+  Prinsip DEFAULT AMAN:
+    Semua subcommand write (add/update/delete) adalah DRY-RUN kecuali
+    diberi `--commit`. Ini mencegah kecelakaan tak disengaja.
+
+
+================================================================================
+  4. SUBCOMMAND: resolve  — Lihat cara sebuah phrase di-resolve
+================================================================================
+
+  FUNGSI
+    Read-only. Menampilkan (parameter, parameter_type, handler) yang
+    akan dieksekusi untuk phrase tersebut saat ini.
+
+  SINTAKS
+    python -m scripts.db.command_admin resolve "<phrase>"
+
+  CONTOH 1 — Phrase yang dikenali
+
+    $ python -m scripts.db.command_admin resolve "laporan invoice pak ovral"
+    [RESOLVE] 'laporan invoice pak ovral'
+      parameter      : 'pak ovral'
+      parameter_type : 'invoice_list_agent'
+      handler        : src.reports.invoice_report:InvoiceReport::generate
+      has_handler    : True
+
+    Interpretasi:
+      - Pattern yang match menangkap "pak ovral" sebagai parameter.
+      - `parameter_type="invoice_list_agent"` memiliki handler aktif.
+      - Pesan user "laporan invoice pak ovral" akan diproses dengan benar.
+
+  CONTOH 2 — Phrase yang TIDAK dikenali
+
+    $ python -m scripts.db.command_admin resolve "laporan komisi pak ovral"
+    [RESOLVE] 'laporan komisi pak ovral' → tidak ada parameter_grammar yang match
+
+    Interpretasi:
+      - Tidak ada pattern yang cocok. User akan menerima fallback assistant
+        reply atau klarifikasi, TIDAK di-dispatch ke handler apapun.
+
+  CONTOH 3 — Phrase dikenali tapi parameter_type tidak punya handler
+
+    $ python -m scripts.db.command_admin resolve "laporan komisi pak ovral"
+    [RESOLVE] 'laporan komisi pak ovral'
+      parameter      : 'pak ovral'
+      parameter_type : 'name'
+      handler        : **NO HANDLER**
+      has_handler    : False
+
+    Interpretasi:
+      - Pattern menangkap, tapi `parameter_type="name"` bukan intent_key
+        yang terdaftar di `security.intent_command` → tidak ada handler.
+      - Perlu perbaikan (lihat bagian 5).
+
+  KAPAN DIPAKAI
+    - Sebelum menambah pattern baru (cek apakah sudah resolve).
+    - Setelah apply (verifikasi hasil).
+    - Debugging jika user melaporkan "pesan saya tidak diproses".
+
+
+================================================================================
+  5. SUBCOMMAND: add  — Tambah perintah baru
+================================================================================
+
+  FUNGSI
+    Menambah pattern baru ke `security.parameter_grammar` yang mencocokkan
+    phrase baru dan memetakannya ke `parameter_type` tertentu.
+
+  SINTAKS (2 mode)
+
+    Mode A — Reference eksplisit:
+      python -m scripts.db.command_admin add "<phrase>" \
+          --equals "<phrase referensi>" [--commit]
+
+    Mode B — Auto-detect:
+      python -m scripts.db.command_admin add "<phrase>" \
+          --auto-detect [--commit]
+
+  Mode A vs B mutually exclusive. Jika tidak diberi keduanya → error.
+
+  CONTOH — Tambah phrase "laporan nota pak ovral"
+
+    Langkah 1 — Cek reference
+
+      $ python -m scripts.db.command_admin resolve "laporan invoice pak ovral"
+      [RESOLVE] 'laporan invoice pak ovral'
+        parameter      : 'pak ovral'
+        parameter_type : 'invoice_list_agent'
+        handler        : src.reports.invoice_report:InvoiceReport::generate
+
+    Langkah 2 — Dry-run
+
+      $ python -m scripts.db.command_admin add \
+          "laporan nota pak ovral" \
+          --equals "laporan invoice pak ovral"
+
+      [PREVIEW] INSERT
+        phrase         : 'laporan nota pak ovral'
+        parameter_type : 'invoice_list_agent'
+        new_pattern    : \blaporan\s+nota\s+(?:(?:agen|customer|pelanggan|agent)\s+){0,2}([a-zA-Z][a-zA-Z0-9 .&'/-]+?)\s*$(?#CMD_ADMIN_AUTO)
+        priority       : 4
+      [DRY-RUN] Tambahkan --commit untuk menulis.
+
+    Langkah 3 — Apply
+
+      $ python -m scripts.db.command_admin add \
+          "laporan nota pak ovral" \
+          --equals "laporan invoice pak ovral" \
+          --commit
+
+      [PREVIEW] INSERT
+        ...
+      [OK] Applied (INSERT).
+      2026-10-21 12:15:00,123 [INFO] command_admin: IntentRegistry cache di-reset.
+
+    Langkah 4 — Verifikasi
+
+      $ python -m scripts.db.command_admin resolve "laporan nota pak ovral"
+      [RESOLVE] 'laporan nota pak ovral'
+        parameter      : 'pak ovral'
+        parameter_type : 'invoice_list_agent'
+        handler        : src.reports.invoice_report:InvoiceReport::generate
+        has_handler    : True
+
+  OPSI TAMBAHAN
+
+    --force
+      Jika ada auto-pattern existing dengan pattern BERBEDA untuk phrase
+      yang sama → default FAIL dengan daftar konflik. `--force` menimpa
+      (sama dengan `update`).
+
+    --priority N
+      Override priority otomatis. Default: min(priority existing untuk
+      ptype ini) - 1, minimum 1.
+
+    --pattern-override REGEX
+      Berikan regex manual (untuk kasus edge yang tidak bisa di-generate
+      otomatis). Marker `(?#CMD_ADMIN_AUTO)` akan ditambahkan otomatis
+      jika belum ada, agar tetap bisa di-delete lewat `delete`.
+
+  NO-OP YANG DIHARAPKAN (idempotent)
+    Jika phrase SUDAH resolve ke reference yang sama:
+
+      [NO-OP] 'laporan nota pak ovral' sudah resolve sama dengan ...
+              → ('pak ovral', 'invoice_list_agent')
+
+    Ini bukan error — ini bukti idempotency (aman di-run berulang).
+
+
+================================================================================
+  6. SUBCOMMAND: update  — Ubah perintah existing
+================================================================================
+
+  FUNGSI
+    Sama seperti `add`, tapi default-nya adalah REPLACE (bukan FAIL saat ada
+    konflik dengan auto-pattern existing).
+
+  SINTAKS
+
+    python -m scripts.db.command_admin update "<phrase>" \
+        --equals "<phrase referensi>" [--commit]
+    # atau
+    python -m scripts.db.command_admin update "<phrase>" \
+        --auto-detect [--commit]
+
+  CONTOH — Ubah "laporan tagihan pak ovral" agar sama dengan
+            "laporan invoice pak ovral"
+
+    $ python -m scripts.db.command_admin update \
+        "laporan tagihan pak ovral" \
+        --equals "laporan invoice pak ovral" \
+        --commit
+
+  KAPAN PAKAI update vs add?
+    - `add`    : phrase BELUM pernah dibuat. Default FAIL jika konflik.
+    - `update` : phrase SUDAH ada pattern auto-nya. Default REPLACE.
+
+  IDEMPOTENT
+    Run berulang dengan argumen sama → NO-OP (early-exit jika sudah resolve
+    sama dengan reference).
+
+
+================================================================================
+  7. SUBCOMMAND: delete  — Hapus perintah
+================================================================================
+
+  FUNGSI
+    Menghapus HANYA auto-pattern yang dibuat oleh tool ini
+    (ditandai `(?#CMD_ADMIN_AUTO)`). Pattern dari `seed_intent_registry.py`
+    atau `fix_*.py` TIDAK akan tersentuh.
+
+  SINTAKS
+
+    python -m scripts.db.command_admin delete "<phrase>" [--commit]
+
+  CONTOH
+
+    $ python -m scripts.db.command_admin delete "laporan nota pak ovral"
+
+    [PREVIEW] DELETE 'laporan nota pak ovral'
+      gid=1234 ptype=invoice_list_agent
+        \blaporan\s+nota\s+...
+    [DRY-RUN] Tambahkan --commit untuk menulis.
+
+    $ python -m scripts.db.command_admin delete "laporan nota pak ovral" --commit
+
+    [PREVIEW] DELETE 'laporan nota pak ovral'
+      gid=1234 ptype=invoice_list_agent
+        \blaporan\s+nota\s+...
+    [OK] Deleted 1 auto-pattern(s).
+
+  DELETE ULANG (idempotent)
+
+    $ python -m scripts.db.command_admin delete "laporan nota pak ovral" --commit
+    [NO-OP] Tidak ada auto-pattern untuk 'laporan nota pak ovral'.
+
+  CATATAN
+    - `delete` menggunakan FULLMATCH (bukan partial), agar pattern lain
+      yang kebetulan match partially tidak terhapus.
+    - Untuk menghapus pattern NON-auto (dari seed), gunakan SQL langsung
+      dengan sangat hati-hati — di luar scope tool ini.
+
+
+================================================================================
+  8. SUBCOMMAND: list  — List raw pattern
+================================================================================
+
+  FUNGSI
+    Menampilkan isi `security.parameter_grammar` di terminal.
+
+  SINTAKS
+
+    python -m scripts.db.command_admin list [OPTIONS]
+
+  OPTIONS
+    --ptype <TYPE>       Filter per parameter_type
+    --include-manual     Ikut tampilkan pattern NON-auto (dari seed/fix)
+
+  CONTOH
+
+    $ python -m scripts.db.command_admin list
+    [LIST] 2 pattern(s) — auto only
+    --------------------------------------------------------------------------------
+      [AUTO  ] gid=1234  ptype=invoice_list_agent        prio=4
+               \blaporan\s+nota\s+(?:(?:agen|...)\s+){0,2}...$(?#CMD_ADMIN_AUTO)
+      [AUTO  ] gid=1235  ptype=piutang_list_agent        prio=4
+               \b(?:laporan\s+)?piutang\s+...$(?#CMD_ADMIN_AUTO)
+
+
+================================================================================
+  9. SUBCOMMAND: catalog  — Katalog perintah end-to-end
+================================================================================
+
+  FUNGSI
+    Menampilkan SEMUA intent aktif (dari `security.intent`) diklasifikasi
+    berdasarkan apakah bisa diproses end-to-end oleh sistem. Berguna untuk
+    audit "perintah apa saja yang sistem support".
+
+  SINTAKS
+
+    python -m scripts.db.command_admin catalog [OPTIONS]
+
+  OPTIONS
+    --verbose              Tampilkan contoh regex & sample per ptype
+    --json                 Output JSON (machine readable)
+    --status <S>           Filter: executable|unreachable|unsafe|no_handler|all
+    --intent-key <K>       Filter satu intent_key
+    --gaps                 Hanya tampilkan yang bermasalah
+
+  KLASIFIKASI (4 gate)
+
+    Gate 1. Ada baris di `security.intent_command` (punya handler dispatch).
+    Gate 2. `handler_class` lolos whitelist `_SAFE_HANDLERS`.
+    Gate 3. `handler_method` lolos whitelist `_SAFE_METHODS_BY_CLASS`.
+    Gate 4. Ada jalur entry (parameter_grammar / synonym / trigger /
+            claude_schema) yang me-resolve ke intent ini.
+
+  BUCKET HASIL
+
+    ✅ EXECUTABLE   : lolos 4 gate — benar-benar bisa diproses.
+    ⚠️ UNREACHABLE  : handler aman, tapi tidak ada jalur entry (orphan).
+    ❌ UNSAFE       : handler/method tidak lolos whitelist.
+    ⚠️ NO_HANDLER   : intent ada, tidak ada intent_command.
+
+  CONTOH 1 — Ringkas (executable + gaps)
+
+    $ python -m scripts.db.command_admin catalog
+    CATALOG — 109 intent aktif (executable=107, unreachable=1, unsafe=0, no_handler=1)
+    ================================================================================
+
+    ✅ EXECUTABLE (107)
+    --------------------------------------------------------------------------------
+
+      laporan_penjualan
+        schema   : REPORT_SALES
+        handler  : src.reports.penjualan_report:PenjualanReport::generate
+        perm     : penjualan.read
+        param    : 1 ptype → ['laporan_penjualan']
+        synonym  : 5 phrase → ['penjualan', 'sales', 'transaksi', 'trx', 'laporan penjualan']
+
+      ...
+    ...
+
+  CONTOH 2 — Hanya yang bermasalah (gaps)
+
+    $ python -m scripts.db.command_admin catalog --gaps
+    ...
+
+  CONTOH 3 — Filter satu intent
+
+    $ python -m scripts.db.command_admin catalog --intent-key laporan_piutang --verbose
+
+  CONTOH 4 — JSON (untuk automation)
+
+    $ python -m scripts.db.command_admin catalog --json > catalog.json
+
+
+================================================================================
+  10. SUBCOMMAND: verify  — Verifikasi konsistensi
+================================================================================
+
+  FUNGSI
+    Cek integritas seluruh auto-pattern di DB:
+      - compile (regex valid)
+      - handler ada (parameter_type terdaftar di intent_command)
+      - tidak ada duplikat (parameter_type, pattern)
+
+  SINTAKS
+
+    python -m scripts.db.command_admin verify
+
+  OUTPUT
+
+    [VERIFY]
+      db_ok       : True
+      counts      : {'intents': 109, 'commands': 88, ...}
+    [VERIFY] OK — 5 auto-pattern valid.
+
+  KAPAN PAKAI
+    - Setelah `--commit` apapun.
+    - Rutin (cron / CI) untuk deteksi drift.
+
+
+================================================================================
+  11. FLAG --auto-detect  — Deteksi reference otomatis
+================================================================================
+
+  FUNGSI
+    Menghindari `--equals` manual dengan mendeteksi reference via token
+    overlap terhadap `security.intent` (command / intent_key / claude_schema),
+    dikombinasikan dengan whitelist handler + cek "handler mendukung param".
+
+  SINTAKS
+
+    python -m scripts.db.command_admin add    "<phrase>" --auto-detect [--commit]
+    python -m scripts.db.command_admin update "<phrase>" --auto-detect [--commit]
+
+  HASIL
+
+    A. UNIQUE (score=1.0, 1 kandidat)
+       → auto-pakai reference, lanjut ke preview + apply.
+
+    B. DOMINANT (top ≥0.95 & gap vs #2 ≥0.15)
+       → auto-pakai reference.
+
+    C. AMBIGUOUS (top & #2 berdekatan)
+       → FAIL exit 2, tampilkan daftar kandidat + saran --equals.
+
+    D. PARAM_UNSUPPORTED (kandidat menangkap param tapi handler tidak pakai)
+       → FAIL exit 2. Contoh: "laporan komisi pak ovral" → kandidat
+         `laporan_komisi` menangkap "pak ovral" tapi
+         `KomisiReport::generate` mengabaikan parameter tersebut →
+         hasil akan identik dengan "laporan komisi" saja.
+
+    E. NO_CANDIDATES
+       → FAIL exit 2. User harus pakai --equals.
+
+  CONTOH
+
+    $ python -m scripts.db.command_admin add "laporan komisi pak ovral" --auto-detect
+    [AUTO-DETECT] reason=param_unsupported
+      candidates (sorted):
+          laporan_komisi                  score=0.6   param='pak ovral'  supports_param=False
+              handler: src.reports.komisi_report:KomisiReport::generate
+              trigger: 'laporan komisi' (dari command)
+    [FAIL] Kandidat ditemukan, tetapi handler tidak menerima parameter. ...
+
+  CATATAN
+    --auto-detect KONSERVATIF. Lebih baik FAIL dan minta user pilih
+    --equals secara eksplisit daripada menebak salah dan menghasilkan
+    output salah ke user WhatsApp.
+
+
+================================================================================
+  12. FLAG --pattern-override  — Pattern regex manual
+================================================================================
+
+  FUNGSI
+    Untuk kasus di mana pattern auto tidak bisa di-generate (mis. target
+    tidak diakhiri parameter, atau butuh capture class khusus).
+
+  SINTAKS
+
+    python -m scripts.db.command_admin add "<phrase>" \
+        --equals "<ref>" \
+        --pattern-override "<regex>" \
+        [--commit]
+
+  CONTOH
+
+    $ python -m scripts.db.command_admin add "unduh invoice pak ovral" \
+        --equals "laporan invoice pak ovral" \
+        --pattern-override "\bunduh\s+invoice\s+([a-z0-9 .'-]+?)\s*$" \
+        --commit
+
+  VALIDASI
+    - Pattern harus `re.compile`-able (diuji dengan `re.error`).
+    - Marker `(?#CMD_ADMIN_AUTO)` ditambahkan otomatis jika belum ada,
+      agar `delete` tetap bisa menghapus pattern ini.
+    - Batas panjang 500 char (CHECK constraint DDL).
+
+
+================================================================================
+  13. IDEMPOTENCY — Bukti tidak menulis ganda
+================================================================================
+
+  Semua subcommand write (add / update / delete) dirancang IDEMPOTENT:
+
+  ADD / UPDATE
+    Run ke-1 (belum ada)  → INSERT
+    Run ke-2 (sudah ada)  → NO-OP  (early-exit via `tgt_resolved == ref_resolved`)
+    Run ke-3 (sama)       → NO-OP
+
+  DELETE
+    Run ke-1 (ada)        → DELETE
+    Run ke-2 (kosong)     → NO-OP  (0 rows affected, exit 0)
+
+  Bukti kuantitatif:
+
+    $ python -m scripts.db.command_admin add "X" --equals "Y" --commit
+    [OK] Applied (INSERT).
+
+    $ python -m scripts.db.command_admin add "X" --equals "Y" --commit
+    [NO-OP] 'X' sudah resolve sama dengan 'Y'.
+            → (...)
+
+    $ python -m scripts.db.command_admin list --ptype invoice_list_agent
+    [LIST] 1 pattern(s) — ...
+      [AUTO  ] gid=...  ptype=invoice_list_agent  prio=4
+
+  CATATAN CONCURRENCY
+    DDL `parameter_grammar` TIDAK memiliki UNIQUE (parameter_type, pattern).
+    Bila dua proses `--commit` dijalankan BERSAMAAN, keduanya bisa
+    double-INSERT. Solusi: jalankan SERIAL (tidak paralel).
+
+
+================================================================================
+  14. ALUR KERJA — Workflow standar
+================================================================================
+
+  WORKFLOW A — Menambah perintah baru (manual)
+
+    1. BACKUP DB
+       pg_dump "$PG_DSN" -t security.parameter_grammar > /tmp/backup.sql
+
+    2. CEK REFERENCE
+       python -m scripts.db.command_admin resolve "laporan invoice pak ovral"
+       # pastikan resolve ke (param, ptype) yang diinginkan
+
+    3. CEK TARGET
+       python -m scripts.db.command_admin resolve "laporan nota pak ovral"
+       # pastikan TIDAK resolve (belum ada)
+
+    4. DRY-RUN
+       python -m scripts.db.command_admin add \
+           "laporan nota pak ovral" \
+           --equals "laporan invoice pak ovral"
+
+    5. APPLY
+       python -m scripts.db.command_admin add \
+           "laporan nota pak ovral" \
+           --equals "laporan invoice pak ovral" --commit
+
+    6. VERIFIKASI
+       python -m scripts.db.command_admin resolve "laporan nota pak ovral"
+       python -m scripts.db.command_admin verify
+
+    7. UJI DI WHATSAPP
+       Kirim "laporan nota pak ovral" → harus di-dispatch ke handler
+       invoice (bukan fallback assistant).
+
+  WORKFLOW B — Auto-detect
+
+    1. DRY-RUN
+       python -m scripts.db.command_admin add "<phrase>" --auto-detect
+
+    2. Jika sukses (unique/dominant) → apply:
+       python -m scripts.db.command_admin add "<phrase>" --auto-detect --commit
+
+    3. Jika ambiguous/unsupported → fallback ke Workflow A dengan --equals.
+
+  WORKFLOW C — Rollback
+
+    1. Lihat pattern auto saat ini:
+       python -m scripts.db.command_admin list
+
+    2. Hapus pattern yang baru dibuat:
+       python -m scripts.db.command_admin delete "<phrase>" --commit
+
+    3. Jika perlu restore dari backup:
+       psql "$PG_DSN" -f /tmp/backup.sql
+       # HATI-HATI: ini menghapus SEMUA pattern saat ini, restore dari backup
+
+
+================================================================================
+  15. TROUBLESHOOTING
+================================================================================
+
+  MASALAH 1: "parameter_type kosong" saat add
+  ─────────────────────────────────────────────
+    $ python -m scripts.db.command_admin add "X" --equals "Y"
+    [ERR] Reference 'Y' tidak punya parameter_type.
+
+    Penyebab : Reference resolve tapi parameter_type-nya None (jarang).
+    Solusi   : Pilih reference lain yang memiliki parameter_type eksplisit.
+               Cek dengan `resolve "Y"`.
+
+  MASALAH 2: "handler hilang" saat add
+  ─────────────────────────────────────
+    [ERR] parameter_type 'XXX' tidak ada di security.intent_command (handler hilang).
+
+    Penyebab : parameter_type tidak terdaftar di intent_command.
+    Solusi   : Daftarkan handler dulu via seed script, atau pakai ptype lain.
+
+  MASALAH 3: "tidak dapat membangun pattern otomatis"
+  ───────────────────────────────────────────────────
+    [ERR] Tidak dapat membangun pattern otomatis untuk 'X'.
+
+    Penyebab : Target phrase tidak diakhiri oleh param dari reference.
+               Contoh: ref param = "pak ovral", target = "nota pak ovral
+               jakarta" → tidak match karena "jakarta" di belakang.
+    Solusi   : Ubah target atau gunakan `--pattern-override`.
+
+  MASALAH 4: "CONFLICT" saat add
+  ──────────────────────────────
+    [CONFLICT] Auto-pattern sudah ada untuk 'X' dengan pattern BERBEDA.
+
+    Penyebab : Ada auto-pattern lain yang juga match "X".
+    Solusi   : Pakai `update` (replace) atau `add --force`.
+
+  MASALAH 5: WhatsApp masih salah setelah --commit
+  ───────────────────────────────────────────────
+    Kemungkinan:
+      a. FastAPI belum di-reload cache. Reset manual:
+         python -c "from src.services.intent_registry import reset_registry; reset_registry()"
+         systemctl --user restart chatbot-api.service
+
+      b. Ada pattern lain (priority lebih kecil) yang menang duluan.
+         Cek dengan:
+         python -m scripts.db.command_admin list --ptype <ptype>
+
+      c. Phrase user salah ketik. Cek dengan:
+         python -m scripts.db.command_admin resolve "<phrase user>"
+
+  MASALAH 6: "--equals dan --auto-detect tidak boleh bersamaan"
+  ────────────────────────────────────────────────────────────
+    Pakai SALAH SATU saja. Auto-detect dipakai ketika belum tahu reference
+    mana yang tepat; --equals dipakai ketika sudah tahu pasti.
+
+  MASALAH 7: Verify FAIL "compile" atau "dup"
+  ───────────────────────────────────────────
+    Pattern compile gagal / duplikat. Bersihkan dengan `delete` pada phrase
+    terkait, atau restore dari backup.
+
+
+================================================================================
+  16. CONTOH KASUS END-TO-END
+================================================================================
+
+  KASUS 1 — "laporan nota pak ovral" sama dengan "laporan invoice pak ovral"
+
+    # 1. Resolve reference
+    $ python -m scripts.db.command_admin resolve "laporan invoice pak ovral"
+    [RESOLVE] 'laporan invoice pak ovral'
+      parameter      : 'pak ovral'
+      parameter_type : 'invoice_list_agent'
+      handler        : src.reports.invoice_report:InvoiceReport::generate
+
+    # 2. Resolve target (harus "tidak match")
+    $ python -m scripts.db.command_admin resolve "laporan nota pak ovral"
+    [RESOLVE] 'laporan nota pak ovral' → tidak ada parameter_grammar yang match
+
+    # 3. Dry-run
+    $ python -m scripts.db.command_admin add \
+        "laporan nota pak ovral" --equals "laporan invoice pak ovral"
+    [PREVIEW] INSERT
+      phrase         : 'laporan nota pak ovral'
+      parameter_type : 'invoice_list_agent'
+      new_pattern    : \blaporan\s+nota\s+...$(?#CMD_ADMIN_AUTO)
+      priority       : 4
+    [DRY-RUN] Tambahkan --commit untuk menulis.
+
+    # 4. Apply
+    $ python -m scripts.db.command_admin add \
+        "laporan nota pak ovral" --equals "laporan invoice pak ovral" --commit
+    [OK] Applied (INSERT).
+
+    # 5. Idempotency check (NO-OP)
+    $ python -m scripts.db.command_admin add \
+        "laporan nota pak ovral" --equals "laporan invoice pak ovral" --commit
+    [NO-OP] 'laporan nota pak ovral' sudah resolve sama dengan ...
+
+    # 6. Uji di WhatsApp: kirim "laporan nota pak ovral"
+    #    → harus di-dispatch ke InvoiceReport, menampilkan daftar invoice
+    #      khusus pak ovral.
+
+    # 7. Rollback
+    $ python -m scripts.db.command_admin delete "laporan nota pak ovral" --commit
+    [OK] Deleted 1 auto-pattern(s).
+
+  KASUS 2 — "laporan faktur pak ovral" (sudah tercover pattern existing)
+
+    $ python -m scripts.db.command_admin add "laporan faktur pak ovral" --auto-detect
+    [NO-OP] 'laporan faktur pak ovral' sudah resolve ke ('pak ovral', 'invoice_list_agent') (handler aktif).
+
+    Alasan: pattern existing `(?:faktur|invoice)` (dari
+    `fix_invoice_request01.py`) sudah menangkap varian "faktur".
+
+  KASUS 3 — "laporan komisi pak ovral" (perlu --equals manual)
+
+    $ python -m scripts.db.command_admin add "laporan komisi pak ovral" --auto-detect
+    [AUTO-DETECT] reason=param_unsupported
+      candidates (sorted):
+          laporan_komisi  score=0.6  param='pak ovral'  supports_param=False
+    [FAIL] Kandidat ditemukan, tetapi handler tidak menerima parameter. ...
+
+    # Solusi: pakai reference yang memang mendukung param.
+    $ python -m scripts.db.command_admin resolve "detail komisi agen pak ovral"
+    [RESOLVE] 'detail komisi agen pak ovral'
+      parameter      : 'pak ovral'
+      parameter_type : 'komisi_detail_agent'
+      handler        : src.reports.komisi_report:KomisiReport::detail_agent
+
+    $ python -m scripts.db.command_admin add \
+        "laporan komisi pak ovral" \
+        --equals "detail komisi agen pak ovral" --commit
+    [OK] Applied (INSERT).
+
+
+================================================================================
+  17. BATASAN & CATATAN PENTING
+================================================================================
+
+  BATASAN 1 — Storage tunggal
+    Tool ini hanya menulis ke `security.parameter_grammar`.
+    TIDAK menyentuh `intent`, `intent_command`, `intent_synonym`,
+    `intent_trigger`. Handler & routing existing 100% utuh.
+
+  BATASAN 2 — Marker auto
+    Semua pattern yang dibuat tool ini ditandai `(?#CMD_ADMIN_AUTO)`
+    di akhir regex. `delete` HANYA menghapus pattern ber-marker ini.
+    Pattern dari seed (`seed_intent_registry.py`, `fix_*.py`) TIDAK
+    akan terhapus kecuali user override manual via SQL.
+
+  BATASAN 3 — Concurrency
+    DDL tidak memiliki UNIQUE (parameter_type, pattern). Jalankan
+    `--commit` secara SERIAL (satu per satu). Jangan paralel.
+
+  BATASAN 4 — Auto-detect konservatif
+    Auto-detect LEBIH BAIK FAIL daripada salah. Jika ragu
+    (ambiguous/param_unsupported) → exit 2 dengan daftar kandidat.
+    User memilih eksplisit via `--equals`.
+
+  BATASAN 5 — FastAPI cache
+    Setelah `--commit`, cache IntentRegistry di-reset di PROCESS yang
+    menjalankan script. FastAPI yang berjalan sebagai service TERPISAH
+    akan tetap memakai cache lama hingga TTL habis (default 300 detik)
+    atau di-restart.
+    Solusi cepat: `systemctl --user restart chatbot-api.service`
+    (atau equivalent) setelah `--commit`.
+
+  BATASAN 6 — Rollback global
+    Tidak ada "undo" sekali klik untuk seluruh perubahan. Untuk
+    rollback total, gunakan `pg_dump`/`psql` restore. Untuk rollback
+    per-pattern, gunakan `delete`.
+
+  BATASAN 7 — Kelas capture default
+    `_PARAM_CAPTURE_CLASS` = `[a-zA-Z][a-zA-Z0-9 .&'/-]+?`
+    — konsisten dengan `fix_laporan_piutang.py` &
+      `fix_invoice_request01.py`.
+    Jika parameter user membutuhkan karakter lain (mis. `%`, `@`, `+`),
+    gunakan `--pattern-override`.
+
+  BATASAN 8 — Scope audit
+    Setiap `--commit` mencetak `[OK] Applied (...)` dan me-reset cache.
+    Tool TIDAK menulis ke `audit_log` secara otomatis. Jika perlu
+    audit formal, catat secara manual di prosedur operasional.
+
+
+================================================================================
+  SELESAI
+================================================================================
+
+  Untuk bantuan cepat:
+    python -m scripts.db.command_admin -h
+    python -m scripts.db.command_admin add -h
+    python -m scripts.db.command_admin catalog -h
+
+  Referensi script pendukung (di codebase):
+    - scripts/db/fix_laporan_piutang.py      (contoh pattern matching)
+    - scripts/db/fix_invoice_request01.py    (contoh pattern & verifikasi)
+    - src/services/intent_registry.py        (sumber kebenaran handler)
+    - src/services/query_filter.py           (pattern reference internal)
+
+  Kontribusi / perbaikan tutorial:
+    Update file ini bila ada subcommand baru ditambahkan di
+    `scripts/db/command_admin.py`.
+================================================================================

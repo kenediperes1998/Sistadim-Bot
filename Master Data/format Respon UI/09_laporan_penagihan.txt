@@ -1,0 +1,1157 @@
+# 09_laporan_penagihan.txt
+# ============================================================
+# Format output respon WhatsApp — LAPORAN PENAGIHAN
+# ============================================================
+# Sumber data:
+#   - transaksi.staging_master : landing zone (semua kolom TEXT)
+#       kolom: tanggal, nama_agen, nama_customer, kristal, serut,
+#              harga, jumlah, total_invoice, jatuh_tempo,
+#              pembayaran, status_invoice, piutang_berjalan,
+#              batch_id, batch_seq, debit, kredit, saldo
+#   - transaksi.batch          : batch_id, termin_hari, total, seq
+#   - transaksi.agen / termin  : label termin agen
+#   - transaksi.customer       : alamat, no_telpon
+#
+# Tujuan laporan:
+#   Menampilkan daftar tagihan (invoice) yang masih memiliki sisa
+#   pembayaran (outstanding) untuk ditindaklanjuti oleh tim penagihan.
+#
+# Kriteria default:
+#   - sisa_tagihan > 0
+#   - diurutkan berdasarkan jatuh tempo terdekat (overdue dulu)
+#
+# Blok per AGEN (header = nama agen), field pertama = Customer.
+#
+# Format header:
+#   📢 *LAPORAN PENAGIHAN*
+#   📅 <periode>
+#   🔎 <filter opsional>
+#   📊 Total: <n> invoice · Rp<total_sisa>
+#   ──────────
+#
+# Format blok agen:
+#   📎 *<agen>*
+#   👤 Customer        : <nama_customer>
+#   🧾 No. Invoice      : INV/<AGEN>/<kode>
+#   📅 Tanggal         : DD-MM-YYYY
+#   ⏰ Jatuh Tempo     : DD-MM-YYYY (<umur> hari lewat / hari ini / <n> hari lagi)
+#   💰 Total Invoice   : Rp...
+#   ✅ Pembayaran      : Rp...
+#   📈 Sisa Tagihan    : Rp...
+#   ⚠️ Status          : OVERDUE / HARI INI / AKAN DATANG
+#   ──────────
+#
+# Footer:
+#   📈 Total Sisa Tagihan: Rp...
+#   📄 Halaman 1 · N dari M agen
+#   ──────────
+# ============================================================
+
+
+# ============================================================
+# BAGIAN I — SKENARIO YANG SUDAH DIDUKUNG
+# ============================================================
+
+
+# ----------------------------------------------------------------------------
+# 1. Laporan penagihan default — semua outstanding
+# User: "laporan penagihan" / "penagihan"
+# Command: PenagihanReport.generate()
+# ----------------------------------------------------------------------------
+
+	📢 *LAPORAN PENAGIHAN*
+	📅 Semua
+	📊 Total: 13 invoice · Rp10.757.000
+	──────────
+
+	📎 *AHO*
+	👤 Customer        : TOKO AHO
+	🧾 No. Invoice      : INV/AHO/010
+	📅 Tanggal         : 17-08-2026
+	⏰ Jatuh Tempo     : 17-08-2026 (60 hari lewat)
+	💰 Total Invoice   : Rp132.000
+	✅ Pembayaran      : Rp0
+	📈 Sisa Tagihan    : Rp132.000
+	⚠️ Status          : OVERDUE
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	🧾 No. Invoice      : INV/KAMAL/037
+	📅 Tanggal         : 22-09-2026
+	⏰ Jatuh Tempo     : 22-09-2026 (24 hari lewat)
+	💰 Total Invoice   : Rp1.500.000
+	✅ Pembayaran      : Rp0
+	📈 Sisa Tagihan    : Rp1.500.000
+	⚠️ Status          : OVERDUE
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	🧾 No. Invoice      : INV/KAMAL/038
+	📅 Tanggal         : 29-09-2026
+	⏰ Jatuh Tempo     : 29-09-2026 (17 hari lewat)
+	💰 Total Invoice   : Rp1.000.000
+	✅ Pembayaran      : Rp0
+	📈 Sisa Tagihan    : Rp1.000.000
+	⚠️ Status          : OVERDUE
+	──────────
+
+	📎 *CITRA*
+	👤 Customer        : TOKO MAKMUR
+	🧾 No. Invoice      : INV/CITRA/012
+	📅 Tanggal         : 25-09-2026
+	⏰ Jatuh Tempo     : 25-09-2026 (21 hari lewat)
+	💰 Total Invoice   : Rp900.000
+	✅ Pembayaran      : Rp0
+	📈 Sisa Tagihan    : Rp900.000
+	⚠️ Status          : OVERDUE
+	──────────
+
+	📎 *PAK OVRAL*
+	👤 Customer        : TOKO SENTOSA
+	🧾 No. Invoice      : INV/PAK OVRAL/005
+	📅 Tanggal         : 20-09-2026
+	⏰ Jatuh Tempo     : 20-09-2026 (26 hari lewat)
+	💰 Total Invoice   : Rp800.000
+	✅ Pembayaran      : Rp300.000
+	📈 Sisa Tagihan    : Rp500.000
+	⚠️ Status          : OVERDUE
+	──────────
+
+	… dan 8 invoice lain.
+
+	📈 Total Sisa Tagihan: Rp10.757.000
+	📄 Halaman 1 · 5 dari 8 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 2. Filter agen
+# User: "laporan penagihan KAMAL" / "penagihan kamal"
+# Command: PenagihanReport.generate(parameter="KAMAL", parameter_type="name")
+# Filter kolom: staging_master.nama_agen
+# ----------------------------------------------------------------------------
+
+	📢 *LAPORAN PENAGIHAN*
+	📅 Semua
+	🔎 Agen: KAMAL
+	📊 Total: 4 invoice · Rp4.700.000
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	🧾 No. Invoice      : INV/KAMAL/037
+	📅 Tanggal         : 22-09-2026
+	⏰ Jatuh Tempo     : 22-09-2026 (24 hari lewat)
+	💰 Total Invoice   : Rp1.500.000
+	✅ Pembayaran      : Rp0
+	📈 Sisa Tagihan    : Rp1.500.000
+	⚠️ Status          : OVERDUE
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	🧾 No. Invoice      : INV/KAMAL/038
+	📅 Tanggal         : 29-09-2026
+	⏰ Jatuh Tempo     : 29-09-2026 (17 hari lewat)
+	💰 Total Invoice   : Rp1.000.000
+	✅ Pembayaran      : Rp0
+	📈 Sisa Tagihan    : Rp1.000.000
+	⚠️ Status          : OVERDUE
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	🧾 No. Invoice      : INV/KAMAL/039
+	📅 Tanggal         : 05-10-2026
+	⏰ Jatuh Tempo     : 05-10-2026 (11 hari lewat)
+	💰 Total Invoice   : Rp700.000
+	✅ Pembayaran      : Rp0
+	📈 Sisa Tagihan    : Rp700.000
+	⚠️ Status          : OVERDUE
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	🧾 No. Invoice      : INV/KAMAL/040
+	📅 Tanggal         : 16-10-2026
+	⏰ Jatuh Tempo     : 16-10-2026 (hari ini)
+	💰 Total Invoice   : Rp1.500.000
+	✅ Pembayaran      : Rp500.000
+	📈 Sisa Tagihan    : Rp1.000.000
+	⚠️ Status          : HARI INI
+	──────────
+
+	📈 Total Sisa Tagihan: Rp4.200.000
+	📄 Halaman 1 · 1 dari 1 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 3. Filter customer
+# User: "penagihan toko jaya" / "laporan penagihan customer toko jaya"
+# Command: PenagihanReport.generate(filters={"sub_agent": "TOKO JAYA"})
+# Filter kolom: staging_master.nama_customer
+# ----------------------------------------------------------------------------
+
+	📢 *LAPORAN PENAGIHAN*
+	📅 Semua
+	🔎 Customer: TOKO JAYA
+	📊 Total: 4 invoice · Rp4.700.000
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	🧾 No. Invoice      : INV/KAMAL/037
+	📅 Tanggal         : 22-09-2026
+	⏰ Jatuh Tempo     : 22-09-2026 (24 hari lewat)
+	💰 Total Invoice   : Rp1.500.000
+	✅ Pembayaran      : Rp0
+	📈 Sisa Tagihan    : Rp1.500.000
+	⚠️ Status          : OVERDUE
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	🧾 No. Invoice      : INV/KAMAL/038
+	📅 Tanggal         : 29-09-2026
+	⏰ Jatuh Tempo     : 29-09-2026 (17 hari lewat)
+	💰 Total Invoice   : Rp1.000.000
+	✅ Pembayaran      : Rp0
+	📈 Sisa Tagihan    : Rp1.000.000
+	⚠️ Status          : OVERDUE
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	🧾 No. Invoice      : INV/KAMAL/039
+	📅 Tanggal         : 05-10-2026
+	⏰ Jatuh Tempo     : 05-10-2026 (11 hari lewat)
+	💰 Total Invoice   : Rp700.000
+	✅ Pembayaran      : Rp0
+	📈 Sisa Tagihan    : Rp700.000
+	⚠️ Status          : OVERDUE
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	🧾 No. Invoice      : INV/KAMAL/040
+	📅 Tanggal         : 16-10-2026
+	⏰ Jatuh Tempo     : 16-10-2026 (hari ini)
+	💰 Total Invoice   : Rp1.500.000
+	✅ Pembayaran      : Rp500.000
+	📈 Sisa Tagihan    : Rp1.000.000
+	⚠️ Status          : HARI INI
+	──────────
+
+	📈 Total Sisa Tagihan: Rp4.200.000
+	📄 Halaman 1 · 1 dari 1 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 4. Status overdue — sudah lewat jatuh tempo
+# User: "penagihan overdue" / "tagihan lewat jatuh tempo"
+# Command: PenagihanReport.overdue_only()
+# Kriteria: jatuh_tempo < hari ini dan sisa > 0
+# ----------------------------------------------------------------------------
+
+	📢 *LAPORAN PENAGIHAN — OVERDUE*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 11 invoice · Rp9.257.000
+	──────────
+
+	📎 *AHO*
+	👤 Customer        : TOKO AHO
+	🧾 No. Invoice      : INV/AHO/010
+	📅 Tanggal         : 17-08-2026
+	⏰ Jatuh Tempo     : 17-08-2026 (60 hari lewat)
+	💰 Total Invoice   : Rp132.000
+	✅ Pembayaran      : Rp0
+	📈 Sisa Tagihan    : Rp132.000
+	⚠️ Status          : OVERDUE
+	──────────
+
+	📎 *PAK OVRAL*
+	👤 Customer        : TOKO SENTOSA
+	🧾 No. Invoice      : INV/PAK OVRAL/005
+	📅 Tanggal         : 20-09-2026
+	⏰ Jatuh Tempo     : 20-09-2026 (26 hari lewat)
+	💰 Total Invoice   : Rp800.000
+	✅ Pembayaran      : Rp300.000
+	📈 Sisa Tagihan    : Rp500.000
+	⚠️ Status          : OVERDUE
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	🧾 No. Invoice      : INV/KAMAL/037
+	📅 Tanggal         : 22-09-2026
+	⏰ Jatuh Tempo     : 22-09-2026 (24 hari lewat)
+	💰 Total Invoice   : Rp1.500.000
+	✅ Pembayaran      : Rp0
+	📈 Sisa Tagihan    : Rp1.500.000
+	⚠️ Status          : OVERDUE
+	──────────
+
+	… dan 8 invoice lain.
+
+	📈 Total Sisa Tagihan: Rp9.257.000
+	📄 Halaman 1 · 5 dari 7 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 5. Status jatuh tempo hari ini
+# User: "penagihan hari ini" / "tagihan jatuh tempo hari ini"
+# Command: PenagihanReport.due_today()
+# Kriteria: jatuh_tempo = hari ini dan sisa > 0
+# ----------------------------------------------------------------------------
+
+	📢 *LAPORAN PENAGIHAN — HARI INI*
+	📅 16-10-2026
+	📊 Total: 1 invoice · Rp1.000.000
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	🧾 No. Invoice      : INV/KAMAL/040
+	📅 Tanggal         : 16-10-2026
+	⏰ Jatuh Tempo     : 16-10-2026 (hari ini)
+	💰 Total Invoice   : Rp1.500.000
+	✅ Pembayaran      : Rp500.000
+	📈 Sisa Tagihan    : Rp1.000.000
+	⚠️ Status          : HARI INI
+	──────────
+
+	📈 Total Sisa Tagihan: Rp1.000.000
+	📄 Halaman 1 · 1 dari 1 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 6. Akan jatuh tempo N hari ke depan
+# User: "penagihan 7 hari ke depan" / "tagihan akan jatuh tempo"
+# Command: PenagihanReport.due_soon(days=7)
+# ----------------------------------------------------------------------------
+
+	📢 *LAPORAN PENAGIHAN — AKAN JATUH TEMPO*
+	📅 7 Hari Ke Depan
+	📊 Total: 3 invoice · Rp2.500.000
+	──────────
+
+	📎 *CITRA*
+	👤 Customer        : TOKO MAKMUR
+	🧾 No. Invoice      : INV/CITRA/014
+	📅 Tanggal         : 18-10-2026
+	⏰ Jatuh Tempo     : 18-10-2026 (2 hari lagi)
+	💰 Total Invoice   : Rp1.000.000
+	✅ Pembayaran      : Rp0
+	📈 Sisa Tagihan    : Rp1.000.000
+	⚠️ Status          : AKAN DATANG
+	──────────
+
+	📎 *PAK OVRAL*
+	👤 Customer        : TOKO SENTOSA
+	🧾 No. Invoice      : INV/PAK OVRAL/006
+	📅 Tanggal         : 12-10-2026
+	⏰ Jatuh Tempo     : 19-10-2026 (3 hari lagi)
+	💰 Total Invoice   : Rp600.000
+	✅ Pembayaran      : Rp0
+	📈 Sisa Tagihan    : Rp600.000
+	⚠️ Status          : AKAN DATANG
+	──────────
+
+	📎 *HAUS*
+	👤 Customer        : TOKO HAUS
+	🧾 No. Invoice      : INV/HAUS/006
+	📅 Tanggal         : 10-10-2026
+	⏰ Jatuh Tempo     : 22-10-2026 (6 hari lagi)
+	💰 Total Invoice   : Rp375.000
+	✅ Pembayaran      : Rp0
+	📈 Sisa Tagihan    : Rp375.000
+	⚠️ Status          : AKAN DATANG
+	──────────
+
+	📈 Total Sisa Tagihan: Rp1.975.000
+	📄 Halaman 1 · 3 dari 3 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 7. Periode tanggal tertentu
+# User: "penagihan 16-10-2026" / "laporan penagihan tanggal 16-10-2026"
+# Command: PenagihanReport.generate(parameter="16-10-2026", parameter_type="date")
+# Filter kolom: staging_master.tanggal (atau jatuh_tempo sesuai kebutuhan)
+# ----------------------------------------------------------------------------
+
+	📢 *LAPORAN PENAGIHAN*
+	📅 16-10-2026
+	📊 Total: 1 invoice · Rp1.000.000
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	🧾 No. Invoice      : INV/KAMAL/040
+	📅 Tanggal         : 16-10-2026
+	⏰ Jatuh Tempo     : 16-10-2026 (hari ini)
+	💰 Total Invoice   : Rp1.500.000
+	✅ Pembayaran      : Rp500.000
+	📈 Sisa Tagihan    : Rp1.000.000
+	⚠️ Status          : HARI INI
+	──────────
+
+	📈 Total Sisa Tagihan: Rp1.000.000
+	📄 Halaman 1 · 1 dari 1 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 8. Rentang tanggal
+# User: "penagihan 01-10-2026 s/d 16-10-2026"
+# Command: PenagihanReport.generate(parameter="1|10-2026", parameter_type="range")
+# ----------------------------------------------------------------------------
+
+	📢 *LAPORAN PENAGIHAN*
+	📅 01-10-2026 s/d 16-10-2026
+	📊 Total: 5 invoice · Rp4.400.000
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	🧾 No. Invoice      : INV/KAMAL/039
+	📅 Tanggal         : 05-10-2026
+	⏰ Jatuh Tempo     : 05-10-2026 (11 hari lewat)
+	💰 Total Invoice   : Rp700.000
+	✅ Pembayaran      : Rp0
+	📈 Sisa Tagihan    : Rp700.000
+	⚠️ Status          : OVERDUE
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	🧾 No. Invoice      : INV/KAMAL/040
+	📅 Tanggal         : 16-10-2026
+	⏰ Jatuh Tempo     : 16-10-2026 (hari ini)
+	💰 Total Invoice   : Rp1.500.000
+	✅ Pembayaran      : Rp500.000
+	📈 Sisa Tagihan    : Rp1.000.000
+	⚠️ Status          : HARI INI
+	──────────
+
+	📎 *CITRA*
+	👤 Customer        : TOKO MAKMUR
+	🧾 No. Invoice      : INV/CITRA/013
+	📅 Tanggal         : 02-10-2026
+	⏰ Jatuh Tempo     : 02-10-2026 (14 hari lewat)
+	💰 Total Invoice   : Rp600.000
+	✅ Pembayaran      : Rp0
+	📈 Sisa Tagihan    : Rp600.000
+	⚠️ Status          : OVERDUE
+	──────────
+
+	… dan 2 invoice lain.
+
+	📈 Total Sisa Tagihan: Rp4.400.000
+	📄 Halaman 1 · 3 dari 3 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 9. Bulan ini
+# User: "penagihan bulan ini" / "penagihan oktober"
+# Command: PenagihanReport.this_month()
+# ----------------------------------------------------------------------------
+
+	📢 *LAPORAN PENAGIHAN — BULAN INI*
+	📅 Oktober 2026
+	📊 Total: 8 invoice · Rp6.500.000
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	🧾 No. Invoice      : INV/KAMAL/039
+	📅 Tanggal         : 05-10-2026
+	⏰ Jatuh Tempo     : 05-10-2026 (11 hari lewat)
+	💰 Total Invoice   : Rp700.000
+	✅ Pembayaran      : Rp0
+	📈 Sisa Tagihan    : Rp700.000
+	⚠️ Status          : OVERDUE
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	🧾 No. Invoice      : INV/KAMAL/040
+	📅 Tanggal         : 16-10-2026
+	⏰ Jatuh Tempo     : 16-10-2026 (hari ini)
+	💰 Total Invoice   : Rp1.500.000
+	✅ Pembayaran      : Rp500.000
+	📈 Sisa Tagihan    : Rp1.000.000
+	⚠️ Status          : HARI INI
+	──────────
+
+	📎 *CITRA*
+	👤 Customer        : TOKO MAKMUR
+	🧾 No. Invoice      : INV/CITRA/013
+	📅 Tanggal         : 02-10-2026
+	⏰ Jatuh Tempo     : 02-10-2026 (14 hari lewat)
+	💰 Total Invoice   : Rp600.000
+	✅ Pembayaran      : Rp0
+	📈 Sisa Tagihan    : Rp600.000
+	⚠️ Status          : OVERDUE
+	──────────
+
+	… dan 5 invoice lain.
+
+	📈 Total Sisa Tagihan: Rp6.500.000
+	📄 Halaman 1 · 4 dari 5 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 10. Sortir sisa tagihan terbesar
+# User: "penagihan urutkan sisa terbesar"
+# Command: PenagihanReport.generate(filters={"sort_by": "sisa", "sort_dir": "desc"})
+# ----------------------------------------------------------------------------
+
+	📢 *LAPORAN PENAGIHAN*
+	📅 Semua
+	📊 Total: 13 invoice · Rp10.757.000
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	🧾 No. Invoice      : INV/KAMAL/037
+	📅 Tanggal         : 22-09-2026
+	⏰ Jatuh Tempo     : 22-09-2026 (24 hari lewat)
+	💰 Total Invoice   : Rp1.500.000
+	✅ Pembayaran      : Rp0
+	📈 Sisa Tagihan    : Rp1.500.000
+	⚠️ Status          : OVERDUE
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	🧾 No. Invoice      : INV/KAMAL/040
+	📅 Tanggal         : 16-10-2026
+	⏰ Jatuh Tempo     : 16-10-2026 (hari ini)
+	💰 Total Invoice   : Rp1.500.000
+	✅ Pembayaran      : Rp500.000
+	📈 Sisa Tagihan    : Rp1.000.000
+	⚠️ Status          : HARI INI
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	🧾 No. Invoice      : INV/KAMAL/038
+	📅 Tanggal         : 29-09-2026
+	⏰ Jatuh Tempo     : 29-09-2026 (17 hari lewat)
+	💰 Total Invoice   : Rp1.000.000
+	✅ Pembayaran      : Rp0
+	📈 Sisa Tagihan    : Rp1.000.000
+	⚠️ Status          : OVERDUE
+	──────────
+
+	… dan 10 invoice lain.
+
+	📈 Total Sisa Tagihan: Rp10.757.000
+	📄 Halaman 1 · 5 dari 8 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 11. Pagination
+# User: "lanjut" / "halaman 2 penagihan"
+# Command: PenagihanReport.generate(filters={"page": 2, "size": 1})
+# ----------------------------------------------------------------------------
+
+	📢 *LAPORAN PENAGIHAN*
+	📅 Semua
+	📊 Total: 13 invoice · Rp10.757.000
+	──────────
+
+	📎 *CITRA*
+	👤 Customer        : TOKO MAKMUR
+	🧾 No. Invoice      : INV/CITRA/012
+	📅 Tanggal         : 25-09-2026
+	⏰ Jatuh Tempo     : 25-09-2026 (21 hari lewat)
+	💰 Total Invoice   : Rp900.000
+	✅ Pembayaran      : Rp0
+	📈 Sisa Tagihan    : Rp900.000
+	⚠️ Status          : OVERDUE
+	──────────
+
+	📈 Total Sisa Tagihan: Rp10.757.000
+	📄 Halaman 2 · 1 dari 8 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 12. Pencarian kata kunci
+# User: "cari penagihan kamal"
+# Command: PenagihanReport.generate(filters={"q": "KAMAL"})
+# Search keys: q / nama_customer / customer / nama_agen / agen / no_inv
+# ----------------------------------------------------------------------------
+
+	📢 *LAPORAN PENAGIHAN*
+	📅 Semua
+	🔎 Agen: KAMAL
+	📊 Total: 4 invoice · Rp4.700.000
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	🧾 No. Invoice      : INV/KAMAL/037
+	📅 Tanggal         : 22-09-2026
+	⏰ Jatuh Tempo     : 22-09-2026 (24 hari lewat)
+	💰 Total Invoice   : Rp1.500.000
+	✅ Pembayaran      : Rp0
+	📈 Sisa Tagihan    : Rp1.500.000
+	⚠️ Status          : OVERDUE
+	──────────
+
+	📎 *KAMAL*
+	👤 Customer        : TOKO JAYA
+	🧾 No. Invoice      : INV/KAMAL/038
+	📅 Tanggal         : 29-09-2026
+	⏰ Jatuh Tempo     : 29-09-2026 (17 hari lewat)
+	💰 Total Invoice   : Rp1.000.000
+	✅ Pembayaran      : Rp0
+	📈 Sisa Tagihan    : Rp1.000.000
+	⚠️ Status          : OVERDUE
+	──────────
+
+	… dan 2 invoice lain.
+
+	📈 Total Sisa Tagihan: Rp4.200.000
+	📄 Halaman 1 · 1 dari 1 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 13. Detail invoice
+# User: "detail penagihan INV/KAMAL/037"
+# Command: PenagihanReport.detail_invoice("INV/KAMAL/037")
+# ----------------------------------------------------------------------------
+
+	📋 *DETAIL PENAGIHAN*
+	🧾 No. Invoice      : INV/KAMAL/037
+	👤 Agen            : KAMAL
+	👥 Customer        : TOKO JAYA
+	📅 Tanggal         : 22-09-2026
+	⏰ Jatuh Tempo     : 22-09-2026 (24 hari lewat)
+	📦 Batch           : BATCH/KAMAL/001 (seq 1)
+	💎 Es Kristal      : 100 qty
+	💎 Es Serut        : 50 qty
+	💎 Kuantitas       : 150 qty
+	💵 Harga           : Rp10.000
+	🧾 Total Invoice   : Rp1.500.000
+	✅ Pembayaran      : Rp0
+	📈 Sisa Tagihan    : Rp1.500.000
+	⚠️ Status          : OVERDUE
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 14. Tidak ada data
+# User: "penagihan agen XXX" (tidak ada)
+# ----------------------------------------------------------------------------
+
+	📭 Tidak ada data penagihan untuk filter yang diminta.
+
+
+# ----------------------------------------------------------------------------
+# 15. Kirim reminder penagihan
+# User: "kirim reminder penagihan" / "reminder tagihan"
+# Command: PenagihanReport.send_reminder()
+# ----------------------------------------------------------------------------
+
+	✅ Reminder penagihan dikirim ke admin finance (628131228751).
+
+   Jika tidak ada tagihan overdue:
+
+	📢 *REMINDER PENAGIHAN*
+	📅 16-10-2026
+	──────────
+	📭 Tidak ada tagihan overdue saat ini.
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 16. Export Excel / CSV penagihan
+# User: "download excel penagihan" / "export csv penagihan"
+# Command: PenagihanReport.export_excel() / export_csv()
+# ----------------------------------------------------------------------------
+
+	📥 *DOWNLOAD EXCEL PENAGIHAN*
+	📅 Periode : Semua
+	🧾 Jumlah  : 13 invoice
+	──────────
+	🔗 Link    : http://localhost:8000/penagihan/xlsx
+	──────────
+	ℹ️ Kolom: no_inv, tanggal, agen, customer, jatuh_tempo,
+	          total_invoice, pembayaran, sisa_tagihan, status
+
+
+# ============================================================
+# BAGIAN II — REKOMENDASI SKENARIO TAMBAHAN
+# ============================================================
+
+
+# ----------------------------------------------------------------------------
+# R1. Ringkasan penagihan
+# User: "ringkasan penagihan" / "total tagihan"
+# Command: PenagihanReport.summary()
+# ----------------------------------------------------------------------------
+
+	📢 *RINGKASAN PENAGIHAN*
+	📅 Snapshot: 16-10-2026
+	──────────
+	📊 Total Invoice       : 13
+	💰 Total Nilai         : Rp10.757.000
+	✅ Total Pembayaran    : Rp800.000
+	📈 Total Sisa Tagihan  : Rp9.957.000
+	──────────
+	📝 Rincian Status:
+	   • ⚠️ OVERDUE        : 11 invoice · Rp9.257.000
+	   • 📅 HARI INI       :  1 invoice · Rp1.000.000
+	   • ⏳ AKAN DATANG    :  1 invoice · Rp  700.000
+	──────────
+	📊 3 Agen dengan Sisa Terbesar:
+	   1. *KAMAL* · Rp4.200.000 (4 inv)
+	   2. *CITRA* · Rp2.500.000 (3 inv)
+	   3. *PAK OVRAL* · Rp1.100.000 (2 inv)
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R2. Rekap penagihan per agen
+# User: "rekap penagihan per agen" / "penagihan semua agen"
+# Command: PenagihanReport.by_agent()
+# ----------------------------------------------------------------------------
+
+	📢 *REKAP PENAGIHAN PER AGEN*
+	📅 Snapshot: 16-10-2026
+	──────────
+	1. *KAMAL* · Rp4.200.000 · 4 invoice
+	2. *CITRA* · Rp2.500.000 · 3 invoice
+	3. *PAK OVRAL* · Rp1.100.000 · 2 invoice
+	4. *AHO* · Rp132.000 · 1 invoice
+	5. *HAUS* · Rp375.000 · 1 invoice
+	──────────
+	📈 Total Sisa Tagihan: Rp8.307.000
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R3. Rekap penagihan per customer
+# User: "rekap penagihan per customer" / "penagihan per customer"
+# Command: PenagihanReport.by_customer()
+# ----------------------------------------------------------------------------
+
+	📢 *REKAP PENAGIHAN PER CUSTOMER*
+	📅 Snapshot: 16-10-2026
+	──────────
+	1. *TOKO JAYA* · KAMAL · Rp4.200.000 · 4 invoice
+	2. *TOKO MAKMUR* · CITRA · Rp2.500.000 · 3 invoice
+	3. *TOKO SENTOSA* · PAK OVRAL · Rp1.100.000 · 2 invoice
+	4. *TOKO AHO* · AHO · Rp132.000 · 1 invoice
+	5. *TOKO HAUS* · HAUS · Rp375.000 · 1 invoice
+	──────────
+	📈 Total Sisa Tagihan: Rp8.307.000
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R4. Total tagihan
+# User: "total tagihan" / "berapa total tagihan?"
+# Command: PenagihanReport.totals()
+# ----------------------------------------------------------------------------
+
+	📢 *TOTAL TAGIHAN*
+	📅 Snapshot: 16-10-2026
+	──────────
+	📊 Total Invoice       : 13
+	💰 Total Nilai         : Rp10.757.000
+	✅ Total Pembayaran    : Rp800.000
+	📈 Total Sisa Tagihan  : Rp9.957.000
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R5. Penagihan prioritas — overdue + nilai besar
+# User: "penagihan prioritas" / "tagihan prioritas"
+# Command: PenagihanReport.priority()
+# Kriteria: overdue > 7 hari dan sisa > 500.000, urut sisa DESC
+# ----------------------------------------------------------------------------
+
+	📢 *PENAGIHAN PRIORITAS*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 4 invoice · Rp4.700.000
+	──────────
+	1. *KAMAL* · Rp1.500.000 · INV/KAMAL/037 · 24 hari lewat
+	2. *KAMAL* · Rp1.000.000 · INV/KAMAL/038 · 17 hari lewat
+	3. *CITRA* · Rp900.000 · INV/CITRA/012 · 21 hari lewat
+	4. *KAMAL* · Rp700.000 · INV/KAMAL/039 · 11 hari lewat
+	──────────
+	⚠️ Segera tindak lanjuti.
+
+
+# ----------------------------------------------------------------------------
+# R6. Top tagihan terbesar
+# User: "top tagihan" / "tagihan terbesar"
+# Command: PenagihanReport.top_tagihan(limit=5)
+# ----------------------------------------------------------------------------
+
+	📢 *TOP TAGIHAN TERBESAR*
+	📅 Snapshot: 16-10-2026
+	──────────
+	1. *KAMAL* · Rp1.500.000 · INV/KAMAL/037 · 24 hari lewat
+	2. *KAMAL* · Rp1.000.000 · INV/KAMAL/040 · hari ini
+	3. *KAMAL* · Rp1.000.000 · INV/KAMAL/038 · 17 hari lewat
+	4. *CITRA* · Rp900.000 · INV/CITRA/012 · 21 hari lewat
+	5. *PAK OVRAL* · Rp500.000 · INV/PAK OVRAL/005 · 26 hari lewat
+	──────────
+	📈 Total Top 5: Rp4.900.000
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R7. Penagihan jatuh tempo minggu ini
+# User: "penagihan minggu ini" / "tagihan jatuh tempo minggu ini"
+# Command: PenagihanReport.due_this_week()
+# ----------------------------------------------------------------------------
+
+	📢 *PENAGIHAN JATUH TEMPO MINGGU INI*
+	📅 16-10-2026 s/d 22-10-2026
+	📊 Total: 4 invoice · Rp3.175.000
+	──────────
+	1. *KAMAL* · Rp1.000.000 · INV/KAMAL/040 · 16-10-2026
+	2. *CITRA* · Rp1.000.000 · INV/CITRA/014 · 18-10-2026
+	3. *PAK OVRAL* · Rp600.000 · INV/PAK OVRAL/006 · 19-10-2026
+	4. *HAUS* · Rp375.000 · INV/HAUS/006 · 22-10-2026
+	──────────
+	📈 Total Sisa Tagihan: Rp2.975.000
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R8. Penagihan tanpa jatuh tempo
+# User: "penagihan tanpa jatuh tempo" / "tagihan belum ada jatuh tempo"
+# Command: PenagihanReport.no_due_date()
+# ----------------------------------------------------------------------------
+
+	📢 *PENAGIHAN TANPA JATUH TEMPO*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 2 invoice · Rp1.400.000
+	──────────
+	1. *HAUS* · INV/HAUS/005 · Rp600.000 · Belum Di Input Admin
+	2. *KAPUK* · INV/KAPUK/002 · Rp800.000 · Belum Di Input Admin
+	──────────
+	ℹ️ Hubungi admin untuk melengkapi tanggal jatuh tempo.
+
+
+# ----------------------------------------------------------------------------
+# R9. Penagihan dengan catatan
+# User: "penagihan dengan catatan" / "tagihan ada catatan"
+# Command: PenagihanReport.with_note()
+# ----------------------------------------------------------------------------
+
+	📢 *PENAGIHAN DENGAN CATATAN*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 2 invoice
+	──────────
+	1. *KAMAL* · INV/KAMAL/037 · Rp1.500.000
+	   📝 Catatan: Sudah diingatkan via WA 3x
+	──────────
+	2. *CITRA* · INV/CITRA/012 · Rp900.000
+	   📝 Catatan: Customer minta perpanjangan 7 hari
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R10. Penagihan sudah diingatkan
+# User: "penagihan sudah diingatkan"
+# Command: PenagihanReport.reminded()
+# ----------------------------------------------------------------------------
+
+	📢 *PENAGIHAN SUDAH DIINGATKAN*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 5 invoice · Rp4.900.000
+	──────────
+	1. *KAMAL* · INV/KAMAL/037 · Rp1.500.000
+	2. *CITRA* · INV/CITRA/012 · Rp900.000
+	3. *KAMAL* · INV/KAMAL/038 · Rp1.000.000
+	4. *PAK OVRAL* · INV/PAK OVRAL/005 · Rp500.000
+	5. *AHO* · INV/AHO/010 · Rp132.000
+	──────────
+	ℹ️ Reminder terakhir: 15-10-2026
+
+
+# ----------------------------------------------------------------------------
+# R11. Penagihan belum diingatkan
+# User: "penagihan belum diingatkan"
+# Command: PenagihanReport.not_reminded()
+# ----------------------------------------------------------------------------
+
+	📢 *PENAGIHAN BELUM DIINGATKAN*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 8 invoice · Rp5.857.000
+	──────────
+	1. *KAMAL* · INV/KAMAL/039 · Rp700.000
+	2. *KAMAL* · INV/KAMAL/040 · Rp1.000.000
+	3. *CITRA* · INV/CITRA/013 · Rp600.000
+	4. *CITRA* · INV/CITRA/014 · Rp1.000.000
+	5. *PAK OVRAL* · INV/PAK OVRAL/006 · Rp600.000
+	6. *HAUS* · INV/HAUS/005 · Rp600.000
+	7. *HAUS* · INV/HAUS/006 · Rp375.000
+	8. *KAPUK* · INV/KAPUK/002 · Rp800.000
+	──────────
+	⚠️ Segera kirim reminder.
+
+
+# ----------------------------------------------------------------------------
+# R12. Penagihan per batch
+# User: "penagihan batch 001" / "penagihan batch kamal 1"
+# Command: PenagihanReport.by_batch(batch_index=1)
+# ----------------------------------------------------------------------------
+
+	📢 *PENAGIHAN PER BATCH*
+	📅 Batch 001 · Snapshot: 16-10-2026
+	📊 Total: 3 invoice · Rp3.200.000
+	──────────
+	1. *KAMAL* · INV/KAMAL/037 · Rp1.500.000 · 22-09-2026 · ⚠️ OVERDUE
+	2. *KAMAL* · INV/KAMAL/038 · Rp1.000.000 · 29-09-2026 · ⚠️ OVERDUE
+	3. *KAMAL* · INV/KAMAL/039 · Rp700.000 · 05-10-2026 · ⚠️ OVERDUE
+	──────────
+	📈 Total Sisa Tagihan: Rp3.200.000
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R13. Penagihan per warna (Hijau/Pink/Biru)
+# User: "penagihan hijau" / "penagihan warna pink"
+# Command: PenagihanReport.by_color(color="hijau")
+# ----------------------------------------------------------------------------
+
+	📢 *PENAGIHAN WARNA HIJAU*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 3 invoice · Rp3.200.000
+	──────────
+	📎 *KAMAL*
+	🧾 No. Invoice      : INV/KAMAL/037
+	💰 Total Invoice    : Rp1.500.000
+	📅 Jatuh Tempo      : 22-09-2026
+	📈 Sisa Tagihan     : Rp1.500.000
+	⚠️ Status           : OVERDUE
+	──────────
+	📎 *KAMAL*
+	🧾 No. Invoice      : INV/KAMAL/038
+	💰 Total Invoice    : Rp1.000.000
+	📅 Jatuh Tempo      : 29-09-2026
+	📈 Sisa Tagihan     : Rp1.000.000
+	⚠️ Status           : OVERDUE
+	──────────
+	📎 *KAMAL*
+	🧾 No. Invoice      : INV/KAMAL/039
+	💰 Total Invoice    : Rp700.000
+	📅 Jatuh Tempo      : 05-10-2026
+	📈 Sisa Tagihan     : Rp700.000
+	⚠️ Status           : OVERDUE
+	──────────
+
+	🏢 Perusahaan : DINGIN ES BERSAMA CV
+	🏦 Bank       : BANK BCA 287 2922777
+	📝 Note       : Pembayaran Harap Transfer ke BANK BCA
+	                287 2922777 A/N DINGIN ES BERSAMA CV
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R14. Penagihan sudah dibayar sebagian
+# User: "penagihan sudah dibayar sebagian"
+# Command: PenagihanReport.partially_paid()
+# Kriteria: 0 < pembayaran < total_invoice
+# ----------------------------------------------------------------------------
+
+	📢 *PENAGIHAN SUDAH DIBAYAR SEBAGIAN*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 2 invoice · Rp1.500.000
+	──────────
+	1. *KAMAL* · INV/KAMAL/040 · Rp1.000.000
+	   💰 Total: Rp1.500.000 · ✅ Dibayar: Rp500.000
+	──────────
+	2. *PAK OVRAL* · INV/PAK OVRAL/005 · Rp500.000
+	   💰 Total: Rp800.000 · ✅ Dibayar: Rp300.000
+	──────────
+	📈 Total Sisa Tagihan: Rp1.500.000
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R15. Penagihan belum dibayar sama sekali
+# User: "penagihan belum dibayar" / "tagihan nol pembayaran"
+# Command: PenagihanReport.unpaid_no_payment()
+# Kriteria: pembayaran = 0 dan sisa > 0
+# ----------------------------------------------------------------------------
+
+	📢 *PENAGIHAN BELUM ADA PEMBAYARAN*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 11 invoice · Rp8.457.000
+	──────────
+	1. *AHO* · INV/AHO/010 · Rp132.000
+	2. *KAMAL* · INV/KAMAL/037 · Rp1.500.000
+	3. *KAMAL* · INV/KAMAL/038 · Rp1.000.000
+	4. *KAMAL* · INV/KAMAL/039 · Rp700.000
+	5. *CITRA* · INV/CITRA/012 · Rp900.000
+	6. *CITRA* · INV/CITRA/013 · Rp600.000
+	7. *CITRA* · INV/CITRA/014 · Rp1.000.000
+	8. *PAK OVRAL* · INV/PAK OVRAL/006 · Rp600.000
+	9. *HAUS* · INV/HAUS/005 · Rp600.000
+	10. *HAUS* · INV/HAUS/006 · Rp375.000
+	11. *KAPUK* · INV/KAPUK/002 · Rp800.000
+	──────────
+	📈 Total Sisa Tagihan: Rp8.207.000
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R16. Perbandingan penagihan bulan ini vs bulan lalu
+# User: "bandingkan penagihan bulan ini vs bulan lalu"
+# Command: PenagihanReport.compare_periods()
+# ----------------------------------------------------------------------------
+
+	📢 *PERBANDINGAN PENAGIHAN*
+	📅 Oktober 2026 vs September 2026
+	──────────
+	Oktober 2026   : 8 invoice · Rp6.500.000
+	September 2026 : 5 invoice · Rp4.257.000
+	──────────
+	📈 Selisih Invoice : +3 (+60%)
+	💰 Selisih Nilai   : +Rp2.243.000 (+52.7%)
+	📊 Status          : NAIK
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R17. Penagihan yang sudah lunas
+# User: "penagihan sudah lunas" / "tagihan lunas"
+# Command: PenagihanReport.paid_invoices()
+# Kriteria: sisa_tagihan = 0
+# ----------------------------------------------------------------------------
+
+	📢 *PENAGIHAN SUDAH LUNAS*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 10 invoice · Rp27.500.000
+	──────────
+	1. INV/KAMAL/036 · Rp1.000.000 · 15-10-2026 · ✅ LUNAS
+	2. INV/KAMAL/040 · Rp1.500.000 · 16-10-2026 · ✅ LUNAS
+	3. INV/PUSPITEX/010 · Rp800.000 · 15-09-2026 · ✅ LUNAS
+	… dan 7 invoice lain.
+	──────────
+	📈 Total Dibayar: Rp27.500.000
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R18. Validasi sisa tagihan
+# User: "validasi sisa tagihan" / "cek sisa tagihan"
+# Command: PenagihanReport.validate_sisa()
+# Catatan: sisa = total_invoice - pembayaran. Bila negatif, service menormalkan ke 0.
+# ----------------------------------------------------------------------------
+
+	📢 *VALIDASI SISA TAGIHAN*
+	📅 Snapshot: 16-10-2026
+	──────────
+	✅ *KAMAL* · INV/KAMAL/040 · sesuai
+	   Total Rp1.500.000 - Pembayaran Rp500.000 = Sisa Rp1.000.000
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+	⚠️ *PAK OVRAL* · INV/PAK OVRAL/005 · sesuai
+	   Total Rp800.000 - Pembayaran Rp300.000 = Sisa Rp500.000
+	──────────
+	📌 Sisa negatif otomatis dianggap Rp0 oleh sistem.
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R19. Kirim rekap penagihan ke admin
+# User: "kirim rekap penagihan" / "reminder penagihan"
+# Command: PenagihanReport.send_recap()
+# ----------------------------------------------------------------------------
+
+	✅ Rekap penagihan dikirim ke admin finance (628131228751).
+
+	Jika tidak ada data:
+
+	📢 *REKAP PENAGIHAN*
+	📅 16-10-2026
+	──────────
+	📭 Tidak ada data penagihan untuk dikirim.
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R20. Penagihan dengan diskon
+# User: "penagihan dengan diskon" / "tagihan ada diskon"
+# Command: PenagihanReport.with_discount() (jika field diskon tersedia)
+# ----------------------------------------------------------------------------
+
+	📢 *PENAGIHAN DENGAN DISKON*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 2 invoice
+	──────────
+	1. *KAMAL* · INV/KAMAL/037 · Rp1.500.000
+	   💸 Diskon: Rp100.000 (6.67%)
+	   💰 Netto: Rp1.400.000
+	   📈 Sisa Tagihan: Rp1.400.000
+	──────────
+	2. *CITRA* · INV/CITRA/012 · Rp900.000
+	   💸 Diskon: Rp50.000 (5.56%)
+	   💰 Netto: Rp850.000
+	   📈 Sisa Tagihan: Rp850.000
+	──────────
+
+
+# ============================================================
+# CATATAN IMPLEMENTASI
+# ============================================================
+# Hubungan dengan laporan lain:
+#   - Sumber data sama: transaksi.staging_master.
+#   - Laporan penagihan = filter invoice dengan sisa_tagihan > 0.
+#   - Field dasar yang SAMA dengan penjualan/invoice/piutang:
+#       Tanggal, Agen, Customer, Batch, Kristal, Serut,
+#       Kuantitas, Harga, Total Invoice, Pembayaran.
+#   - Field khusus penagihan:
+#       Jatuh Tempo, Sisa Tagihan, Status (OVERDUE/HARI INI/AKAN DATANG).
+#
+# Struktur blok: header = nama AGEN, field pertama = Customer.
+#
+# Skenario 1–16 sudah didukung oleh PenagihanReport.generate().
+# Parameter periode mengikuti qf.resolve_period:
+#   today, yesterday, date, day, last_days, range, month.
+#
+# Filter yang sudah didukung:
+#   q / nama_customer / customer / nama_agen / agen / no_inv,
+#   sub_agent / sub_agen,
+#   status (overdue, today, soon, all),
+#   sort_by, sort_dir,
+#   page, size.
+#
+# Method rekomendasi (R1–R20) perlu ditambahkan di PenagihanReport:
+#   summary(), by_agent(), by_customer(), totals(), priority(),
+#   top_tagihan(), due_this_week(), no_due_date(), with_note(),
+#   reminded(), not_reminded(), by_batch(), by_color(),
+#   partially_paid(), unpaid_no_payment(), compare_periods(),
+#   paid_invoices(), validate_sisa(), send_recap(), with_discount().
+#
+# Default generate() HANYA menampilkan sisa_tagihan > 0.
+# Untuk semua data, gunakan filters={"status": "semua"}.
+#
+# CATATAN PENTING (verifikasi schema):
+#   - TIDAK ADA tabel `transaksi.penagihan` — data diambil dari
+#     staging_master dengan filter sisa > 0.
+#   - Kolom `jatuh_tempo` ada di staging_master (TEXT).
+#   - `sisa_tagihan` = total_invoice - pembayaran (dihitung oleh service).
+#   - Semua nilai Rp adalah ilustrasi; ganti dengan hasil query aktual.
+# ============================================================

@@ -1,0 +1,499 @@
+nitesane98@pantheon98:~$ docker --version
+Docker version 29.8.2, build 2.fc44
+nitesane98@pantheon98:~$ sudo dnf config-manager --add-repo https://download.docker.com/linux/fedora/docker-ce.repo
+[sudo] password for nitesane98: 
+Unknown argument "--add-repo" for command "config-manager". Add "--help" for more information about the arguments.
+nitesane98@pantheon98:~$ sudo dnf config-manager addrepo --from-repofile https://download.docker.com/linux/fedora/docker-ce.repo
+File "/etc/yum.repos.d/docker-ce.repo" already exists and configures repositories with IDs "docker-ce-stable docker-ce-stable-source docker-ce-test docker-ce-test-source". Add "--overwrite" to overwrite.
+nitesane98@pantheon98:~$ sudo dnf install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+Updating and loading repositories:
+ Fedora 44 - x86_64 - VirtualBox                                                                                                                                                                    100% | 987.0   B/s |   2.9 KiB |  00m03s
+ Fedora 44 - x86_64 - Updates                                                                                                                                                                       100% |   1.5 KiB/s |   7.2 KiB |  00m05s
+ RPM Fusion for Fedora 44 - Nonfree - Steam                                                                                                                                                         100% |   2.9 KiB/s |  14.2 KiB |  00m05s
+ RPM Fusion for Fedora 44 - Nonfree - NVIDIA Driver                                                                                                                                                 100% |   3.1 KiB/s |  14.9 KiB |  00m05s
+ RPM Fusion for Fedora 44 - Free - Updates                                                                                                                                                          100% |   2.8 KiB/s |  11.3 KiB |  00m04s
+ ProtonVPN Fedora Stable repository                                                                                                                                                                 100% |   1.0 KiB/s |   3.0 KiB |  00m03s
+ ChatGPT                                                                                                                                                                                            100% |   1.3 KiB/s |   3.8 KiB |  00m03s
+ onlyoffice repo                                                                                                                                                                                    100% |   1.0 KiB/s |   3.0 KiB |  00m03s
+ google-chrome                                                                                                                                                                                      100% | 469.0   B/s |   1.3 KiB |  00m03s
+ Docker CE Stable - x86_64                                                                                                                                                                          100% | 740.0   B/s |   2.0 KiB |  00m03s
+ Cursor                                                                                                                                                                                             100% |   1.6 KiB/s |   4.3 KiB |  00m03s
+ Copr repo for PyCharm owned by phracek                                                                                                                                                             100% | 850.0   B/s |   2.1 KiB |  00m03s
+ Copr repo for agy owned by n0va-bot                                                                                                                                                                100% | 648.0   B/s |   1.5 KiB |  00m02s
+ Visual Studio Code                                                                                                                                                                                 100% | 855.0   B/s |   1.5 KiB |  00m02s
+ cloudflared-stable                                                                                                                                                                                 100% | 864.0   B/s |   1.5 KiB |  00m02s
+ MEGAsync                                                                                                                                                                                           100% | 957.0   B/s |   1.6 KiB |  00m02s
+Repositories loaded.
+Failed to resolve the transaction:
+Package "containerd.io-2.4.2-3.fc44.x86_64" is already installed.
+Problem 1: problem with installed package
+  - installed package moby-engine-29.8.2-2.fc44.x86_64 conflicts with docker-ce provided by docker-ce-3:29.3.1-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce provided by docker-ce-3:29.3.1-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce provided by docker-ce-3:29.3.1-1.fc44.x86_64 from docker-ce-stable
+  - conflicting requests
+  - installed package moby-engine-29.8.2-2.fc44.x86_64 conflicts with docker-ce provided by docker-ce-3:29.4.0-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce provided by docker-ce-3:29.4.0-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce provided by docker-ce-3:29.4.0-1.fc44.x86_64 from docker-ce-stable
+  - installed package moby-engine-29.8.2-2.fc44.x86_64 conflicts with docker-ce provided by docker-ce-3:29.4.1-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce provided by docker-ce-3:29.4.1-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce provided by docker-ce-3:29.4.1-1.fc44.x86_64 from docker-ce-stable
+  - installed package moby-engine-29.8.2-2.fc44.x86_64 conflicts with docker-ce provided by docker-ce-3:29.4.2-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce provided by docker-ce-3:29.4.2-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce provided by docker-ce-3:29.4.2-1.fc44.x86_64 from docker-ce-stable
+  - installed package moby-engine-29.8.2-2.fc44.x86_64 conflicts with docker-ce provided by docker-ce-3:29.4.2-2.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce provided by docker-ce-3:29.4.2-2.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce provided by docker-ce-3:29.4.2-2.fc44.x86_64 from docker-ce-stable
+  - installed package moby-engine-29.8.2-2.fc44.x86_64 conflicts with docker-ce provided by docker-ce-3:29.4.3-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce provided by docker-ce-3:29.4.3-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce provided by docker-ce-3:29.4.3-1.fc44.x86_64 from docker-ce-stable
+  - installed package moby-engine-29.8.2-2.fc44.x86_64 conflicts with docker-ce provided by docker-ce-3:29.5.0-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce provided by docker-ce-3:29.5.0-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce provided by docker-ce-3:29.5.0-1.fc44.x86_64 from docker-ce-stable
+  - installed package moby-engine-29.8.2-2.fc44.x86_64 conflicts with docker-ce provided by docker-ce-3:29.5.1-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce provided by docker-ce-3:29.5.1-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce provided by docker-ce-3:29.5.1-1.fc44.x86_64 from docker-ce-stable
+  - installed package moby-engine-29.8.2-2.fc44.x86_64 conflicts with docker-ce provided by docker-ce-3:29.5.2-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce provided by docker-ce-3:29.5.2-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce provided by docker-ce-3:29.5.2-1.fc44.x86_64 from docker-ce-stable
+  - installed package moby-engine-29.8.2-2.fc44.x86_64 conflicts with docker-ce provided by docker-ce-3:29.5.3-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce provided by docker-ce-3:29.5.3-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce provided by docker-ce-3:29.5.3-1.fc44.x86_64 from docker-ce-stable
+  - installed package moby-engine-29.8.2-2.fc44.x86_64 conflicts with docker-ce provided by docker-ce-3:29.6.0-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce provided by docker-ce-3:29.6.0-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce provided by docker-ce-3:29.6.0-1.fc44.x86_64 from docker-ce-stable
+  - installed package moby-engine-29.8.2-2.fc44.x86_64 conflicts with docker-ce provided by docker-ce-3:29.6.1-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce provided by docker-ce-3:29.6.1-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce provided by docker-ce-3:29.6.1-1.fc44.x86_64 from docker-ce-stable
+  - installed package moby-engine-29.8.2-2.fc44.x86_64 conflicts with docker-ce provided by docker-ce-3:29.6.2-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce provided by docker-ce-3:29.6.2-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce provided by docker-ce-3:29.6.2-1.fc44.x86_64 from docker-ce-stable
+  - installed package moby-engine-29.8.2-2.fc44.x86_64 conflicts with docker-ce provided by docker-ce-3:29.7.0-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce provided by docker-ce-3:29.7.0-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce provided by docker-ce-3:29.7.0-1.fc44.x86_64 from docker-ce-stable
+  - installed package moby-engine-29.8.2-2.fc44.x86_64 conflicts with docker-ce provided by docker-ce-3:29.7.1-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce provided by docker-ce-3:29.7.1-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce provided by docker-ce-3:29.7.1-1.fc44.x86_64 from docker-ce-stable
+  - installed package moby-engine-29.8.2-2.fc44.x86_64 conflicts with docker-ce provided by docker-ce-3:29.7.2-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce provided by docker-ce-3:29.7.2-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce provided by docker-ce-3:29.7.2-1.fc44.x86_64 from docker-ce-stable
+  - installed package moby-engine-29.8.2-2.fc44.x86_64 conflicts with docker-ce provided by docker-ce-3:29.8.0-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce provided by docker-ce-3:29.8.0-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce provided by docker-ce-3:29.8.0-1.fc44.x86_64 from docker-ce-stable
+  - installed package moby-engine-29.8.2-2.fc44.x86_64 conflicts with docker-ce provided by docker-ce-3:29.8.1-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce provided by docker-ce-3:29.8.1-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce provided by docker-ce-3:29.8.1-1.fc44.x86_64 from docker-ce-stable
+  - installed package moby-engine-29.8.2-2.fc44.x86_64 conflicts with docker-ce provided by docker-ce-3:29.8.2-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce provided by docker-ce-3:29.8.2-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce provided by docker-ce-3:29.8.2-1.fc44.x86_64 from docker-ce-stable
+  - installed package moby-engine-29.8.2-2.fc44.x86_64 conflicts with docker-ce provided by docker-ce-3:29.9.0-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce provided by docker-ce-3:29.9.0-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce provided by docker-ce-3:29.9.0-1.fc44.x86_64 from docker-ce-stable
+  - installed package moby-engine-29.8.2-2.fc44.x86_64 conflicts with docker-ce provided by docker-ce-3:29.9.1-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce provided by docker-ce-3:29.9.1-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce provided by docker-ce-3:29.9.1-1.fc44.x86_64 from docker-ce-stable
+  - installed package moby-engine-29.8.2-2.fc44.x86_64 conflicts with docker-ce provided by docker-ce-3:29.9.2-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce provided by docker-ce-3:29.9.2-1.fc44.x86_64 from docker-ce-stable
+  - package moby-engine-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce provided by docker-ce-3:29.9.2-1.fc44.x86_64 from docker-ce-stable
+Problem 2: problem with installed package
+  - installed package docker-cli-29.8.2-2.fc44.x86_64 conflicts with docker-ce-cli provided by docker-ce-cli-1:29.3.1-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce-cli provided by docker-ce-cli-1:29.3.1-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce-cli provided by docker-ce-cli-1:29.3.1-1.fc44.x86_64 from docker-ce-stable
+  - conflicting requests
+  - installed package docker-cli-29.8.2-2.fc44.x86_64 conflicts with docker-ce-cli provided by docker-ce-cli-1:29.4.0-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce-cli provided by docker-ce-cli-1:29.4.0-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce-cli provided by docker-ce-cli-1:29.4.0-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-cli-29.8.2-2.fc44.x86_64 conflicts with docker-ce-cli provided by docker-ce-cli-1:29.4.1-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce-cli provided by docker-ce-cli-1:29.4.1-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce-cli provided by docker-ce-cli-1:29.4.1-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-cli-29.8.2-2.fc44.x86_64 conflicts with docker-ce-cli provided by docker-ce-cli-1:29.4.2-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce-cli provided by docker-ce-cli-1:29.4.2-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce-cli provided by docker-ce-cli-1:29.4.2-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-cli-29.8.2-2.fc44.x86_64 conflicts with docker-ce-cli provided by docker-ce-cli-1:29.4.2-2.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce-cli provided by docker-ce-cli-1:29.4.2-2.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce-cli provided by docker-ce-cli-1:29.4.2-2.fc44.x86_64 from docker-ce-stable
+  - installed package docker-cli-29.8.2-2.fc44.x86_64 conflicts with docker-ce-cli provided by docker-ce-cli-1:29.4.3-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce-cli provided by docker-ce-cli-1:29.4.3-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce-cli provided by docker-ce-cli-1:29.4.3-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-cli-29.8.2-2.fc44.x86_64 conflicts with docker-ce-cli provided by docker-ce-cli-1:29.5.0-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce-cli provided by docker-ce-cli-1:29.5.0-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce-cli provided by docker-ce-cli-1:29.5.0-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-cli-29.8.2-2.fc44.x86_64 conflicts with docker-ce-cli provided by docker-ce-cli-1:29.5.1-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce-cli provided by docker-ce-cli-1:29.5.1-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce-cli provided by docker-ce-cli-1:29.5.1-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-cli-29.8.2-2.fc44.x86_64 conflicts with docker-ce-cli provided by docker-ce-cli-1:29.5.2-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce-cli provided by docker-ce-cli-1:29.5.2-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce-cli provided by docker-ce-cli-1:29.5.2-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-cli-29.8.2-2.fc44.x86_64 conflicts with docker-ce-cli provided by docker-ce-cli-1:29.5.3-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce-cli provided by docker-ce-cli-1:29.5.3-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce-cli provided by docker-ce-cli-1:29.5.3-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-cli-29.8.2-2.fc44.x86_64 conflicts with docker-ce-cli provided by docker-ce-cli-1:29.6.0-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce-cli provided by docker-ce-cli-1:29.6.0-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce-cli provided by docker-ce-cli-1:29.6.0-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-cli-29.8.2-2.fc44.x86_64 conflicts with docker-ce-cli provided by docker-ce-cli-1:29.6.1-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce-cli provided by docker-ce-cli-1:29.6.1-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce-cli provided by docker-ce-cli-1:29.6.1-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-cli-29.8.2-2.fc44.x86_64 conflicts with docker-ce-cli provided by docker-ce-cli-1:29.6.2-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce-cli provided by docker-ce-cli-1:29.6.2-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce-cli provided by docker-ce-cli-1:29.6.2-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-cli-29.8.2-2.fc44.x86_64 conflicts with docker-ce-cli provided by docker-ce-cli-1:29.7.0-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce-cli provided by docker-ce-cli-1:29.7.0-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce-cli provided by docker-ce-cli-1:29.7.0-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-cli-29.8.2-2.fc44.x86_64 conflicts with docker-ce-cli provided by docker-ce-cli-1:29.7.1-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce-cli provided by docker-ce-cli-1:29.7.1-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce-cli provided by docker-ce-cli-1:29.7.1-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-cli-29.8.2-2.fc44.x86_64 conflicts with docker-ce-cli provided by docker-ce-cli-1:29.7.2-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce-cli provided by docker-ce-cli-1:29.7.2-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce-cli provided by docker-ce-cli-1:29.7.2-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-cli-29.8.2-2.fc44.x86_64 conflicts with docker-ce-cli provided by docker-ce-cli-1:29.8.0-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce-cli provided by docker-ce-cli-1:29.8.0-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce-cli provided by docker-ce-cli-1:29.8.0-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-cli-29.8.2-2.fc44.x86_64 conflicts with docker-ce-cli provided by docker-ce-cli-1:29.8.1-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce-cli provided by docker-ce-cli-1:29.8.1-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce-cli provided by docker-ce-cli-1:29.8.1-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-cli-29.8.2-2.fc44.x86_64 conflicts with docker-ce-cli provided by docker-ce-cli-1:29.8.2-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce-cli provided by docker-ce-cli-1:29.8.2-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce-cli provided by docker-ce-cli-1:29.8.2-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-cli-29.8.2-2.fc44.x86_64 conflicts with docker-ce-cli provided by docker-ce-cli-1:29.9.0-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce-cli provided by docker-ce-cli-1:29.9.0-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce-cli provided by docker-ce-cli-1:29.9.0-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-cli-29.8.2-2.fc44.x86_64 conflicts with docker-ce-cli provided by docker-ce-cli-1:29.9.1-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce-cli provided by docker-ce-cli-1:29.9.1-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce-cli provided by docker-ce-cli-1:29.9.1-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-cli-29.8.2-2.fc44.x86_64 conflicts with docker-ce-cli provided by docker-ce-cli-1:29.9.2-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.3.0-1.fc44.x86_64 from fedora conflicts with docker-ce-cli provided by docker-ce-cli-1:29.9.2-1.fc44.x86_64 from docker-ce-stable
+  - package docker-cli-29.8.2-2.fc44.x86_64 from updates conflicts with docker-ce-cli provided by docker-ce-cli-1:29.9.2-1.fc44.x86_64 from docker-ce-stable
+Problem 3: problem with installed package
+  - installed package docker-compose-5.6.0-1.fc44.x86_64 conflicts with docker-compose-plugin provided by docker-compose-plugin-5.1.0-1.fc44.x86_64 from docker-ce-stable
+  - package docker-compose-5.1.1-1.fc44.x86_64 from fedora conflicts with docker-compose-plugin provided by docker-compose-plugin-5.1.0-1.fc44.x86_64 from docker-ce-stable
+  - package docker-compose-5.6.0-1.fc44.x86_64 from updates conflicts with docker-compose-plugin provided by docker-compose-plugin-5.1.0-1.fc44.x86_64 from docker-ce-stable
+  - conflicting requests
+  - installed package docker-compose-5.6.0-1.fc44.x86_64 conflicts with docker-compose-plugin provided by docker-compose-plugin-5.1.1-1.fc44.x86_64 from docker-ce-stable
+  - package docker-compose-5.1.1-1.fc44.x86_64 from fedora conflicts with docker-compose-plugin provided by docker-compose-plugin-5.1.1-1.fc44.x86_64 from docker-ce-stable
+  - package docker-compose-5.6.0-1.fc44.x86_64 from updates conflicts with docker-compose-plugin provided by docker-compose-plugin-5.1.1-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-compose-5.6.0-1.fc44.x86_64 conflicts with docker-compose-plugin provided by docker-compose-plugin-5.1.2-1.fc44.x86_64 from docker-ce-stable
+  - package docker-compose-5.1.1-1.fc44.x86_64 from fedora conflicts with docker-compose-plugin provided by docker-compose-plugin-5.1.2-1.fc44.x86_64 from docker-ce-stable
+  - package docker-compose-5.6.0-1.fc44.x86_64 from updates conflicts with docker-compose-plugin provided by docker-compose-plugin-5.1.2-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-compose-5.6.0-1.fc44.x86_64 conflicts with docker-compose-plugin provided by docker-compose-plugin-5.1.3-1.fc44.x86_64 from docker-ce-stable
+  - package docker-compose-5.1.1-1.fc44.x86_64 from fedora conflicts with docker-compose-plugin provided by docker-compose-plugin-5.1.3-1.fc44.x86_64 from docker-ce-stable
+  - package docker-compose-5.6.0-1.fc44.x86_64 from updates conflicts with docker-compose-plugin provided by docker-compose-plugin-5.1.3-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-compose-5.6.0-1.fc44.x86_64 conflicts with docker-compose-plugin provided by docker-compose-plugin-5.1.4-1.fc44.x86_64 from docker-ce-stable
+  - package docker-compose-5.1.1-1.fc44.x86_64 from fedora conflicts with docker-compose-plugin provided by docker-compose-plugin-5.1.4-1.fc44.x86_64 from docker-ce-stable
+  - package docker-compose-5.6.0-1.fc44.x86_64 from updates conflicts with docker-compose-plugin provided by docker-compose-plugin-5.1.4-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-compose-5.6.0-1.fc44.x86_64 conflicts with docker-compose-plugin provided by docker-compose-plugin-5.2.0-1.fc44.x86_64 from docker-ce-stable
+  - package docker-compose-5.1.1-1.fc44.x86_64 from fedora conflicts with docker-compose-plugin provided by docker-compose-plugin-5.2.0-1.fc44.x86_64 from docker-ce-stable
+  - package docker-compose-5.6.0-1.fc44.x86_64 from updates conflicts with docker-compose-plugin provided by docker-compose-plugin-5.2.0-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-compose-5.6.0-1.fc44.x86_64 conflicts with docker-compose-plugin provided by docker-compose-plugin-5.3.0-1.fc44.x86_64 from docker-ce-stable
+  - package docker-compose-5.1.1-1.fc44.x86_64 from fedora conflicts with docker-compose-plugin provided by docker-compose-plugin-5.3.0-1.fc44.x86_64 from docker-ce-stable
+  - package docker-compose-5.6.0-1.fc44.x86_64 from updates conflicts with docker-compose-plugin provided by docker-compose-plugin-5.3.0-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-compose-5.6.0-1.fc44.x86_64 conflicts with docker-compose-plugin provided by docker-compose-plugin-5.3.1-1.fc44.x86_64 from docker-ce-stable
+  - package docker-compose-5.1.1-1.fc44.x86_64 from fedora conflicts with docker-compose-plugin provided by docker-compose-plugin-5.3.1-1.fc44.x86_64 from docker-ce-stable
+  - package docker-compose-5.6.0-1.fc44.x86_64 from updates conflicts with docker-compose-plugin provided by docker-compose-plugin-5.3.1-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-compose-5.6.0-1.fc44.x86_64 conflicts with docker-compose-plugin provided by docker-compose-plugin-5.4.0-1.fc44.x86_64 from docker-ce-stable
+  - package docker-compose-5.1.1-1.fc44.x86_64 from fedora conflicts with docker-compose-plugin provided by docker-compose-plugin-5.4.0-1.fc44.x86_64 from docker-ce-stable
+  - package docker-compose-5.6.0-1.fc44.x86_64 from updates conflicts with docker-compose-plugin provided by docker-compose-plugin-5.4.0-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-compose-5.6.0-1.fc44.x86_64 conflicts with docker-compose-plugin provided by docker-compose-plugin-5.5.0-1.fc44.x86_64 from docker-ce-stable
+  - package docker-compose-5.1.1-1.fc44.x86_64 from fedora conflicts with docker-compose-plugin provided by docker-compose-plugin-5.5.0-1.fc44.x86_64 from docker-ce-stable
+  - package docker-compose-5.6.0-1.fc44.x86_64 from updates conflicts with docker-compose-plugin provided by docker-compose-plugin-5.5.0-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-compose-5.6.0-1.fc44.x86_64 conflicts with docker-compose-plugin provided by docker-compose-plugin-5.5.1-1.fc44.x86_64 from docker-ce-stable
+  - package docker-compose-5.1.1-1.fc44.x86_64 from fedora conflicts with docker-compose-plugin provided by docker-compose-plugin-5.5.1-1.fc44.x86_64 from docker-ce-stable
+  - package docker-compose-5.6.0-1.fc44.x86_64 from updates conflicts with docker-compose-plugin provided by docker-compose-plugin-5.5.1-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-compose-5.6.0-1.fc44.x86_64 conflicts with docker-compose-plugin provided by docker-compose-plugin-5.6.0-1.fc44.x86_64 from docker-ce-stable
+  - package docker-compose-5.1.1-1.fc44.x86_64 from fedora conflicts with docker-compose-plugin provided by docker-compose-plugin-5.6.0-1.fc44.x86_64 from docker-ce-stable
+  - package docker-compose-5.6.0-1.fc44.x86_64 from updates conflicts with docker-compose-plugin provided by docker-compose-plugin-5.6.0-1.fc44.x86_64 from docker-ce-stable
+  - installed package docker-compose-5.6.0-1.fc44.x86_64 conflicts with docker-compose-plugin provided by docker-compose-plugin-5.6.1-1.fc44.x86_64 from docker-ce-stable
+  - package docker-compose-5.1.1-1.fc44.x86_64 from fedora conflicts with docker-compose-plugin provided by docker-compose-plugin-5.6.1-1.fc44.x86_64 from docker-ce-stable
+  - package docker-compose-5.6.0-1.fc44.x86_64 from updates conflicts with docker-compose-plugin provided by docker-compose-plugin-5.6.1-1.fc44.x86_64 from docker-ce-stable
+You can try to add to command line:
+  --allowerasing to allow removing of installed packages to resolve problems
+  --skip-broken to skip uninstallable packages
+nitesane98@pantheon98:~$ sudo dnf install --allowerasing docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+Updating and loading repositories:
+Repositories loaded.
+Package "containerd.io-2.4.2-3.fc44.x86_64" is already installed.
+
+Package                                                                          Arch              Version                                                                          Repository                                          Size
+Removing dependent packages:
+ docker-buildx                                                                   x86_64            0:0.38.0-1.fc44                                                                  updates                                         66.9 MiB
+ docker-cli                                                                      x86_64            0:29.8.2-2.fc44                                                                  updates                                         29.4 MiB
+ docker-compose                                                                  x86_64            0:5.6.0-1.fc44                                                                   updates                                         29.7 MiB
+ docker-compose-switch                                                           x86_64            0:1.0.5-10.fc44                                                                  fedora                                           3.7 MiB
+ moby-engine                                                                     x86_64            0:29.8.2-2.fc44                                                                  updates                                        110.3 MiB
+ moby-engine-rootless-extras                                                     noarch            0:29.8.2-2.fc44                                                                  updates                                         26.7 KiB
+Installing:
+ docker-buildx-plugin                                                            x86_64            0:0.38.1-1.fc44                                                                  docker-ce-stable                                72.4 MiB
+ docker-ce                                                                       x86_64            3:29.9.2-1.fc44                                                                  docker-ce-stable                               111.2 MiB
+ docker-ce-cli                                                                   x86_64            1:29.9.2-1.fc44                                                                  docker-ce-stable                                36.6 MiB
+ docker-compose-plugin                                                           x86_64            0:5.6.1-1.fc44                                                                   docker-ce-stable                                31.2 MiB
+Installing dependencies:
+ libcgroup                                                                       x86_64            0:3.0-10.fc44                                                                    fedora                                         161.6 KiB
+
+Transaction Summary:
+ Installing:         5 packages
+ Removing:           6 packages
+
+Total size of inbound packages is 61 MiB. Need to download 61 MiB.
+After this operation, 11 MiB extra will be used (install 252 MiB, remove 240 MiB).
+Is this ok [y/N]: y
+[1/5] docker-ce-cli-1:29.9.2-1.fc44.x86_64                                                                                                                                                          100% |   1.1 MiB/s |   8.8 MiB |  00m08s
+[2/5] docker-buildx-plugin-0:0.38.1-1.fc44.x86_64                                                                                                                                                   100% |   1.0 MiB/s |  18.3 MiB |  00m19s
+[3/5] libcgroup-0:3.0-10.fc44.x86_64                                                                                                                                                                100% | 376.0 KiB/s |  75.6 KiB |  00m00s
+[4/5] docker-compose-plugin-0:5.6.1-1.fc44.x86_64                                                                                                                                                   100% | 697.0 KiB/s |   8.4 MiB |  00m12s
+[5/5] docker-ce-3:29.9.2-1.fc44.x86_64                                                                                                                                                              100% |   1.1 MiB/s |  25.5 MiB |  00m24s
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+[5/5] Total                                                                                                                                                                                         100% |   1.8 MiB/s |  61.2 MiB |  00m34s
+Running transaction
+[ 1/13] Verify package files                                                                                                                                                                        100% |   5.0   B/s |   5.0   B |  00m01s
+[ 2/13] Prepare transaction                                                                                                                                                                         100% |   6.0   B/s |  11.0   B |  00m02s
+[ 3/13] Installing libcgroup-0:3.0-10.fc44.x86_64                                                                                                                                                   100% |  10.6 MiB/s | 163.0 KiB |  00m00s
+[ 4/13] Installing docker-ce-cli-1:29.9.2-1.fc44.x86_64                                                                                                                                             100% |  98.5 MiB/s |  36.6 MiB |  00m00s
+[ 5/13] Installing docker-ce-3:29.9.2-1.fc44.x86_64                                                                                                                                                 100% |   5.2 MiB/s | 111.2 MiB |  00m21s
+>>> Running %post scriptlet: docker-ce-3:29.9.2-1.fc44.x86_64
+>>> Finished %post scriptlet: docker-ce-3:29.9.2-1.fc44.x86_64
+>>> Scriptlet output:
+>>> Removed '/etc/systemd/system/multi-user.target.wants/docker.service'.
+>>> 
+[ 6/13] Installing docker-compose-plugin-0:5.6.1-1.fc44.x86_64                                                                                                                                      100% |  98.7 MiB/s |  31.2 MiB |  00m00s
+[ 7/13] Installing docker-buildx-plugin-0:0.38.1-1.fc44.x86_64                                                                                                                                      100% | 114.0 MiB/s |  72.4 MiB |  00m01s
+[ 8/13] Removing moby-engine-rootless-extras-0:29.8.2-2.fc44.noarch                                                                                                                                 100% |   0.0   B/s |   2.0   B |  00m10s
+>>> Running %preun scriptlet: moby-engine-0:29.8.2-2.fc44.x86_64
+>>> Finished %preun scriptlet: moby-engine-0:29.8.2-2.fc44.x86_64
+>>> Scriptlet output:
+>>> Removed '/etc/systemd/system/sockets.target.wants/docker.socket'.
+>>> 
+[ 9/13] Removing moby-engine-0:29.8.2-2.fc44.x86_64                                                                                                                                                 100% |   5.0 KiB/s | 909.0   B |  00m00s
+[10/13] Removing docker-compose-switch-0:1.0.5-10.fc44.x86_64                                                                                                                                       100% | 808.0   B/s |  38.0   B |  00m00s
+[11/13] Removing docker-compose-0:5.6.0-1.fc44.x86_64                                                                                                                                               100% |   8.5 KiB/s | 375.0   B |  00m00s
+[12/13] Removing docker-buildx-0:0.38.0-1.fc44.x86_64                                                                                                                                               100% |   8.3 KiB/s | 714.0   B |  00m00s
+[13/13] Removing docker-cli-0:29.8.2-2.fc44.x86_64                                                                                                                                                  100% | 118.0   B/s | 494.0   B |  00m04s
+Complete!
+nitesane98@pantheon98:~$ sudo systemctl enable --now docker
+Created symlink '/etc/systemd/system/multi-user.target.wants/docker.service' → '/usr/lib/systemd/system/docker.service'.
+nitesane98@pantheon98:~$ docker compose version
+Docker Compose version v5.6.1
+nitesane98@pantheon98:~$ cd Downloads/
+nitesane98@pantheon98:~/Downloads$ wget -O installer "https://github.com/fosrl/pangolin/releases/download/<versi>/installer_linux_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+HTTP ERROR response 404  [https://github.com/fosrl/pangolin/releases/download/<versi>/installer_linux_amd64]
+installer            100% [=========================================================================================================================================================================================>]      29     --.-KB/s
+                          [Files: 0  Bytes: 29  [42 B/s] Redirects: 0  Todo: 0  Errors: 1                                                                                                                            ]
+nitesane98@pantheon98:~/Downloads$ chmod +x installer
+chmod: cannot access 'installer': No such file or directory
+nitesane98@pantheon98:~/Downloads$ curl -fsSL https://digpangolin.com/get-installer.sh | bash
+curl: (22) The requested URL returned error: 404
+nitesane98@pantheon98:~/Downloads$ curl -fsSL https://static.pangolin.net/get-installer.sh | bash
+[INFO] Installing latest version of installer...
+[INFO] Fetching latest version from GitHub...
+[INFO] Latest version: v1.25.3
+[INFO] Detected platform: linux_amd64
+[INFO] Install directory: /home/nitesane98/Downloads
+[INFO] Downloading installer from https://github.com/fosrl/pangolin/releases/download/1.25.3/installer_linux_amd64
+[INFO] Installer downloaded to /home/nitesane98/Downloads/installer
+[INFO] Installation successful!
+[INFO] Installer is ready to use!
+nitesane98@pantheon98:~/Downloads$ chmod +x ./installer
+nitesane98@pantheon98:~/Downloads$ sudo ./installer
+Welcome to the Pangolin installer!
+This installer will help you set up Pangolin on your server.
+
+Please make sure you have the following prerequisites:
+- Open TCP ports 80 and 443 and UDP ports 51820 and 21820 on your VPS and firewall.
+
+Lets get started!
+
+=== Installation Directory ===
+No existing Pangolin installation detected.
+Enter the installation directory: /opt/pangolin
+Directory /opt/pangolin does not exist. Create it?: Yes
+Created directory: /opt/pangolin
+
+Running as root via sudo (original user: nitesane98)
+Would you like to change ownership of /opt/pangolin to user 'nitesane98'? This makes it easier to manage config files without sudo.: Yes
+Changed ownership of /opt/pangolin to nitesane98
+Installation directory: /opt/pangolin
+
+=== Basic Configuration ===
+Do you want to install the Enterprise version of Pangolin? The EE is free for personal use or for businesses making less than 100k USD annually.: No
+Do you want to use PostgreSQL (not recommended for most users)?: No
+Enter your base domain (no subdomain e.g. example.com): sistadim.com
+Enter the domain for the Pangolin dashboard: pangolin.sistadim.com
+Enter email for Let's Encrypt certificates: kenediperes98@gmail.com
+Do you want to use Gerbil to allow tunneled connections: Yes
+
+=== Email Configuration ===
+Enable email functionality (SMTP): No
+
+=== Advanced Configuration ===
+Is your server IPv6 capable?: No
+Do you want to download the MaxMind GeoLite2 Country and ASN databases for blocking functionality?: Yes
+
+=== Generating Configuration Files ===
+
+Configuration files created successfully!
+
+=== Downloading MaxMind Country and ASN Databases ===
+Downloading MaxMind GeoLite2 Country and ASN databases...
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0
+100  2.15M 100  2.15M   0      0  1.10M      0   00:01   00:01          1.12M
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0
+100  5.12M 100  5.12M   0      0  1.70M      0   00:03   00:03          2.26M
+MaxMind GeoLite2 Country and ASN database downloaded successfully!
+
+=== Starting installation ===
+Would you like to install and start the containers?: No
+
+=== Setup Token ===
+
+=== Setup Token Instructions ===
+To get your setup token, you need to:
+
+1. Start the containers
+
+2. Wait for the Pangolin container to start and generate the token
+
+3. Check the container logs for the setup token
+
+4. Look for output like
+   === SETUP TOKEN GENERATED ===
+   Token: [your-token-here]
+   Use this token on the initial setup page
+
+5. Use the token to complete initial setup at
+   https://pangolin.sistadim.com/auth/initial-setup
+
+The setup token is required to register the first admin account.
+Save it securely - it will be invalid after the first admin is created.
+================================
+
+Installation complete!
+
+To complete the initial setup, please visit:
+https://pangolin.sistadim.com/auth/initial-setup
+nitesane98@pantheon98:~/Downloads$ cd ..
+nitesane98@pantheon98:~$ cd /opt/pangolin
+nitesane98@pantheon98:/opt/pangolin$ sudo docker compose up -d
+[sudo] password for nitesane98: 
+[+] up 44/44
+ ✔ Image docker.io/traefik:v3.7          Pulled                                                                                                                                                                                        30.0s
+ ✔ Image docker.io/fosrl/pangolin:1.25.3 Pulled                                                                                                                                                                                        29.9s
+ ✔ Image docker.io/fosrl/gerbil:1.5.2    Pulled                                                                                                                                                                                        21.3s
+ ✔ Network pangolin_frontend             Created                                                                                                                                                                                        0.2s
+ ✔ Container pangolin                    Healthy                                                                                                                                                                                       12.6s
+ ✔ Container gerbil                      Started                                                                                                                                                                                       11.5s
+ ✔ Container traefik                     Started                                                                                                                                                                                       12.2s
+nitesane98@pantheon98:/opt/pangolin$ sudo docker compose logs -f
+pangolin  | 
+traefik   | 2026-10-30T02:33:25Z WRN Traefik can reject some encoded characters in the request path. When your backend is not fully compliant with [RFC 3986](https://datatracker.ietf.org/doc/html/rfc3986), it is recommended to set these options to `false` to avoid split-view situation. Refer to the documentation for more details: https://doc.traefik.io/traefik/v3.6/migrate/v3/#encoded-characters-configuration-default-values
+gerbil    | INFO: 2026/10/30 02:33:24 Fetching remote config from http://pangolin:3001/api/v1/gerbil/get-config
+traefik   | 2026-10-30T02:33:25Z INF Traefik version 3.7.16 built on 2026-10-20T15:11:21Z version=3.7.16
+traefik   | 2026-10-30T02:33:25Z INF Version check is enabled.
+traefik   | 2026-10-30T02:33:25Z INF Traefik checks for new releases to notify you if your version is out of date.
+traefik   | 2026-10-30T02:33:25Z INF It also collects usage data during this process.
+traefik   | 2026-10-30T02:33:25Z INF Check the documentation to get more info: https://doc.traefik.io/traefik/contributing/data-collection/
+traefik   | 2026-10-30T02:33:25Z INF 
+pangolin  | > @fosrl/pangolin@0.0.0 start
+pangolin  | > ENVIRONMENT=prod node --disable-warning=ExperimentalWarning dist/migrations.mjs && ENVIRONMENT=prod NODE_ENV=development node --disable-warning=ExperimentalWarning --enable-source-maps dist/server.mjs
+pangolin  | 
+pangolin  | Running migrations...
+traefik   | Stats collection is disabled.
+traefik   | Help us improve Traefik by turning this feature on :)
+traefik   | More details on: https://doc.traefik.io/traefik/contributing/data-collection/
+pangolin  | Migrations completed successfully.
+pangolin  | 2026-10-30T02:33:18+00:00 [warn]: Email SMTP configuration is missing. Emails will not be sent.
+pangolin  | === SETUP TOKEN GENERATED ===
+pangolin  | Token: qs9os4s2qrsmjsrxjew3cigfa4brdvvo
+pangolin  | Use this token on the initial setup page
+pangolin  | ================================
+traefik   | 
+gerbil    | INFO: 2026/10/30 02:33:24 Created WireGuard interface wg0
+gerbil    | INFO: 2026/10/30 02:33:24 Assigned IP address 100.89.128.1/22 to interface wg0
+traefik   | 2026-10-30T02:33:25Z WRN aliasHeadersStrategy is not configured: the request headers whose name aliases another header name (e.g. X_Auth_User or X.Auth.User for X-Auth-User) are forwarded as is. The backends deriving variable names from the header names (CGI, WSGI, PHP, NGINX, ...) read them as the header they alias, which allows a client to spoof the headers Traefik manages. Please set it to delete or reject on the entry points fronting such backends. entryPointName=websecure
+gerbil    | INFO: 2026/10/30 02:33:24 Attempting to delete existing MSS clamping rule for chain INPUT (-i wg0)
+traefik   | 2026-10-30T02:33:25Z WRN aliasHeadersStrategy is not configured: the request headers whose name aliases another header name (e.g. X_Auth_User or X.Auth.User for X-Auth-User) are forwarded as is. The backends deriving variable names from the header names (CGI, WSGI, PHP, NGINX, ...) read them as the header they alias, which allows a client to spoof the headers Traefik manages. Please set it to delete or reject on the entry points fronting such backends. entryPointName=traefik
+traefik   | 2026-10-30T02:33:25Z WRN aliasHeadersStrategy is not configured: the request headers whose name aliases another header name (e.g. X_Auth_User or X.Auth.User for X-Auth-User) are forwarded as is. The backends deriving variable names from the header names (CGI, WSGI, PHP, NGINX, ...) read them as the header they alias, which allows a client to spoof the headers Traefik manages. Please set it to delete or reject on the entry points fronting such backends. entryPointName=web
+traefik   | 2026-10-30T02:33:25Z INF Loading plugins... plugins=["badger"]
+gerbil    | INFO: 2026/10/30 02:33:24 Attempting to delete existing MSS clamping rule for chain OUTPUT (-o wg0)
+traefik   | 2026-10-30T02:33:25Z INF Plugins loaded. plugins=["badger"]
+traefik   | 2026-10-30T02:33:25Z INF Starting provider aggregator *aggregator.ProviderAggregator
+traefik   | 2026-10-30T02:33:25Z INF Starting provider *file.Provider
+traefik   | 2026-10-30T02:33:25Z INF Starting provider *traefik.Provider
+traefik   | 2026-10-30T02:33:25Z INF Starting provider *acme.ChallengeTLSALPN
+traefik   | 2026-10-30T02:33:25Z INF Starting provider *http.Provider
+traefik   | 2026-10-30T02:33:25Z INF Starting provider *acme.Provider
+traefik   | 2026-10-30T02:33:25Z INF Testing certificate renew... acmeCA=https://acme-v02.api.letsencrypt.org/directory providerName=letsencrypt.acme
+traefik   | 2026-10-30T02:33:27Z INF Register... providerName=letsencrypt.acme
+traefik   | 2026-10-30T02:33:27Z INF Registering the account. email=kenediperes98@gmail.com lib=lego
+traefik   | 2026-10-30T02:33:27Z INF Obtaining bundled SAN certificate. domains=pangolin.sistadim.com lib=lego
+traefik   | 2026-10-30T02:33:28Z INF Use solver. domain=pangolin.sistadim.com lib=lego type=http-01
+traefik   | 2026-10-30T02:33:28Z INF http01: Trying to solve HTTP-01. domain=pangolin.sistadim.com lib=lego
+traefik   | 2026-10-30T02:33:29Z INF Deactivating authorization. lib=lego url=https://acme-v02.api.letsencrypt.org/acme/authz/3930915152/808956604392
+traefik   | 2026-10-30T02:33:29Z ERR Unable to obtain ACME certificate for domains error="unable to generate a certificate for the domains [pangolin.sistadim.com]: resolver: one or more domains had a problem: [pangolin.sistadim.com: invalid authorization: acme: error: 400 :: urn:ietf:params:acme:error:dns :: DNS problem: NXDOMAIN looking up A for pangolin.sistadim.com - check that a DNS record exists for this domain; DNS problem: NXDOMAIN looking up AAAA for pangolin.sistadim.com - check that a DNS record exists for this domain]" ACME CA=https://acme-v02.api.letsencrypt.org/directory acmeCA=https://acme-v02.api.letsencrypt.org/directory domains=["pangolin.sistadim.com"] providerName=letsencrypt.acme routerName=api-router@file rule="Host(`pangolin.sistadim.com`) && PathPrefix(`/api/v1`)"
+gerbil    | INFO: 2026/10/30 02:33:24 Attempting to delete existing MSS clamping rule for chain FORWARD (-i wg0)
+gerbil    | INFO: 2026/10/30 02:33:24 Attempting to delete existing MSS clamping rule for chain FORWARD (-o wg0)
+gerbil    | INFO: 2026/10/30 02:33:24 Adding MSS clamping rule for chain INPUT (-i wg0)
+gerbil    | INFO: 2026/10/30 02:33:24 Successfully added and verified MSS clamping rule for chain INPUT
+gerbil    | INFO: 2026/10/30 02:33:24 Adding MSS clamping rule for chain OUTPUT (-o wg0)
+gerbil    | INFO: 2026/10/30 02:33:24 Successfully added and verified MSS clamping rule for chain OUTPUT
+gerbil    | INFO: 2026/10/30 02:33:24 Adding MSS clamping rule for chain FORWARD (-i wg0)
+gerbil    | INFO: 2026/10/30 02:33:24 Successfully added and verified MSS clamping rule for chain FORWARD
+pangolin  | 2026-10-30T02:33:22+00:00 [info]: Pangolin gathers anonymous usage data to help us better understand how the software is used and guide future improvements and feature development. You can find more details, including instructions for opting out of this anonymous data collection, at: https://docs.pangolin.net/telemetry
+pangolin  | 2026-10-30T02:33:22+00:00 [warn]: acmeCertSync: cannot stat path "config/letsencrypt/acme.json": Error: ENOENT: no such file or directory, stat 'config/letsencrypt/acme.json'
+gerbil    | INFO: 2026/10/30 02:33:24 Adding MSS clamping rule for chain FORWARD (-o wg0)
+gerbil    | INFO: 2026/10/30 02:33:24 Successfully added and verified MSS clamping rule for chain FORWARD
+gerbil    | INFO: 2026/10/30 02:33:24 Adding WireGuard firewall rule 1: [-A INPUT -i wg0 -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT]
+gerbil    | INFO: 2026/10/30 02:33:24 Successfully added and verified WireGuard firewall rule 1
+gerbil    | INFO: 2026/10/30 02:33:24 Adding WireGuard firewall rule 2: [-A INPUT -i wg0 -p icmp --icmp-type 8 -j ACCEPT]
+gerbil    | INFO: 2026/10/30 02:33:24 Successfully added and verified WireGuard firewall rule 2
+gerbil    | INFO: 2026/10/30 02:33:24 Adding WireGuard firewall rule 3: [-A INPUT -i wg0 -p tcp --dport 80 -d 100.89.128.1 -j ACCEPT]
+gerbil    | INFO: 2026/10/30 02:33:24 Successfully added and verified WireGuard firewall rule 3
+pangolin  | 2026-10-30T02:33:22+00:00 [info]: Rebuild queue processor started (in-memory)
+pangolin  | ✓ Running next.config took 1.5ms
+pangolin  | 2026-10-30T02:33:22+00:00 [info]: Dashboard API server is running on http://localhost:3000
+pangolin  | 2026-10-30T02:33:22+00:00 [info]: Internal API server is running on http://localhost:3001
+pangolin  | 2026-10-30T02:33:22+00:00 [info]: AI gateway server is running on http://localhost:3005
+pangolin  | 2026-10-30T02:33:23+00:00 [info]: Dashboard Web UI server is running on http://localhost:3002
+pangolin  | 2026-10-30T02:33:24+00:00 [info]: Created new exit node Exit Node ufjIZJQz with address 100.89.128.1/22 and port 51820
+gerbil    | INFO: 2026/10/30 02:33:24 Adding WireGuard firewall rule 4: [-A INPUT -i wg0 -p tcp --dport 443 -d 100.89.128.1 -j ACCEPT]
+gerbil    | INFO: 2026/10/30 02:33:24 Successfully added and verified WireGuard firewall rule 4
+gerbil    | INFO: 2026/10/30 02:33:24 Adding WireGuard firewall rule 5: [-A INPUT -i wg0 -j DROP]
+gerbil    | INFO: 2026/10/30 02:33:24 Successfully added and verified WireGuard firewall rule 5
+pangolin  | 2026-10-30T02:33:27+00:00 [warn]: acmeCertSync: could not parse "config/letsencrypt/acme.json" as JSON: SyntaxError: Unexpected end of JSON input
+gerbil    | INFO: 2026/10/30 02:33:24 WireGuard firewall rules successfully configured for interface wg0
+gerbil    | INFO: 2026/10/30 02:33:24 WireGuard interface wg0 created and configured
+gerbil    | INFO: 2026/10/30 02:33:24 Requesting initial proxy mappings
+gerbil    | INFO: 2026/10/30 02:33:24 UDP server listening on :21820
+gerbil    | INFO: 2026/10/30 02:33:24 Starting 80 packet workers (CPUs: 8)
+gerbil    | INFO: 2026/10/30 02:33:24 Metrics endpoint enabled at /metrics
+gerbil    | INFO: 2026/10/30 02:33:24 Starting HTTP server on :3004
+gerbil    | INFO: 2026/10/30 02:33:24 Received initial mappings, streaming decode
+gerbil    | INFO: 2026/10/30 02:33:24 Loaded 0 initial proxy mappings
+^C
+nitesane98@pantheon98:/opt/pangolin$ sudo docker compose logs pangolin
+pangolin  | 
+pangolin  | > @fosrl/pangolin@0.0.0 start
+pangolin  | > ENVIRONMENT=prod node --disable-warning=ExperimentalWarning dist/migrations.mjs && ENVIRONMENT=prod NODE_ENV=development node --disable-warning=ExperimentalWarning --enable-source-maps dist/server.mjs
+pangolin  | 
+pangolin  | Running migrations...
+pangolin  | Migrations completed successfully.
+pangolin  | 2026-10-30T02:33:18+00:00 [warn]: Email SMTP configuration is missing. Emails will not be sent.
+pangolin  | === SETUP TOKEN GENERATED ===
+pangolin  | Token: qs9os4s2qrsmjsrxjew3cigfa4brdvvo
+pangolin  | Use this token on the initial setup page
+pangolin  | ================================
+pangolin  | 2026-10-30T02:33:22+00:00 [info]: Pangolin gathers anonymous usage data to help us better understand how the software is used and guide future improvements and feature development. You can find more details, including instructions for opting out of this anonymous data collection, at: https://docs.pangolin.net/telemetry
+pangolin  | 2026-10-30T02:33:22+00:00 [warn]: acmeCertSync: cannot stat path "config/letsencrypt/acme.json": Error: ENOENT: no such file or directory, stat 'config/letsencrypt/acme.json'
+pangolin  | 2026-10-30T02:33:22+00:00 [info]: Rebuild queue processor started (in-memory)
+pangolin  | ✓ Running next.config took 1.5ms
+pangolin  | 2026-10-30T02:33:22+00:00 [info]: Dashboard API server is running on http://localhost:3000
+pangolin  | 2026-10-30T02:33:22+00:00 [info]: Internal API server is running on http://localhost:3001
+pangolin  | 2026-10-30T02:33:22+00:00 [info]: AI gateway server is running on http://localhost:3005
+pangolin  | 2026-10-30T02:33:23+00:00 [info]: Dashboard Web UI server is running on http://localhost:3002
+pangolin  | 2026-10-30T02:33:24+00:00 [info]: Created new exit node Exit Node ufjIZJQz with address 100.89.128.1/22 and port 51820
+pangolin  | 2026-10-30T02:33:27+00:00 [warn]: acmeCertSync: could not parse "config/letsencrypt/acme.json" as JSON: SyntaxError: Unexpected end of JSON input
+nitesane98@pantheon98:/opt/pangolin$ sudo docker compose logs pangolin | grep -i "token"
+pangolin  | === SETUP TOKEN GENERATED ===
+pangolin  | Token: qs9os4s2qrsmjsrxjew3cigfa4brdvvo
+pangolin  | Use this token on the initial setup page
+nitesane98@pantheon98:/opt/pangolin$ 

@@ -1,0 +1,134 @@
+====================================================================
+Implementasi batching_mode per-agen di transaksi.agen
+====================================================================
+
+KONTEKS
+-------
+Sistem ERP mereproduksi invoice Excel "PIUTANG DAN PENJUALAN PABRIK
+ES DADAP". Setiap agen punya mekanisme batching berbeda:
+
+  - COUNT-BASED    : batch tutup setelah N transaksi
+                     (Excel: IF(MOD(K,N)=0, SUMPRODUCT(...)))
+                     Contoh: CHARLES(10), CIPONDOH(14), BLOK M(30),
+                             CENGKARENG 1/2/3(7), PORTAL(14),
+                             PEREMPATAN CILEDUG(14), CILEDUG(14),
+                             CILEDUG 2(14)
+
+  - CALENDAR-BASED : batch tutup setelah N hari kalender
+                     (Excel: SUM(Fxxx:Fxxx) manual)
+                     Contoh: ACONG KIRIM(7), ACONG AMBIL(7),
+                             MENCENG 2 ( HORI )(7)
+
+Kode lama memakai satu logika global (count-based) → agen calendar
+menghasilkan batch bergeser 1-2 hari. Contoh bug: batch ACONG AMBIL
+= 23-10 s/d 29-10, seharusnya 22-10 s/d 28-10.
+
+TUJUAN
+------
+Tambahkan atribut batching_mode per-agen agar sistem mereproduksi
+Excel persis. Output setiap batch HARUS identik dengan formula H di
+Excel: periode mulai, periode selesai, dan total sama persis.
+
+DESAIN
+------
+Kolom boolean (mirror pola ignore_month_boundary):
+
+  ALTER TABLE transaksi.agen
+      ADD COLUMN batching_is_calendar BOOLEAN NOT NULL DEFAULT FALSE,
+      ADD COLUMN batching_audited_at  TIMESTAMPTZ,
+      ADD COLUMN batching_audit_note  TEXT;
+
+  -- FALSE = count-based, TRUE = calendar-based
+
+Kombinasi flag (orthogonal):
+  ignore_month_boundary  x  batching_is_calendar
+  (4 kombinasi valid, tidak saling menggantikan)
+
+BACKFILL (eksplisit per agen, JANGAN blanket UPDATE)
+----------------------------------------------------
+UPDATE transaksi.agen SET
+    batching_is_calendar = TRUE,
+    batching_audited_at  = now(),
+    batching_audit_note  = '<bukti cell Excel>'
+WHERE nama IN ('ACONG KIRIM', 'ACONG AMBIL', 'MENCENG 2 ( HORI )');
+
+UPDATE transaksi.agen SET
+    batching_is_calendar = FALSE,
+    batching_audited_at  = now(),
+    batching_audit_note  = '<bukti cell Excel>'
+WHERE nama IN (
+    'CHARLES', 'CIPONDOH', 'PORTAL', 'PEREMPATAN CILEDUG',
+    'CILEDUG', 'CILEDUG 2', 'BLOK M',
+    'CENGKARENG 1', 'CENGKARENG 2', 'CENGKARENG 3'
+);
+
+KODE
+----
+1) DerivedAgen: tambah field `batching_is_calendar: bool = False`
+
+2) Loader: baca kolom baru. Jika batching_audited_at IS NULL
+   → raise AgenConfigError (jangan pakai default silent).
+
+3) derive_batch_records — hanya ubah R2:
+
+   # R3: lunas → tutup segera
+   if pb_customer <= 0:
+       close_batch(); continue
+
+   # R2.1: month boundary (hanya jika tidak di-ignore)
+   if not cfg.ignore_month_boundary and is_last_of_month(items, idx):
+       close_batch(); continue
+
+   # R2: pilih berdasarkan batching_is_calendar
+   if cfg.batching_is_calendar:
+       span = (tgl - batch_start_date).days + 1
+       if span >= termin_eff:
+           close_batch(); continue
+   else:
+       if len(current) >= termin_eff:
+           close_batch(); continue
+
+   Nilai invoice batch = SUM(jumlah) — JANGAN kurangi pembayaran.
+   Sisa piutang batch  = SUM(jumlah) - SUM(pembayaran).
+
+4) HAPUS koalesensi `_is_last_batch_of_month` — batch calendar
+   harus tepat N hari; sisa < N di akhir bulan dibiarkan jadi batch
+   terpisah (sesuai Excel).
+
+VERIFIKASI (WAJIB SEBELUM RILIS)
+---------------------------------
+Untuk SETIAP agen, bandingkan batch Python vs Excel:
+  - Jumlah batch           → harus sama persis
+  - Total per batch        → harus sama persis (Rp 0)
+  - Tanggal mulai/akhir    → harus sama persis (0 hari selisih)
+
+Tidak ada toleransi "off by 1 hari". Jika gagal, cek config dulu,
+bukan logika.
+
+GUARDRAIL
+---------
+- REVOKE UPDATE kolom ini dari role app_user.
+- Trigger AFTER UPDATE → catat ke history (old, new, by, reason).
+- UI admin wajib punya tombol Preview (diff 3-5 batch terakhir)
+  sebelum simpan.
+- Loader snapshot config di awal run (batching tidak query ulang
+  per agen).
+
+AGEN BARU
+---------
+Jika agen di staging belum ada di transaksi.agen:
+  - Skip agen tsb, log warning, kirim alert admin.
+  - Jangan gagalkan seluruh run batching.
+  - Jangan asumsikan default; wajib audit manual.
+
+KRITERIA SELESAI
+----------------
+1. Backfill 13 agen selesai + batching_audited_at terisi.
+2. Regression test lulus untuk semua agen (exact match Excel).
+3. Agen baru di staging → skip + alert (tidak crash, tidak
+   pakai default).
+4. History table mencatat setiap UPDATE batching_is_calendar.
+5. Batch ACONG AMBIL Oktober = 01-07, 08-14, 15-21, 22-28
+   (identik dengan ACONG KIRIM).
+
+====================================================================

@@ -1,0 +1,29 @@
+KLARIFIKASI_TRIGGERS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("faktur", (
+        "laporan invoice",
+        "laporan produksi",
+        "laporan komisi",
+        "laporan piutang",
+    )),
+    ("invoice", (
+        "laporan invoice",
+        "input invoice",
+    )),
+    ("produksi", (
+        "laporan produksi",
+        "input produksi",
+    )),
+    ("pengiriman", (
+        "laporan pengiriman",
+        "input pengiriman",
+        "validasi cctv",
+    )),
+    ("komisi", (
+        "laporan komisi",
+        "input komisi",
+    )),
+    ("pembayaran", (
+        "laporan pembayaran",
+        "input pembayaran",
+    )),
+)

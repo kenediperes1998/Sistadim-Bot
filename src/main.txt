@@ -1,0 +1,206 @@
+# /home/nitesane98/Documents/Sistadim-ERP/src/main.py
+"""[FIX-LIFESPAN-SINGLE-YIELD] FastAPI lifespan must have EXACTLY ONE `yield`.
+
+Protokol `contextlib.asynccontextmanager` menggunakan async generator
+dengan TEPAT SATU `yield`. Bila ada lebih dari satu:
+
+  - `__aenter__` menjalankan generator sampai `yield` #1 → app siap.
+  - `__aexit__` melanjutkan generator setelah `yield` #1. Kode di antara
+    `yield` #1 dan `yield` #2 baru dieksekusi SAAT SHUTDOWN, bukan
+    startup.
+  - `yield` #2 menyebabkan `__aexit__` menerima nilai selain
+    `StopAsyncIteration` → `RuntimeError("generator didn't stop")` →
+    blok `finally` fase #2 TIDAK dieksekusi (thread tunneling daemon
+    menggantung sampai proses exit).
+
+Sebelumnya `TunnelingService.start()` berada di antara `yield` #1 dan
+`yield` #2, sehingga:
+  1. Saat startup: TIDAK dipanggil → `staging_master` tidak pernah
+     ter-update otomatis dari Sheets B. Filter OUTSTANDING berjalan
+     pada data statis (snapshot terakhir), bukan data fresh.
+  2. Saat shutdown: dipanggil sekilas (thread berjalan lalu crash
+     karena `RuntimeError`).
+
+After: satu `yield` di tengah, semua service di-start SEBELUM `yield`,
+semua stop/close di `finally` SETELAH `yield`.
+"""
+from __future__ import annotations
+
+import logging
+import os
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+
+from src.cache import get_cache_client
+from src.security.middleware import AuthenticationSecurityMiddleware
+
+from api.routes.audit import router as audit_router
+from api.routes.komisi import router as commission_router
+from api.routes.core_live import router as core_router
+from api.routes.pengiriman import router as delivery_router
+from api.routes.invoice import router as invoice_router
+from api.routes.pembayaran import router as payment_router
+from api.routes.penjualan import router as penjualan_router
+from api.routes.produksi import router as production_router
+from api.routes.pendapatan import router as receivable_router
+from api.routes.reject import router as reject_router
+from api.routes.users import router as users_router
+from api.routes.whatsapp_live import router as whatsapp_router
+from api.routes.nlu_hybrid import router as nlu_hybrid_router
+from api.routes.actions_gateway import router as actions_gateway_router
+from api.routes.registration import router as registration_router
+from api.routes.nlu_metrics import router as nlu_router
+from api.routes.categories import router as categories_router
+from api.routes.units import router as units_router
+from api.routes.produk import router as products_router
+from api.routes.customers import router as customers_router
+from api.routes.health import router as health_router
+
+
+_LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
+logging.basicConfig(
+    level=_LOG_LEVEL,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    force=True,
+)
+_logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def _lifespan(app: FastAPI):
+    # ---------- Phase 1: cache & gateway warm-up ----------
+    cache_client = get_cache_client()
+    await cache_client.connect()
+
+    try:
+        from src.database.connection import get_database_client
+        client = get_database_client()
+        _logger.info("Gateway ready: %s", type(client).__name__)
+        try:
+            health = client.health()
+            _logger.info("Gateway health: %s", health)
+        except Exception as exc:  # noqa: BLE001
+            _logger.warning("Gateway health check gagal saat startup: %s", exc)
+    except Exception as exc:  # noqa: BLE001
+        _logger.exception("Warm-up gateway gagal: %s", exc)
+
+    # ---------- Phase 2: start background services BEFORE yield ----------
+    # [FIX-AUTOREMINDER] Scheduler reminder tagihan jatuh tempo hari ini
+    # (sekali sehari ke FINANCE_ADMIN_PHONE).
+    from src.services.jadwal_reminder import DailyReminderScheduler
+    reminder_scheduler = DailyReminderScheduler()
+    try:
+        reminder_scheduler.start()
+        _logger.info("DailyReminderScheduler started.")
+    except Exception as exc:  # noqa: BLE001
+        _logger.exception("DailyReminderScheduler start gagal: %s", exc)
+
+    # [FIX-LIFESPAN-SINGLE-YIELD] TunnelingService HANYA bisa berjalan
+    # bila dipanggil SEBELUM yield (fase startup). Service ini
+    # menarik Spreadsheet B → `staging_master` (replace per agen) +
+    # menurunkan `termin/agen/customer/batch` via `DeriveWorker`
+    # (lihat `src/services/tunneling_service.py::pull_once`).
+    # Tanpa service ini aktif, filter OUTSTANDING berjalan pada
+    # snapshot statis, bukan data yang tersinkron dengan Sheets B.
+    tunneling_service = None
+    try:
+        from src.services.tunneling_service import TunnelingService
+        tunneling_service = TunnelingService()
+        started = tunneling_service.start()
+        if not started:
+            _logger.warning(
+                "TunnelingService tidak aktif "
+                "(cek SPREADSHEET_B_ID / GOOGLE_SERVICE_ACCOUNT_FILE)."
+            )
+            tunneling_service = None
+        else:
+            _logger.info(
+                "TunnelingService started (interval=%ds).",
+                tunneling_service._interval,
+            )
+    except Exception as exc:  # noqa: BLE001
+        _logger.exception("TunnelingService start gagal: %s", exc)
+        tunneling_service = None
+
+    # ---------- Phase 3: serve requests ----------
+    try:
+        yield
+    finally:
+        # ---------- Phase 4: stop background services, close cache ----------
+        if tunneling_service is not None:
+            try:
+                tunneling_service.stop()
+                _logger.info("TunnelingService stopped.")
+            except Exception as exc:  # noqa: BLE001
+                _logger.warning("TunnelingService stop gagal: %s", exc)
+
+        try:
+            reminder_scheduler.stop()
+            _logger.info("DailyReminderScheduler stopped.")
+        except Exception as exc:  # noqa: BLE001
+            _logger.warning("DailyReminderScheduler stop gagal: %s", exc)
+
+        try:
+            await cache_client.close()
+        except Exception as exc:  # noqa: BLE001
+            _logger.warning("cache client close gagal: %s", exc)
+
+
+app = FastAPI(
+    title="Sistadim-ERP",
+    version="1.0.0",
+    lifespan=_lifespan,
+)
+
+app.add_middleware(AuthenticationSecurityMiddleware)
+
+# [FIX-INTEGRASI-2] Mount /dashboard hanya bila folder benar-benar ada.
+# Sebelumnya StaticFiles(check_dir=True default) menyebabkan startup
+# FastAPI gagal ketika folder dashboard/ tidak tersedia di deployment.
+_dashboard_dir = Path(__file__).resolve().parents[1] / "dashboard"
+if _dashboard_dir.is_dir():
+    app.mount(
+        "/dashboard",
+        StaticFiles(directory=_dashboard_dir, html=True),
+        name="dashboard",
+    )
+else:
+    _logger.info(
+        "Folder dashboard tidak ditemukan di %s — mount /dashboard dilewati.",
+        _dashboard_dir,
+    )
+
+# [FIX-INTEGRASI-1] Health router didaftarkan paling awal (public).
+app.include_router(health_router)
+
+app.include_router(core_router)
+app.include_router(registration_router)
+
+app.include_router(
+    whatsapp_router,
+    prefix="/whatsapp",
+    tags=["WhatsApp"],
+)
+
+app.include_router(nlu_hybrid_router)
+app.include_router(actions_gateway_router)
+
+app.include_router(audit_router)
+app.include_router(commission_router)
+app.include_router(delivery_router)
+app.include_router(invoice_router)
+app.include_router(payment_router)
+app.include_router(penjualan_router)
+app.include_router(production_router)
+app.include_router(receivable_router)
+app.include_router(reject_router)
+app.include_router(users_router)
+app.include_router(categories_router)
+app.include_router(units_router)
+app.include_router(products_router)
+app.include_router(customers_router)
+
+app.include_router(nlu_router)

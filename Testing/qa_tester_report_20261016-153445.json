@@ -1,0 +1,278 @@
+{
+  "generated_at": 1792139685.6020067,
+  "generated_at_iso": "2026-10-16T15:34:45",
+  "elapsed_seconds": 0.056,
+  "runtime": {
+    "python": "3.14.8",
+    "project_root": "/home/nitesane98/Documents/ChatBot-MPA",
+    "suites_requested": "G,H",
+    "max_cases": 5,
+    "seed": null,
+    "no_claude": true,
+    "claude_primary": null,
+    "dry_run": false,
+    "verbose": false,
+    "admin_file": "/home/nitesane98/Documents/ChatBot-MPA/user_admin.txt",
+    "admin_user_id": "6281584090969"
+  },
+  "summary": {
+    "PASS": 22,
+    "PARTIAL": 2,
+    "FAIL": 0,
+    "ERROR": 1,
+    "SKIP": 0
+  },
+  "summary_by_suite": {
+    "G": {
+      "PASS": 22,
+      "PARTIAL": 2,
+      "FAIL": 0,
+      "ERROR": 0,
+      "SKIP": 0
+    },
+    "H": {
+      "PASS": 0,
+      "PARTIAL": 0,
+      "FAIL": 0,
+      "ERROR": 1,
+      "SKIP": 0
+    }
+  },
+  "results": {
+    "G.1": [
+      {
+        "sentence": "'KAMAL' ~ 'kamal'",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "exact case-insensitive",
+        "actual_intents": [],
+        "extra": {}
+      },
+      {
+        "sentence": "'KAMAL' ~ 'kam'",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "substring prefix",
+        "actual_intents": [],
+        "extra": {}
+      },
+      {
+        "sentence": "'KAMAL' ~ 'amal'",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "substring mid",
+        "actual_intents": [],
+        "extra": {}
+      },
+      {
+        "sentence": "'KAMAL' ~ 'xyz'",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "tidak cocok",
+        "actual_intents": [],
+        "extra": {}
+      },
+      {
+        "sentence": "'KAMAL' ~ ''",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "query kosong = match",
+        "actual_intents": [],
+        "extra": {}
+      },
+      {
+        "sentence": "'Group Maksum' ~ 'group'",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "token pertama",
+        "actual_intents": [],
+        "extra": {}
+      },
+      {
+        "sentence": "'Group Maksum' ~ 'maksum'",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "token kedua",
+        "actual_intents": [],
+        "extra": {}
+      },
+      {
+        "sentence": "'Group Maksum' ~ 'group maksum'",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "dua token cocok",
+        "actual_intents": [],
+        "extra": {}
+      },
+      {
+        "sentence": "'Group Maksum' ~ 'group lain'",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "salah satu token tidak cocok",
+        "actual_intents": [],
+        "extra": {}
+      },
+      {
+        "sentence": "'PAK OVRAL' ~ 'pak'",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "substring di depan",
+        "actual_intents": [],
+        "extra": {}
+      },
+      {
+        "sentence": "'PAK OVRAL' ~ 'ovral'",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "substring di belakang",
+        "actual_intents": [],
+        "extra": {}
+      },
+      {
+        "sentence": "'CIPONDOH GROUP' ~ 'cipondoh grp'",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "salah satu token",
+        "actual_intents": [],
+        "extra": {}
+      },
+      {
+        "sentence": "'SENO' ~ 'SE'",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "substring pendek",
+        "actual_intents": [],
+        "extra": {}
+      },
+      {
+        "sentence": "'SENO' ~ 'seno  '",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "trailing whitespace",
+        "actual_intents": [],
+        "extra": {}
+      }
+    ],
+    "G.2": [
+      {
+        "sentence": "search_any([KAMAL,CITRA,PAK OVRAL])",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "3/3 kandidat",
+        "actual_intents": [],
+        "extra": {}
+      }
+    ],
+    "G.3": [
+      {
+        "sentence": "search_sheets({'q': 'kam'})",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "q=kam",
+        "actual_intents": [],
+        "extra": {}
+      },
+      {
+        "sentence": "search_sheets({'q': 'maksum'})",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "q=maksum",
+        "actual_intents": [],
+        "extra": {}
+      },
+      {
+        "sentence": "search_sheets({'nama_customer': 'citra'})",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "nama_customer=citra",
+        "actual_intents": [],
+        "extra": {}
+      },
+      {
+        "sentence": "search_sheets({'agen': 'ovral'})",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "agen=ovral",
+        "actual_intents": [],
+        "extra": {}
+      },
+      {
+        "sentence": "search_sheets({})",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "tanpa filter",
+        "actual_intents": [],
+        "extra": {}
+      }
+    ],
+    "G.4": [
+      {
+        "sentence": "laporan produksi hari ini",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PARTIAL",
+        "detail": "field=date_preset token=today → {'parameter': '2026-10-16', 'parameter_type': 'today', 'filters': {}}",
+        "actual_intents": [],
+        "extra": {}
+      },
+      {
+        "sentence": "laporan pengiriman kemarin",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PARTIAL",
+        "detail": "field=date_preset token=yesterday → {'parameter': '2026-10-15', 'parameter_type': 'yesterday', 'filters': {}}",
+        "actual_intents": [],
+        "extra": {}
+      },
+      {
+        "sentence": "laporan penjualan bulan ini",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "field=date_preset token=this_month → {'parameter': None, 'parameter_type': None, 'filters': {'date_preset': 'this_month'}}",
+        "actual_intents": [],
+        "extra": {}
+      },
+      {
+        "sentence": "laporan komisi tahun 2026",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "field=parameter_type token=year → {'parameter': '2026', 'parameter_type': 'year', 'filters': {}}",
+        "actual_intents": [],
+        "extra": {}
+      }
+    ],
+    "H": [
+      {
+        "sentence": "(boot)",
+        "expected_intents": [],
+        "expected_parts": 0,
+        "status": "ERROR",
+        "detail": "No module named 'src.reports.pendapatan'",
+        "actual_intents": [],
+        "extra": {}
+      }
+    ]
+  }
+}

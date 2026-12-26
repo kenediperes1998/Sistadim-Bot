@@ -1,0 +1,188 @@
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python -c "
+from src.whatsapp.klarifikasi import detect_klarifikasi_labels as d
+assert d('faktur') == ['laporan invoice', 'laporan faktur']
+assert d('invoice') == ['laporan invoice', 'laporan faktur', 'input invoice']
+assert d('produksi') == ['laporan produksi', 'input produksi']
+assert d('') == []
+assert d('laporan faktur') == []
+assert d('invoice jatuh tempo') == []
+assert d('piutang kamal') == []
+assert d('piutang semua agen') == []
+print('PASS: rule-based unchanged')
+"
+PASS: rule-based unchanged
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python -c "
+from src.whatsapp.klarifikasi import _token_matches as m
+# harus TRUE
+assert m('faktru', 'faktur') is True
+assert m('invocie', 'invoice') is True   # typo swap
+assert m('pembayarn', 'pembayaran') is True
+assert m('pengirmn', 'pengiriman') is True
+assert m('produks', 'produksi') is True
+# harus FALSE — kasus spurious yang diperbaiki
+assert m('faktru', 'pembayaran') is False
+assert m('faktru', 'pengiriman') is False
+assert m('faktru', 'penjualan') is False
+assert m('faktru', 'input') is False
+assert m('asdfghjkl', 'pembayaran') is False
+assert m('asdfghjkl', 'penjualan') is False
+assert m('asdfghjkl', 'laporan') is False
+print('PASS: _token_matches tightened')
+"
+PASS: _token_matches tightened
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python -c "
+from src.whatsapp.klarifikasi import _suggest_by_token_overlap as s
+
+# Typo 'faktru' -> laporan faktur (sinonim dari laporan invoice)
+res = s('faktru')
+assert res == ['laporan faktur'], res
+print('PASS: faktru ->', res)
+
+# Typo 'invocie' -> laporan invoice + input invoice
+res = s('invocie')
+assert set(res) >= {'laporan invoice', 'input invoice'}, res
+print('PASS: invocie ->', res)
+
+# Garbage -> []
+res = s('asdfghjkl')
+assert res == [], res
+print('PASS: garbage ->', res)
+
+# Substring prefix tetap jalan
+res = s('inv')
+assert 'laporan invoice' in res and 'input invoice' in res, res
+print('PASS: inv ->', res)
+
+# Token generik saja -> []
+assert s('laporan') == []
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python -c "
+from src.whatsapp.command_handler import WhatsAppCommandHandler
+from src.whatsapp import klarifikasi as klr
+import types
+
+class FakeRepo:
+    def all(self): return []
+
+h = WhatsAppCommandHandler(repository=FakeRepo())
+
+# C.6 #1: initial clarify menu
+cmd = types.SimpleNamespace(
+    raw_text='faktur', command='faktur',
+    user_id='TEST-USER', sender='628000',
+)
+result = h.handle(cmd)
+assert result['status'] == 'CLARIFICATION'
+assert '*0*' in result['message'] and 'BATAL' in result['message']
+print('PASS: initial clarify menu')
+
+# C.6 #2: reply 0 -> back to MENU (bukan cancel)
+ctx = h.context_manager.get('628000')
+back = h._handle_klarifikasi('628000', '0', ctx)
+assert back['status'] == 'MENU'
+assert h.context_manager.get('628000') is None
+print('PASS: reply 0 -> MENU')
+
+# C.6 #2b: reply BATAL -> cancel
+h.context_manager.set('628000', {
+    'action': klr.KLARIFIKASI_STATE, 'user_id': 'TEST-USER',
+    'labels': ['laporan invoice'], 'raw': 'faktur', 'attempts': 0,
+})
+ctx = h.context_manager.get('628000')
+cancel = h._handle_klarifikasi('628000', 'BATAL', ctx)
+assert cancel['status'] == 'INFO'
+assert 'dibatalkan' in cancel['message']
+assert h.context_manager.get('628000') is None
+print('PASS: reply BATAL -> cancel')
+
+# C.6 #3: invalid -> increments
+h.context_manager.set('628000', {
+    'action': klr.KLARIFIKASI_STATE, 'user_id': 'TEST-USER',
+    'labels': ['laporan invoice'], 'raw': 'faktur', 'attempts': 0,
+})
+ctx = h.context_manager.get('628000')
+bad = h._handle_klarifikasi('628000', 'xyz', ctx)
+assert bad['status'] == 'CLARIFICATION'
+assert 'percobaan 1/3' in bad['message']
+assert h.context_manager.get('628000')['attempts'] == 1
+print('PASS: invalid -> attempts=1')
+
+# C.6 #4: max attempts -> fallback
+h.context_manager.set('628000', {
+    'action': klr.KLARIFIKASI_STATE, 'user_id': 'TEST-USER',
+    'labels': ['laporan invoice'], 'raw': 'faktur', 'attempts': 2,
+})
+ctx = h.context_manager.get('628000')
+maxed = h._handle_klarifikasi('628000', 'xyz', ctx)
+assert maxed['status'] == 'INFO'
+assert 'Batas percobaan' in maxed['message']
+assert h.context_manager.get('628000') is None
+print('PASS: max attempts -> fallback + clear context')
+"
+PASS: initial clarify menu
+PASS: reply 0 -> MENU
+PASS: reply BATAL -> cancel
+PASS: invalid -> attempts=1
+PASS: max attempts -> fallback + clear context
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python -c "
+from src.whatsapp import entity_recommendations as er
+print('entity_recommendations OK:', len(er.format_input_menu()), 'chars')
+
+from src.whatsapp.command_handler import WhatsAppCommandHandler
+class FakeRepo:
+    def all(self): return []
+h = WhatsAppCommandHandler(repository=FakeRepo())
+for a in ['handle', '_handle_klarifikasi', '_show_menu', '_dispatch_report_command', '_execute_nlu_result', '_handle_logout']:
+    assert hasattr(h, a), a
+print('PASS: handler public surface intact')
+"
+entity_recommendations OK: 701 chars
+PASS: handler public surface intact
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ 
+
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python -c "
+from src.whatsapp.klarifikasi import detect_klarifikasi_labels_smart as smart
+
+class FakeUnknown:
+    is_unknown = True
+    confidence = 0.0
+    intent = None
+    assistant_reply = None
+    layer = 'unknown'
+    slots = None
+    entity = None
+
+class FakeClear:
+    is_unknown = False
+    confidence = 0.9
+    intent = 'laporan_invoice'
+    assistant_reply = None
+    layer = 'claude'
+    slots = None
+    entity = 'invoice'
+
+# (V4.1) typo murni -> suggestion yang benar (target)
+res = smart('faktru', nlu_result=FakeUnknown(), use_claude=False)
+assert res == ['laporan faktur'], res
+print('PASS V4.1: smart(faktru) ->', res)
+
+# (V4.2) garbage -> [] (tidak interrupt)
+res = smart('asdfghjkl', nlu_result=FakeUnknown(), use_claude=False)
+assert res == [], res
+print('PASS V4.2: smart(garbage) ->', res)
+
+# (V4.3) clear input -> [] (tidak mengganggu)
+res = smart('laporan invoice', nlu_result=FakeClear(), use_claude=False)
+assert res == [], res
+print('PASS V4.3: smart(clear) ->', res)
+
+# (V4.4) rule-based menang saat trigger cocok
+res = smart('faktur', use_claude=False)
+assert res == ['laporan invoice', 'laporan faktur'], res
+print('PASS V4.4: smart(faktur) via rule-based ->', res)
+"
+PASS V4.1: smart(faktru) -> ['laporan faktur']
+PASS V4.2: smart(garbage) -> []
+PASS V4.3: smart(clear) -> []
+PASS V4.4: smart(faktur) via rule-based -> ['laporan invoice', 'laporan faktur']
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ 
+

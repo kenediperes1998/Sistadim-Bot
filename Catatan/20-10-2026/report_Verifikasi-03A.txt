@@ -1,0 +1,1859 @@
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.verify_r2_r21_r3
+======================================================================
+[A] SYNTHETIC TEST — algoritma R2 / R2.1 / R3
+======================================================================
+  R2.1 Januari  termin=7  sizes=[7, 7, 7, 10]  expected=[7, 7, 7, 10]  [OK]
+  R2.1 Februari termin=7  sizes=[7, 7, 7, 7]  expected=[7, 7, 7, 7]  [OK]
+  R2.1 April    termin=7  sizes=[7, 7, 7, 9]  expected=[7, 7, 7, 9]  [OK]
+  R2.1 Januari  termin=10 sizes=[10, 10, 11]  expected=[10, 10, 11]  [OK]
+  R3 override R2 (May)    sizes=[4, 4]  expected=[4, 4]  [OK]
+  R2 normal  Feb termin=3  sizes=[3, 3, 3, 3, 3, 3, 3, 3, 4]  (last batch boleh < 3 karena akhir bulan/sisa)
+
+  Total SYNTHETIC FAIL: 0
+
+======================================================================
+[B] DB STRUCTURAL TEST — batch terhadap termin_hari & akhir bulan
+======================================================================
+  [FAIL cross-month] ACONG GROUP-0562 2026-01-30..2026-02-05
+  [FAIL cross-month] ACONG GROUP-0443 2026-01-30..2026-02-05
+  [FAIL cross-month] ACONG GROUP-0237 2026-01-30..2026-02-05
+  [FAIL cross-month] ACONG GROUP-0324 2026-01-30..2026-02-05
+  [FAIL cross-month] ACONG GROUP-0242 2026-02-28..2026-03-06
+  [FAIL R2.1] AHO-0076 ts=2026-11-23 expected=2026-11-30 (term=15, n=1)
+  [FAIL R2.1] BETAWI ( RUKO )-0010 ts=2025-10-07 expected=2025-10-31 (term=7, n=0)
+  [FAIL R2.1] BETAWI ( RUKO )-0361 ts=2025-10-07 expected=2025-10-31 (term=7, n=7)
+  [FAIL R2.1] BETAWI ( RUKO )-0324 ts=2025-10-07 expected=2025-10-31 (term=7, n=7)
+  [FAIL R2.1] BILYARD-0150 ts=2026-08-04 expected=2026-08-31 (term=60, n=1)
+
+  Diperiksa: 18055 batch
+  FAIL cross-month  : 2163
+  FAIL normal-size  : 0
+  FAIL R2.1 akhir   : 51
+
+======================================================================
+EXIT 1 — 2214 kegagalan.
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.fix_rebatch_all_agen --commit
+2026-10-26 10:51:31,741 [INFO] fix_rebatch_all_agen: Agen akan diproses: 74
+2026-10-26 10:51:31,744 [INFO] fix_rebatch_all_agen:   ACONG GROUP                    SEBELUM rows=702   batch=118  avg=5.95
+2026-10-26 10:51:31,798 [INFO] src.services.derive_worker: derive_agen(ACONG GROUP): memakai termin 7 hari dari DB (user override).
+2026-10-26 10:51:32,329 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=702   batch=120  avg=5.85 termin=7
+2026-10-26 10:51:32,335 [INFO] fix_rebatch_all_agen:   AHO                            SEBELUM rows=249   batch=59   avg=4.22
+2026-10-26 10:51:32,358 [INFO] src.services.derive_worker: derive_agen(AHO): memakai termin 15 hari dari DB (user override).
+2026-10-26 10:51:32,678 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=249   batch=71   avg=3.51 termin=15
+2026-10-26 10:51:32,682 [INFO] fix_rebatch_all_agen:   ALAZOM                         SEBELUM rows=251   batch=49   avg=5.12
+2026-10-26 10:51:32,700 [INFO] src.services.derive_worker: derive_agen(ALAZOM): memakai termin 15 hari dari DB (user override).
+2026-10-26 10:51:33,018 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=251   batch=49   avg=5.12 termin=15
+2026-10-26 10:51:33,023 [INFO] fix_rebatch_all_agen:   Balkot 1                       SEBELUM rows=164   batch=119  avg=1.38
+2026-10-26 10:51:33,026 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'BALE KOTA 1': rows=103 batch=77 avg=1.34 (indikasi over-segmentation)
+2026-10-26 10:51:33,026 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'BALE KOTA 2': rows=61 batch=42 avg=1.45 (indikasi over-segmentation)
+2026-10-26 10:51:33,044 [INFO] src.services.derive_worker: derive_agen(Balkot 1): memakai termin 60 hari dari DB (user override).
+2026-10-26 10:51:33,425 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=164   batch=119  avg=1.38 termin=60
+2026-10-26 10:51:33,428 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'BALE KOTA 1' MASIH over-segmented: rows=103 batch=77 avg=1.34
+2026-10-26 10:51:33,428 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'BALE KOTA 2' MASIH over-segmented: rows=61 batch=42 avg=1.45
+2026-10-26 10:51:33,434 [INFO] fix_rebatch_all_agen:   BETAWI ( RUKO )                SEBELUM rows=794   batch=198  avg=4.01
+2026-10-26 10:51:33,440 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'TAMAN ROYAL / GONDRONG 2': rows=61 batch=37 avg=1.65 (indikasi over-segmentation)
+2026-10-26 10:51:33,509 [INFO] src.services.derive_worker: derive_agen(BETAWI ( RUKO )): memakai termin 7 hari dari DB (user override).
+2026-10-26 10:51:34,526 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=794   batch=194  avg=4.09 termin=7
+2026-10-26 10:51:34,532 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'TAMAN ROYAL / GONDRONG 2' MASIH over-segmented: rows=61 batch=34 avg=1.79
+2026-10-26 10:51:34,534 [INFO] fix_rebatch_all_agen:   BILYARD                        SEBELUM rows=207   batch=143  avg=1.45
+2026-10-26 10:51:34,537 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'BILYARD': rows=207 batch=143 avg=1.45 (indikasi over-segmentation)
+2026-10-26 10:51:34,557 [INFO] src.services.derive_worker: derive_agen(BILYARD): memakai termin 60 hari dari DB (user override).
+2026-10-26 10:51:34,980 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=207   batch=143  avg=1.45 termin=60
+2026-10-26 10:51:34,983 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'BILYARD' MASIH over-segmented: rows=207 batch=143 avg=1.45
+2026-10-26 10:51:34,986 [INFO] fix_rebatch_all_agen:   BLOK M                         SEBELUM rows=365   batch=33   avg=11.06
+2026-10-26 10:51:35,019 [INFO] src.services.derive_worker: derive_agen(BLOK M): memakai termin 30 hari dari DB (user override).
+2026-10-26 10:51:35,334 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=365   batch=31   avg=11.77 termin=30
+2026-10-26 10:51:35,339 [INFO] fix_rebatch_all_agen:   CENGKARENG 1                   SEBELUM rows=295   batch=211  avg=1.40
+2026-10-26 10:51:35,342 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'CENGKARENG 1': rows=295 batch=211 avg=1.40 (indikasi over-segmentation)
+2026-10-26 10:51:35,367 [INFO] src.services.derive_worker: derive_agen(CENGKARENG 1): memakai termin 7 hari dari DB (user override).
+2026-10-26 10:51:35,954 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=295   batch=207  avg=1.43 termin=7
+2026-10-26 10:51:35,959 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'CENGKARENG 1' MASIH over-segmented: rows=295 batch=207 avg=1.43
+2026-10-26 10:51:35,962 [INFO] fix_rebatch_all_agen:   CENGKARENG 2                   SEBELUM rows=249   batch=55   avg=4.53
+2026-10-26 10:51:35,993 [INFO] src.services.derive_worker: derive_agen(CENGKARENG 2): memakai termin 7 hari dari DB (user override).
+2026-10-26 10:51:36,310 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=249   batch=49   avg=5.08 termin=7
+2026-10-26 10:51:36,319 [INFO] fix_rebatch_all_agen:   CENGKARENG 3                   SEBELUM rows=329   batch=275  avg=1.20
+2026-10-26 10:51:36,326 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'CENGKARENG 3': rows=285 batch=231 avg=1.23 (indikasi over-segmentation)
+2026-10-26 10:51:36,326 [WARNING] fix_rebatch_all_agen:     ⚠ customer '': rows=44 batch=44 avg=1.00 (indikasi over-segmentation)
+2026-10-26 10:51:36,359 [INFO] src.services.derive_worker: derive_agen(CENGKARENG 3): memakai termin 7 hari dari DB (user override).
+2026-10-26 10:51:37,075 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=329   batch=271  avg=1.21 termin=7
+2026-10-26 10:51:37,080 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'CENGKARENG 3' MASIH over-segmented: rows=285 batch=227 avg=1.26
+2026-10-26 10:51:37,080 [WARNING] fix_rebatch_all_agen:     ⚠ customer '' MASIH over-segmented: rows=44 batch=44 avg=1.00
+2026-10-26 10:51:37,083 [INFO] fix_rebatch_all_agen:   CHARLES                        SEBELUM rows=360   batch=53   avg=6.79
+2026-10-26 10:51:37,121 [INFO] src.services.derive_worker: derive_agen(CHARLES): memakai termin 10 hari dari DB (user override).
+2026-10-26 10:51:37,534 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=360   batch=49   avg=7.35 termin=10
+2026-10-26 10:51:37,543 [INFO] fix_rebatch_all_agen:   CIPONDOH GROUP                 SEBELUM rows=1712  batch=124  avg=13.81
+2026-10-26 10:51:37,664 [INFO] src.services.derive_worker: derive_agen(CIPONDOH GROUP): memakai termin 15 hari dari DB (user override).
+2026-10-26 10:51:39,108 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=1712  batch=119  avg=14.39 termin=15
+2026-10-26 10:51:39,118 [INFO] fix_rebatch_all_agen:   CITRA                          SEBELUM rows=316   batch=77   avg=4.10
+2026-10-26 10:51:39,151 [INFO] src.services.derive_worker: derive_agen(CITRA): memakai termin 7 hari dari DB (user override).
+2026-10-26 10:51:39,565 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=316   batch=70   avg=4.51 termin=7
+2026-10-26 10:51:39,570 [INFO] fix_rebatch_all_agen:   DADAP                          SEBELUM rows=305   batch=52   avg=5.87
+2026-10-26 10:51:39,603 [INFO] src.services.derive_worker: derive_agen(DADAP): memakai termin 7 hari dari DB (user override).
+2026-10-26 10:51:39,924 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=305   batch=42   avg=7.26 termin=7
+2026-10-26 10:51:39,928 [INFO] fix_rebatch_all_agen:   DIRA                           SEBELUM rows=244   batch=207  avg=1.18
+2026-10-26 10:51:39,930 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'DIRA': rows=241 batch=207 avg=1.16 (indikasi over-segmentation)
+2026-10-26 10:51:39,945 [INFO] src.services.derive_worker: derive_agen(DIRA): memakai termin 7 hari dari DB (user override).
+2026-10-26 10:51:40,567 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=244   batch=207  avg=1.18 termin=7
+2026-10-26 10:51:40,571 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'DIRA' MASIH over-segmented: rows=241 batch=207 avg=1.16
+2026-10-26 10:51:40,573 [INFO] fix_rebatch_all_agen:   DLL                            SEBELUM rows=362   batch=3    avg=120.67
+2026-10-26 10:51:40,598 [INFO] src.services.derive_worker: derive_agen(DLL): memakai termin 7 hari dari DB (user override).
+2026-10-26 10:51:40,652 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=362   batch=3    avg=120.67 termin=7
+2026-10-26 10:51:40,658 [INFO] fix_rebatch_all_agen:   DUMPIT                         SEBELUM rows=210   batch=63   avg=3.33
+2026-10-26 10:51:40,691 [INFO] src.services.derive_worker: derive_agen(DUMPIT): memakai termin 30 hari dari DB (user override).
+2026-10-26 10:51:41,038 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=210   batch=60   avg=3.50 termin=30
+2026-10-26 10:51:41,045 [INFO] fix_rebatch_all_agen:   DURI KOSAMBI                   SEBELUM rows=244   batch=67   avg=3.64
+2026-10-26 10:51:41,075 [INFO] src.services.derive_worker: derive_agen(DURI KOSAMBI): memakai termin 7 hari dari DB (user override).
+2026-10-26 10:51:41,474 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=244   batch=63   avg=3.87 termin=7
+2026-10-26 10:51:41,480 [INFO] fix_rebatch_all_agen:   GRAHA                          SEBELUM rows=305   batch=34   avg=8.97
+2026-10-26 10:51:41,514 [INFO] src.services.derive_worker: derive_agen(GRAHA): memakai termin 10 hari dari DB (user override).
+2026-10-26 10:51:41,746 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=305   batch=29   avg=10.52 termin=10
+2026-10-26 10:51:41,750 [INFO] fix_rebatch_all_agen:   Group Maksum                   SEBELUM rows=832   batch=70   avg=11.89
+2026-10-26 10:51:41,801 [INFO] src.services.derive_worker: derive_agen(Group Maksum): memakai termin 15 hari dari DB (user override).
+2026-10-26 10:51:42,588 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=832   batch=56   avg=14.86 termin=15
+2026-10-26 10:51:42,600 [INFO] fix_rebatch_all_agen:   HAUS                           SEBELUM rows=2828  batch=264  avg=10.71
+2026-10-26 10:51:42,794 [INFO] src.services.derive_worker: derive_agen(HAUS): memakai termin 30 hari dari DB (user override).
+2026-10-26 10:51:44,934 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=2828  batch=232  avg=12.19 termin=30
+2026-10-26 10:51:44,950 [INFO] fix_rebatch_all_agen:   Haus Mecca                     SEBELUM rows=366   batch=119  avg=3.08
+2026-10-26 10:51:44,955 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'HAUS TC MERUYA': rows=90 batch=57 avg=1.58 (indikasi over-segmentation)
+2026-10-26 10:51:44,999 [INFO] src.services.derive_worker: derive_agen(Haus Mecca): memakai termin 30 hari dari DB (user override).
+2026-10-26 10:51:45,610 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=366   batch=116  avg=3.16 termin=30
+2026-10-26 10:51:45,613 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'HAUS TC MERUYA' MASIH over-segmented: rows=90 batch=57 avg=1.58
+2026-10-26 10:51:45,615 [INFO] fix_rebatch_all_agen:   Helen Night                    SEBELUM rows=195   batch=157  avg=1.24
+2026-10-26 10:51:45,619 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'HELEN NIGHT': rows=195 batch=157 avg=1.24 (indikasi over-segmentation)
+2026-10-26 10:51:45,635 [INFO] src.services.derive_worker: derive_agen(Helen Night): memakai termin 90 hari dari DB (user override).
+2026-10-26 10:51:45,997 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=195   batch=157  avg=1.24 termin=90
+2026-10-26 10:51:45,999 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'HELEN NIGHT' MASIH over-segmented: rows=195 batch=157 avg=1.24
+2026-10-26 10:51:46,002 [INFO] fix_rebatch_all_agen:   Janji Jiwa Areopolis           SEBELUM rows=250   batch=116  avg=2.16
+2026-10-26 10:51:46,023 [INFO] src.services.derive_worker: derive_agen(Janji Jiwa Areopolis): memakai termin 30 hari dari DB (user override).
+2026-10-26 10:51:46,268 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=250   batch=116  avg=2.16 termin=30
+2026-10-26 10:51:46,273 [INFO] fix_rebatch_all_agen:   Janji Jiwa Garuda              SEBELUM rows=210   batch=119  avg=1.76
+2026-10-26 10:51:46,275 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'JANJI JIWA GARUDA': rows=210 batch=119 avg=1.76 (indikasi over-segmentation)
+2026-10-26 10:51:46,291 [INFO] src.services.derive_worker: derive_agen(Janji Jiwa Garuda): memakai termin 30 hari dari DB (user override).
+2026-10-26 10:51:46,602 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=210   batch=112  avg=1.88 termin=30
+2026-10-26 10:51:46,604 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'JANJI JIWA GARUDA' MASIH over-segmented: rows=210 batch=112 avg=1.88
+2026-10-26 10:51:46,606 [INFO] fix_rebatch_all_agen:   JOGLO                          SEBELUM rows=331   batch=69   avg=4.80
+2026-10-26 10:51:46,632 [INFO] src.services.derive_worker: derive_agen(JOGLO): memakai termin 7 hari dari DB (user override).
+2026-10-26 10:51:46,949 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=331   batch=62   avg=5.34 termin=7
+2026-10-26 10:51:46,954 [INFO] fix_rebatch_all_agen:   JUS ANTARA                     SEBELUM rows=644   batch=28   avg=23.00
+2026-10-26 10:51:46,993 [INFO] src.services.derive_worker: derive_agen(JUS ANTARA): memakai termin 30 hari dari DB (user override).
+2026-10-26 10:51:47,394 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=644   batch=20   avg=32.20 termin=30
+2026-10-26 10:51:47,398 [INFO] fix_rebatch_all_agen:   KAMAL                          SEBELUM rows=305   batch=49   avg=6.22
+2026-10-26 10:51:47,423 [INFO] src.services.derive_worker: derive_agen(KAMAL): memakai termin 7 hari dari DB (user override).
+2026-10-26 10:51:47,705 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=305   batch=45   avg=6.78 termin=7
+2026-10-26 10:51:47,710 [INFO] fix_rebatch_all_agen:   KAMLAY                         SEBELUM rows=303   batch=109  avg=2.78
+2026-10-26 10:51:47,735 [INFO] src.services.derive_worker: derive_agen(KAMLAY): memakai termin 7 hari dari DB (user override).
+2026-10-26 10:51:48,136 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=303   batch=110  avg=2.75 termin=7
+2026-10-26 10:51:48,140 [INFO] fix_rebatch_all_agen:   KAPUK                          SEBELUM rows=658   batch=82   avg=8.02
+2026-10-26 10:51:48,143 [WARNING] fix_rebatch_all_agen:     ⚠ customer '': rows=50 batch=38 avg=1.32 (indikasi over-segmentation)
+2026-10-26 10:51:48,185 [INFO] src.services.derive_worker: derive_agen(KAPUK): memakai termin 15 hari dari DB (user override).
+2026-10-26 10:51:48,968 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=658   batch=82   avg=8.02 termin=15
+2026-10-26 10:51:48,972 [WARNING] fix_rebatch_all_agen:     ⚠ customer '' MASIH over-segmented: rows=50 batch=38 avg=1.32
+2026-10-26 10:51:48,976 [INFO] fix_rebatch_all_agen:   KEBAYORAN LAMA                 SEBELUM rows=946   batch=54   avg=17.52
+2026-10-26 10:51:49,062 [INFO] src.services.derive_worker: derive_agen(KEBAYORAN LAMA): memakai termin 45 hari dari DB (user override).
+2026-10-26 10:51:49,997 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=946   batch=55   avg=17.20 termin=45
+2026-10-26 10:51:50,005 [INFO] fix_rebatch_all_agen:   KEBON JERUK                    SEBELUM rows=455   batch=83   avg=5.48
+2026-10-26 10:51:50,042 [INFO] src.services.derive_worker: derive_agen(KEBON JERUK): memakai termin 7 hari dari DB (user override).
+2026-10-26 10:51:50,480 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=455   batch=78   avg=5.83 termin=7
+2026-10-26 10:51:50,486 [INFO] fix_rebatch_all_agen:   KEMANGGISAN BARU               SEBELUM rows=330   batch=28   avg=11.79
+2026-10-26 10:51:50,517 [INFO] src.services.derive_worker: derive_agen(KEMANGGISAN BARU): memakai termin 30 hari dari DB (user override).
+2026-10-26 10:51:50,852 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=330   batch=26   avg=12.69 termin=30
+2026-10-26 10:51:50,858 [INFO] fix_rebatch_all_agen:   KEMANGGISAN LAMA               SEBELUM rows=273   batch=231  avg=1.18
+2026-10-26 10:51:50,862 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KEMANGGISAN LAMA': rows=273 batch=231 avg=1.18 (indikasi over-segmentation)
+2026-10-26 10:51:50,896 [INFO] src.services.derive_worker: derive_agen(KEMANGGISAN LAMA): memakai termin 3 hari dari DB (user override).
+2026-10-26 10:51:51,566 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=273   batch=230  avg=1.19 termin=3
+2026-10-26 10:51:51,570 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KEMANGGISAN LAMA' MASIH over-segmented: rows=273 batch=230 avg=1.19
+2026-10-26 10:51:51,572 [INFO] fix_rebatch_all_agen:   KEMBANGAN BARU 1               SEBELUM rows=310   batch=54   avg=5.74
+2026-10-26 10:51:51,607 [INFO] src.services.derive_worker: derive_agen(KEMBANGAN BARU 1): memakai termin 7 hari dari DB (user override).
+2026-10-26 10:51:51,909 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=310   batch=52   avg=5.96 termin=7
+2026-10-26 10:51:51,915 [INFO] fix_rebatch_all_agen:   KEMBANGAN BARU HAMBALI         SEBELUM rows=482   batch=97   avg=4.97
+2026-10-26 10:51:51,962 [INFO] src.services.derive_worker: derive_agen(KEMBANGAN BARU HAMBALI): memakai termin 7 hari dari DB (user override).
+2026-10-26 10:51:52,444 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=482   batch=106  avg=4.55 termin=7
+2026-10-26 10:51:52,451 [INFO] fix_rebatch_all_agen:   KEMBANGAN LAMA                 SEBELUM rows=311   batch=209  avg=1.49
+2026-10-26 10:51:52,455 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KEMBANGAN LAMA': rows=304 batch=209 avg=1.45 (indikasi over-segmentation)
+2026-10-26 10:51:52,477 [INFO] src.services.derive_worker: derive_agen(KEMBANGAN LAMA): memakai termin 7 hari dari DB (user override).
+2026-10-26 10:51:53,147 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=311   batch=207  avg=1.50 termin=7
+2026-10-26 10:51:53,152 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KEMBANGAN LAMA' MASIH over-segmented: rows=304 batch=207 avg=1.47
+2026-10-26 10:51:53,155 [INFO] fix_rebatch_all_agen:   KOMPLEK GARUDA ALI             SEBELUM rows=304   batch=46   avg=6.61
+2026-10-26 10:51:53,189 [INFO] src.services.derive_worker: derive_agen(KOMPLEK GARUDA ALI): memakai termin 7 hari dari DB (user override).
+2026-10-26 10:51:53,497 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=304   batch=41   avg=7.41 termin=7
+2026-10-26 10:51:53,500 [INFO] fix_rebatch_all_agen:   KOMPLEK GARUDA ALI 2           SEBELUM rows=304   batch=280  avg=1.09
+2026-10-26 10:51:53,502 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KOMPLEK GARUDA ALI 2': rows=304 batch=280 avg=1.09 (indikasi over-segmentation)
+2026-10-26 10:51:53,521 [INFO] src.services.derive_worker: derive_agen(KOMPLEK GARUDA ALI 2): memakai termin 7 hari dari DB (user override).
+2026-10-26 10:51:54,303 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=304   batch=277  avg=1.10 termin=7
+2026-10-26 10:51:54,307 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KOMPLEK GARUDA ALI 2' MASIH over-segmented: rows=304 batch=277 avg=1.10
+2026-10-26 10:51:54,310 [INFO] fix_rebatch_all_agen:   Kopi Pilano                    SEBELUM rows=203   batch=158  avg=1.28
+2026-10-26 10:51:54,313 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KOPI PILANO': rows=203 batch=158 avg=1.28 (indikasi over-segmentation)
+2026-10-26 10:51:54,333 [INFO] src.services.derive_worker: derive_agen(Kopi Pilano): memakai termin 90 hari dari DB (user override).
+2026-10-26 10:51:54,823 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=203   batch=158  avg=1.28 termin=90
+2026-10-26 10:51:54,826 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KOPI PILANO' MASIH over-segmented: rows=203 batch=158 avg=1.28
+2026-10-26 10:51:54,829 [INFO] fix_rebatch_all_agen:   M1                             SEBELUM rows=244   batch=91   avg=2.68
+2026-10-26 10:51:54,831 [WARNING] fix_rebatch_all_agen:     ⚠ customer '': rows=76 batch=43 avg=1.77 (indikasi over-segmentation)
+2026-10-26 10:51:54,862 [INFO] src.services.derive_worker: derive_agen(M1): memakai termin 7 hari dari DB (user override).
+2026-10-26 10:51:55,201 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=244   batch=87   avg=2.80 termin=7
+2026-10-26 10:51:55,204 [WARNING] fix_rebatch_all_agen:     ⚠ customer '' MASIH over-segmented: rows=76 batch=43 avg=1.77
+2026-10-26 10:51:55,207 [INFO] fix_rebatch_all_agen:   Menceng 1                      SEBELUM rows=304   batch=276  avg=1.10
+2026-10-26 10:51:55,211 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'MENCENG 1': rows=304 batch=276 avg=1.10 (indikasi over-segmentation)
+2026-10-26 10:51:55,238 [INFO] src.services.derive_worker: derive_agen(Menceng 1): memakai termin 15 hari dari DB (user override).
+2026-10-26 10:51:55,997 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=304   batch=276  avg=1.10 termin=15
+2026-10-26 10:51:56,001 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'MENCENG 1' MASIH over-segmented: rows=304 batch=276 avg=1.10
+2026-10-26 10:51:56,004 [INFO] fix_rebatch_all_agen:   MENCENG 3                      SEBELUM rows=325   batch=42   avg=7.74
+2026-10-26 10:51:56,040 [INFO] src.services.derive_worker: derive_agen(MENCENG 3): memakai termin 14 hari dari DB (user override).
+2026-10-26 10:51:56,421 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=325   batch=41   avg=7.93 termin=14
+2026-10-26 10:51:56,426 [INFO] fix_rebatch_all_agen:   MENCENG 5                      SEBELUM rows=325   batch=31   avg=10.48
+2026-10-26 10:51:56,457 [INFO] src.services.derive_worker: derive_agen(MENCENG 5): memakai termin 14 hari dari DB (user override).
+2026-10-26 10:51:56,669 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=325   batch=26   avg=12.50 termin=14
+2026-10-26 10:51:56,673 [INFO] fix_rebatch_all_agen:   MIE GACOAN KAMLAY              SEBELUM rows=310   batch=11   avg=28.18
+2026-10-26 10:51:56,694 [INFO] src.services.derive_worker: derive_agen(MIE GACOAN KAMLAY): memakai termin 30 hari dari DB (user override).
+2026-10-26 10:51:56,993 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=310   batch=16   avg=19.38 termin=30
+2026-10-26 10:51:57,000 [INFO] fix_rebatch_all_agen:   NAWI                           SEBELUM rows=316   batch=36   avg=8.78
+2026-10-26 10:51:57,046 [INFO] src.services.derive_worker: derive_agen(NAWI): memakai termin 15 hari dari DB (user override).
+2026-10-26 10:51:57,515 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=316   batch=32   avg=9.88 termin=15
+2026-10-26 10:51:57,522 [INFO] fix_rebatch_all_agen:   OIP                            SEBELUM rows=736   batch=310  avg=2.37
+2026-10-26 10:51:57,527 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'VILLA': rows=90 batch=80 avg=1.12 (indikasi over-segmentation)
+2026-10-26 10:51:57,587 [INFO] src.services.derive_worker: derive_agen(OIP): memakai termin 3 hari dari DB (user override).
+2026-10-26 10:51:58,686 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=736   batch=307  avg=2.40 termin=3
+2026-10-26 10:51:58,690 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'VILLA' MASIH over-segmented: rows=90 batch=80 avg=1.12
+2026-10-26 10:51:58,693 [INFO] fix_rebatch_all_agen:   OIP AMBIL                      SEBELUM rows=317   batch=145  avg=2.19
+2026-10-26 10:51:58,793 [INFO] src.services.derive_worker: derive_agen(OIP AMBIL): memakai termin 3 hari dari DB (user override).
+2026-10-26 10:51:59,307 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=317   batch=144  avg=2.20 termin=3
+2026-10-26 10:51:59,314 [INFO] fix_rebatch_all_agen:   Otista                         SEBELUM rows=351   batch=232  avg=1.51
+2026-10-26 10:51:59,317 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'OTISTA': rows=351 batch=232 avg=1.51 (indikasi over-segmentation)
+2026-10-26 10:51:59,349 [INFO] src.services.derive_worker: derive_agen(Otista): memakai termin 30 hari dari DB (user override).
+2026-10-26 10:52:00,043 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=351   batch=231  avg=1.52 termin=30
+2026-10-26 10:52:00,047 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'OTISTA' MASIH over-segmented: rows=351 batch=231 avg=1.52
+2026-10-26 10:52:00,051 [INFO] fix_rebatch_all_agen:   PAK MAKSUM                     SEBELUM rows=387   batch=167  avg=2.32
+2026-10-26 10:52:00,056 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KEBAYORAN': rows=89 batch=45 avg=1.98 (indikasi over-segmentation)
+2026-10-26 10:52:00,056 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'ULUJAMI': rows=89 batch=50 avg=1.78 (indikasi over-segmentation)
+2026-10-26 10:52:00,107 [INFO] src.services.derive_worker: derive_agen(PAK MAKSUM): memakai termin 7 hari dari DB (user override).
+2026-10-26 10:52:00,745 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=387   batch=157  avg=2.46 termin=7
+2026-10-26 10:52:00,749 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'ULUJAMI' MASIH over-segmented: rows=89 batch=49 avg=1.82
+2026-10-26 10:52:00,752 [INFO] fix_rebatch_all_agen:   PAK OVRAL                      SEBELUM rows=997   batch=28   avg=35.61
+2026-10-26 10:52:00,831 [INFO] src.services.derive_worker: derive_agen(PAK OVRAL): memakai termin 30 hari dari DB (user override).
+2026-10-26 10:52:01,460 [WARNING] src.services.derive_worker: [FIFO-CONFLICT] batch_id=PAK OVRAL-0118: source LUNAS tapi FIFO outstanding=34736000.00. Periksa data spreadsheet.
+2026-10-26 10:52:01,504 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=997   batch=25   avg=39.88 termin=30
+2026-10-26 10:52:01,511 [INFO] fix_rebatch_all_agen:   PETAMBURAN 2                   SEBELUM rows=31    batch=2    avg=15.50
+2026-10-26 10:52:01,526 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN 2): memakai termin 30 hari dari DB (user override).
+2026-10-26 10:52:01,584 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=31    batch=2    avg=15.50 termin=30
+2026-10-26 10:52:01,589 [INFO] fix_rebatch_all_agen:   Petamburan 2 murni             SEBELUM rows=213   batch=31   avg=6.87
+2026-10-26 10:52:01,618 [INFO] src.services.derive_worker: derive_agen(Petamburan 2 murni): memakai termin 15 hari dari DB (user override).
+2026-10-26 10:52:01,930 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=213   batch=27   avg=7.89 termin=15
+2026-10-26 10:52:01,936 [INFO] fix_rebatch_all_agen:   PETAMBURAN 2 SEJUK             SEBELUM rows=74    batch=5    avg=14.80
+2026-10-26 10:52:01,954 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN 2 SEJUK): memakai termin 30 hari dari DB (user override).
+2026-10-26 10:52:02,062 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=74    batch=5    avg=14.80 termin=30
+2026-10-26 10:52:02,067 [INFO] fix_rebatch_all_agen:   PETAMBURAN 3                   SEBELUM rows=31    batch=2    avg=15.50
+2026-10-26 10:52:02,081 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN 3): memakai termin 30 hari dari DB (user override).
+2026-10-26 10:52:02,141 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=31    batch=2    avg=15.50 termin=30
+2026-10-26 10:52:02,146 [INFO] fix_rebatch_all_agen:   PETAMBURAN 3 SEJUK             SEBELUM rows=307   batch=37   avg=8.30
+2026-10-26 10:52:02,182 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN 3 SEJUK): memakai termin 30 hari dari DB (user override).
+2026-10-26 10:52:02,695 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=307   batch=51   avg=6.02 termin=30
+2026-10-26 10:52:02,702 [INFO] fix_rebatch_all_agen:   PETAMBURAN A                   SEBELUM rows=647   batch=58   avg=11.16
+2026-10-26 10:52:02,763 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN A): memakai termin 14 hari dari DB (user override).
+2026-10-26 10:52:03,489 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=647   batch=54   avg=11.98 termin=14
+2026-10-26 10:52:03,496 [INFO] fix_rebatch_all_agen:   PETAMBURAN B                   SEBELUM rows=305   batch=53   avg=5.75
+2026-10-26 10:52:03,532 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN B): memakai termin 7 hari dari DB (user override).
+2026-10-26 10:52:03,790 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=305   batch=47   avg=6.49 termin=7
+2026-10-26 10:52:03,794 [INFO] fix_rebatch_all_agen:   Ps baru                        SEBELUM rows=194   batch=154  avg=1.26
+2026-10-26 10:52:03,796 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'PS BARU': rows=194 batch=154 avg=1.26 (indikasi over-segmentation)
+2026-10-26 10:52:03,810 [INFO] src.services.derive_worker: derive_agen(Ps baru): memakai termin 90 hari dari DB (user override).
+2026-10-26 10:52:04,155 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=194   batch=154  avg=1.26 termin=90
+2026-10-26 10:52:04,159 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'PS BARU' MASIH over-segmented: rows=194 batch=154 avg=1.26
+2026-10-26 10:52:04,162 [INFO] fix_rebatch_all_agen:   Puspitex                       SEBELUM rows=293   batch=22   avg=13.32
+2026-10-26 10:52:04,201 [INFO] src.services.derive_worker: derive_agen(Puspitex): memakai termin 14 hari dari DB (user override).
+2026-10-26 10:52:04,564 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=293   batch=24   avg=12.21 termin=14
+2026-10-26 10:52:04,571 [INFO] fix_rebatch_all_agen:   RAWA BOKOR                     SEBELUM rows=365   batch=290  avg=1.26
+2026-10-26 10:52:04,576 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KEMANGGISAN 3': rows=120 batch=96 avg=1.25 (indikasi over-segmentation)
+2026-10-26 10:52:04,576 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'MENCENG 4': rows=120 batch=96 avg=1.25 (indikasi over-segmentation)
+2026-10-26 10:52:04,576 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'RAWA BOKOR': rows=120 batch=96 avg=1.25 (indikasi over-segmentation)
+2026-10-26 10:52:04,611 [INFO] src.services.derive_worker: derive_agen(RAWA BOKOR): memakai termin 30 hari dari DB (user override).
+2026-10-26 10:52:05,516 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=365   batch=290  avg=1.26 termin=30
+2026-10-26 10:52:05,520 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KEMANGGISAN 3' MASIH over-segmented: rows=120 batch=96 avg=1.25
+2026-10-26 10:52:05,520 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'MENCENG 4' MASIH over-segmented: rows=120 batch=96 avg=1.25
+2026-10-26 10:52:05,520 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'RAWA BOKOR' MASIH over-segmented: rows=120 batch=96 avg=1.25
+2026-10-26 10:52:05,521 [INFO] fix_rebatch_all_agen:   RAWA BOKOR                     SEBELUM rows=1228  batch=0    avg=0.00
+2026-10-26 10:52:05,548 [INFO] src.services.derive_worker: derive_agen(RAWA BOKOR): memakai termin 30 hari dari DB (user override).
+2026-10-26 10:52:06,282 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=1228  batch=0    avg=0.00 termin=30
+2026-10-26 10:52:06,288 [INFO] fix_rebatch_all_agen:   RS MITRA                       SEBELUM rows=354   batch=66   avg=5.36
+2026-10-26 10:52:06,319 [INFO] src.services.derive_worker: derive_agen(RS MITRA): memakai termin 30 hari dari DB (user override).
+2026-10-26 10:52:06,750 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=354   batch=67   avg=5.28 termin=30
+2026-10-26 10:52:06,754 [INFO] fix_rebatch_all_agen:   SENO                           SEBELUM rows=355   batch=24   avg=14.79
+2026-10-26 10:52:06,782 [INFO] src.services.derive_worker: derive_agen(SENO): memakai termin 15 hari dari DB (user override).
+2026-10-26 10:52:07,021 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=355   batch=20   avg=17.75 termin=15
+2026-10-26 10:52:07,027 [INFO] fix_rebatch_all_agen:   SETIABUDI                      SEBELUM rows=349   batch=234  avg=1.49
+2026-10-26 10:52:07,031 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'SETIABUDI': rows=348 batch=234 avg=1.49 (indikasi over-segmentation)
+2026-10-26 10:52:07,058 [INFO] src.services.derive_worker: derive_agen(SETIABUDI): memakai termin 30 hari dari DB (user override).
+2026-10-26 10:52:07,569 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=349   batch=230  avg=1.52 termin=30
+2026-10-26 10:52:07,573 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'SETIABUDI' MASIH over-segmented: rows=348 batch=230 avg=1.51
+2026-10-26 10:52:07,575 [INFO] fix_rebatch_all_agen:   SEWAN                          SEBELUM rows=319   batch=90   avg=3.54
+2026-10-26 10:52:07,609 [INFO] src.services.derive_worker: derive_agen(SEWAN): memakai termin 7 hari dari DB (user override).
+2026-10-26 10:52:07,929 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=319   batch=80   avg=3.99 termin=7
+2026-10-26 10:52:07,936 [INFO] fix_rebatch_all_agen:   SLIPI BARU                     SEBELUM rows=1171  batch=379  avg=3.09
+2026-10-26 10:52:07,998 [INFO] src.services.derive_worker: derive_agen(SLIPI BARU): memakai termin 7 hari dari DB (user override).
+2026-10-26 10:52:09,200 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=1171  batch=361  avg=3.24 termin=7
+2026-10-26 10:52:09,209 [INFO] fix_rebatch_all_agen:   Sollmarina                     SEBELUM rows=190   batch=8    avg=23.75
+2026-10-26 10:52:09,235 [INFO] src.services.derive_worker: derive_agen(Sollmarina): memakai termin 30 hari dari DB (user override).
+2026-10-26 10:52:09,433 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=190   batch=9    avg=21.11 termin=30
+2026-10-26 10:52:09,437 [INFO] fix_rebatch_all_agen:   SRENGSENG 2                    SEBELUM rows=302   batch=56   avg=5.39
+2026-10-26 10:52:09,466 [INFO] src.services.derive_worker: derive_agen(SRENGSENG 2): memakai termin 30 hari dari DB (user override).
+2026-10-26 10:52:09,753 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=302   batch=50   avg=6.04 termin=30
+2026-10-26 10:52:09,759 [INFO] fix_rebatch_all_agen:   TAMBORA                        SEBELUM rows=1175  batch=335  avg=3.51
+2026-10-26 10:52:09,764 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'PORIS BARU': rows=61 batch=47 avg=1.30 (indikasi over-segmentation)
+2026-10-26 10:52:09,849 [INFO] src.services.derive_worker: derive_agen(TAMBORA): memakai termin 7 hari dari DB (user override).
+2026-10-26 10:52:11,466 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=1175  batch=307  avg=3.83 termin=7
+2026-10-26 10:52:11,473 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'PORIS BARU' MASIH over-segmented: rows=61 batch=41 avg=1.49
+2026-10-26 10:52:11,475 [INFO] fix_rebatch_all_agen:   TEBET                          SEBELUM rows=1125  batch=0    avg=0.00
+2026-10-26 10:52:11,546 [INFO] src.services.derive_worker: derive_agen(TEBET): memakai termin 7 hari dari DB (user override).
+2026-10-26 10:52:11,610 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=1125  batch=0    avg=0.00 termin=7
+2026-10-26 10:52:11,616 [INFO] fix_rebatch_all_agen:   THAMRINE CITY                  SEBELUM rows=227   batch=31   avg=7.32
+2026-10-26 10:52:11,652 [INFO] src.services.derive_worker: derive_agen(THAMRINE CITY): memakai termin 15 hari dari DB (user override).
+2026-10-26 10:52:11,861 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=227   batch=14   avg=16.21 termin=15
+2026-10-26 10:52:11,866 [INFO] fix_rebatch_all_agen:   THAMRINE DEPAN                 SEBELUM rows=365   batch=25   avg=14.60
+2026-10-26 10:52:11,898 [INFO] src.services.derive_worker: derive_agen(THAMRINE DEPAN): memakai termin 30 hari dari DB (user override).
+2026-10-26 10:52:12,160 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=365   batch=21   avg=17.38 termin=30
+2026-10-26 10:52:12,165 [INFO] fix_rebatch_all_agen:   THOMAS                         SEBELUM rows=279   batch=47   avg=5.94
+2026-10-26 10:52:12,191 [INFO] src.services.derive_worker: derive_agen(THOMAS): memakai termin 30 hari dari DB (user override).
+2026-10-26 10:52:12,412 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=279   batch=56   avg=4.98 termin=30
+2026-10-26 10:52:12,414 [INFO] fix_rebatch_all_agen: ============================================================
+2026-10-26 10:52:12,414 [INFO] fix_rebatch_all_agen: SELESAI: 74 agen ok, 0 agen gagal.
+2026-10-26 10:52:12,414 [INFO] fix_rebatch_all_agen:   Suspicious per-customer sebelum: 28, sesudah: 27
+2026-10-26 10:52:12,414 [INFO] fix_rebatch_all_agen: ============================================================
+2026-10-26 10:52:12,414 [INFO] fix_rebatch_all_agen: Langkah berikutnya: jalankan verifikasi.
+2026-10-26 10:52:12,414 [INFO] fix_rebatch_all_agen:   python -m scripts.verify_batching_staging_master "<AGEN>"
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.verify_r2_r21_r3
+======================================================================
+[A] SYNTHETIC TEST — algoritma R2 / R2.1 / R3
+======================================================================
+  R2.1 Januari  termin=7  sizes=[7, 7, 7, 10]  expected=[7, 7, 7, 10]  [OK]
+  R2.1 Februari termin=7  sizes=[7, 7, 7, 7]  expected=[7, 7, 7, 7]  [OK]
+  R2.1 April    termin=7  sizes=[7, 7, 7, 9]  expected=[7, 7, 7, 9]  [OK]
+  R2.1 Januari  termin=10 sizes=[10, 10, 11]  expected=[10, 10, 11]  [OK]
+  R3 override R2 (May)    sizes=[4, 4]  expected=[4, 4]  [OK]
+  R2 normal  Feb termin=3  sizes=[3, 3, 3, 3, 3, 3, 3, 3, 4]  (last batch boleh < 3 karena akhir bulan/sisa)
+
+  Total SYNTHETIC FAIL: 0
+
+======================================================================
+[B] DB STRUCTURAL TEST — batch terhadap termin_hari & akhir bulan
+======================================================================
+  [FAIL size] ACONG GROUP-0675 n=9 > term=7
+  [FAIL cross-month] ACONG GROUP-0237 2026-01-30..2026-02-05
+  [FAIL cross-month] ACONG GROUP-0443 2026-01-30..2026-02-05
+  [FAIL cross-month] ACONG GROUP-0324 2026-01-30..2026-02-05
+  [FAIL cross-month] ACONG GROUP-0242 2026-02-28..2026-03-06
+  [FAIL cross-month] ACONG GROUP-0448 2026-02-28..2026-03-06
+  [FAIL size] ACONG GROUP-0684 n=10 > term=7
+  [FAIL size] ACONG GROUP-0689 n=9 > term=7
+  [FAIL size] ACONG GROUP-0693 n=10 > term=7
+  [FAIL size] ACONG GROUP-0697 n=9 > term=7
+  [FAIL R2.1] AHO-0076 ts=2026-11-23 expected=2026-11-30 (term=15, n=1)
+  [FAIL R2.1] ALAZOM-0072 ts=2026-09-04 expected=2026-09-30 (term=15, n=4)
+  [FAIL R2.1] BETAWI ( RUKO )-0245 ts=2025-10-07 expected=2025-10-31 (term=7, n=7)
+  [FAIL R2.1] BETAWI ( RUKO )-0361 ts=2025-10-07 expected=2025-10-31 (term=7, n=7)
+  [FAIL R2.1] BETAWI ( RUKO )-0324 ts=2025-10-07 expected=2025-10-31 (term=7, n=7)
+
+  Diperiksa: 17822 batch
+  FAIL cross-month  : 1693
+  FAIL normal-size  : 323
+  FAIL R2.1 akhir   : 53
+
+======================================================================
+EXIT 1 — 2069 kegagalan.
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -c "
+from datetime import timedelta
+from sqlalchemy import text
+from src.database.connection import pg_engine
+with pg_engine.connect() as c:
+    rows = c.execute(text('''
+        SELECT bs.batch_id, bs.jatuh_tempo,
+               b.tanggal_selesai, b.termin_hari, a.duedate
+          FROM transaksi.batch_summary bs
+          JOIN transaksi.batch b ON b.batch_id = bs.batch_id
+          JOIN transaksi.agen  a ON a.nama_agen = b.nama_agen
+    ''')).fetchall()
+bad = 0
+for bid, jt, ts, term, due in rows:
+    if ts is None or term is None:
+        continue
+    expected = ts + timedelta(days=int(term) + int(due or 0))
+    if jt != expected:
+        bad += 1
+        if bad <= 5:
+            print(f'FAIL {bid}: got={jt} expected={expected}')
+print(f'total={len(rows)} mismatch={bad}')
+"
+FAIL RS MITRA-0178: got=2026-01-31 expected=2026-03-08
+FAIL RS MITRA-0179: got=2026-03-02 expected=2026-04-07
+FAIL RS MITRA-0180: got=2026-04-01 expected=2026-05-07
+FAIL RS MITRA-0181: got=2026-05-01 expected=2026-06-06
+FAIL RS MITRA-0182: got=2026-05-31 expected=2026-07-06
+total=17822 mismatch=3921
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.verify_audit_r3_r2
+=== Verifikasi Patch 1: R3 Reset ===
+OK: _reset helper ada dan berfungsi
+OK: derive_batch_records menghasilkan 3 batch
+
+=== Verifikasi Patch 2: Due Date Pakai Duedate ===
+FAIL: 3921 batch jatuh_tempo tidak konsisten
+  KEBAYORAN LAMA-0001: got=2026-02-15 expected=2026-04-07
+  KEBAYORAN LAMA-0002: got=2026-04-01 expected=2026-05-22
+  KEBAYORAN LAMA-0003: got=2026-05-16 expected=2026-07-06
+  KEBAYORAN LAMA-0004: got=2026-06-30 expected=2026-08-20
+  KEBAYORAN LAMA-0005: got=2026-08-14 expected=2026-10-04
+
+=== Verifikasi Patch 3: Status Service ===
+OK: status service mendukung BUKAN_INVOICE, LEBIH_BAYAR, LUNAS
+
+==================================================
+TOTAL FAIL: 1
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.verify_fifo_strict
+
+[FAIL] ACONG GROUP / 'ACONG AMBIL'  batches=207 (real=166, empty=41)
+  I1: younger paid setelah pool habis: [(48, 48), (48, 48)]
+  I2: older unpaid dilewati: [(46, 47), (46, 47), (46, 47)]
+
+[FAIL] ACONG GROUP / 'ACONG KIRIM'  batches=185 (real=169, empty=16)
+  I1: younger paid setelah pool habis: [(44, 44), (44, 45), (44, 46)]
+  I2: older unpaid dilewati: [(43, 44), (43, 45)]
+
+[FAIL] BETAWI ( RUKO ) / 'BETAWI ( RUKO )'  batches=156 (real=89, empty=67)
+  I2: older unpaid dilewati: [(42, 42)]
+
+[FAIL] BETAWI ( RUKO ) / 'TAMAN ROYAL/GONDRONG'  batches=165 (real=91, empty=74)
+  I1: younger paid setelah pool habis: [(48, 49), (48, 50), (48, 51)]
+  I2: older unpaid dilewati: [(47, 48), (47, 49), (47, 50)]
+
+[FAIL] CENGKARENG 2 / 'CENGKARENG 2'  batches=104 (real=51, empty=53)
+  I1: younger paid setelah pool habis: [(46, 46), (46, 47), (47, 47)]
+  I2: older unpaid dilewati: [(45, 45), (45, 46)]
+
+[FAIL] CHARLES / 'CHARLES'  batches=102 (real=60, empty=42)
+  I2: older unpaid dilewati: [(29, 29)]
+
+[FAIL] CIPONDOH GROUP / 'CILEDUG'  batches=71 (real=61, empty=10)
+  I1: younger paid setelah pool habis: [(19, 19)]
+  I2: older unpaid dilewati: [(18, 18)]
+
+[FAIL] CIPONDOH GROUP / 'CILEDUG 2'  batches=80 (real=64, empty=16)
+  I1: younger paid setelah pool habis: [(22, 22), (22, 23), (22, 24)]
+  I2: older unpaid dilewati: [(20, 20), (20, 21), (20, 22)]
+
+[FAIL] CIPONDOH GROUP / 'CIPONDOH'  batches=69 (real=65, empty=4)
+  I1: younger paid setelah pool habis: [(19, 19), (19, 20), (19, 20)]
+  I2: older unpaid dilewati: [(18, 18), (18, 19)]
+
+[FAIL] CIPONDOH GROUP / 'PEREMPATAN CILEDUG'  batches=77 (real=66, empty=11)
+  I1: younger paid setelah pool habis: [(21, 21), (21, 22), (21, 23)]
+  I2: older unpaid dilewati: [(20, 21), (20, 22)]
+
+[FAIL] DADAP / 'DADAP'  batches=146 (real=124, empty=22)
+  I1: younger paid setelah pool habis: [(41, 42), (41, 42), (41, 43)]
+  I2: older unpaid dilewati: [(41, 42), (41, 42), (41, 43)]
+
+[FAIL] DUMPIT / 'DUMPIT'  batches=123 (real=12, empty=111)
+  I1: younger paid setelah pool habis: [(31, 32), (32, 32)]
+
+[FAIL] DURI KOSAMBI / 'DURI KOSAMBI'  batches=130 (real=46, empty=84)
+  I1: younger paid setelah pool habis: [(30, 30), (30, 31), (30, 32)]
+  I2: older unpaid dilewati: [(29, 30), (29, 31)]
+
+[FAIL] GRAHA / 'GRAHA'  batches=63 (real=59, empty=4)
+  I1: younger paid setelah pool habis: [(27, 27), (27, 28), (28, 28)]
+  I2: older unpaid dilewati: [(27, 27)]
+
+[FAIL] Group Maksum / 'MAKSUM'  batches=50 (real=40, empty=10)
+  I2: older unpaid dilewati: [(8, 8)]
+
+[FAIL] Group Maksum / 'ULULZAMI'  batches=48 (real=40, empty=8)
+  I1: younger paid setelah pool habis: [(9, 9), (9, 9)]
+
+[FAIL] HAUS / 'HAUS CIKUPA'  batches=39 (real=23, empty=16)
+  I1: younger paid setelah pool habis: [(9, 9), (9, 9), (9, 9)]
+
+[FAIL] JOGLO / 'JOGLO'  batches=131 (real=83, empty=48)
+  I1: younger paid setelah pool habis: [(44, 45)]
+  I2: older unpaid dilewati: [(43, 44)]
+
+[FAIL] JUS ANTARA / 'JUS ANTARA MERUYA'  batches=24 (real=20, empty=4)
+  I1: younger paid setelah pool habis: [(9, 9)]
+
+[FAIL] KAPUK / 'KAPUK 3'  batches=43 (real=43, empty=0)
+  I1: younger paid setelah pool habis: [(21, 22)]
+  I2: older unpaid dilewati: [(20, 20), (20, 21)]
+
+[FAIL] KEBAYORAN LAMA / 'KEBAYORAN LAMA'  batches=279 (real=267, empty=12)
+  I1: younger paid setelah pool habis: [(7, 7), (7, 7), (7, 7)]
+  I2: older unpaid dilewati: [(4, 4), (4, 4), (4, 4)]
+
+[FAIL] KEBAYORAN LAMA / 'KEMANG'  batches=188 (real=188, empty=0)
+  I1: younger paid setelah pool habis: [(5, 5), (5, 5), (5, 5)]
+  I2: older unpaid dilewati: [(2, 2), (2, 2), (2, 2)]
+
+[FAIL] KEBAYORAN LAMA / 'PETAMBURAN 2 BOX A'  batches=195 (real=195, empty=0)
+  I1: younger paid setelah pool habis: [(5, 5), (5, 5), (5, 5)]
+  I2: older unpaid dilewati: [(2, 2), (2, 2), (2, 2)]
+
+[FAIL] KEBAYORAN LAMA / 'SLIPI'  batches=201 (real=195, empty=6)
+  I1: younger paid setelah pool habis: [(5, 5), (5, 5), (5, 5)]
+  I2: older unpaid dilewati: [(2, 2), (2, 2), (2, 2)]
+
+[FAIL] KEBON JERUK / 'KEBON JERUK'  batches=244 (real=129, empty=115)
+  I1: younger paid setelah pool habis: [(44, 44), (44, 44)]
+
+[FAIL] KEMANGGISAN BARU / 'KEMANGGISAN BARU'  batches=54 (real=22, empty=32)
+  I1: younger paid setelah pool habis: [(10, 10), (10, 11)]
+  I2: older unpaid dilewati: [(9, 9), (9, 10)]
+
+[FAIL] KEMBANGAN BARU 1 / 'KEMBANGAN BARU 1'  batches=106 (real=89, empty=17)
+  I1: younger paid setelah pool habis: [(43, 43), (43, 44), (43, 45)]
+  I2: older unpaid dilewati: [(43, 43), (43, 44)]
+
+[FAIL] KEMBANGAN BARU HAMBALI / 'KEMBANGAN BARU HAMBALI'  batches=2058 (real=1884, empty=174)
+  I1: younger paid setelah pool habis: [(63, 63), (63, 63), (63, 63)]
+  I2: older unpaid dilewati: [(63, 63), (63, 63), (63, 63)]
+
+[FAIL] KOMPLEK GARUDA ALI / 'KOMPLEK GARUDA ALI'  batches=87 (real=84, empty=3)
+  I1: younger paid setelah pool habis: [(41, 42)]
+  I2: older unpaid dilewati: [(41, 42)]
+
+[FAIL] M1 / 'M1'  batches=92 (real=38, empty=54)
+  I1: younger paid setelah pool habis: [(15, 15)]
+  I2: older unpaid dilewati: [(14, 14), (14, 15)]
+
+[FAIL] MAMPANG / 'MAMPANG'  batches=121 (real=60, empty=61)
+  I2: older unpaid dilewati: [(19, 19), (19, 20), (19, 20)]
+
+[FAIL] MENCENG 3 / 'MENCENG 3'  batches=88 (real=41, empty=47)
+  I2: older unpaid dilewati: [(40, 40)]
+
+[FAIL] MENCENG 5 / 'MENCENG 5'  batches=255 (real=241, empty=14)
+  I1: younger paid setelah pool habis: [(21, 21), (21, 21), (21, 22)]
+  I2: older unpaid dilewati: [(20, 20), (20, 20), (20, 21)]
+
+[FAIL] MIE GACOAN KAMLAY / 'MIE GACOAN KAMLAY'  batches=38 (real=32, empty=6)
+  I1: younger paid setelah pool habis: [(10, 10)]
+
+[FAIL] OIP / 'OIP JATIMULYA'  batches=339 (real=320, empty=19)
+  I1: younger paid setelah pool habis: [(94, 94)]
+  I2: older unpaid dilewati: [(93, 93), (93, 93)]
+
+[FAIL] PAK OVRAL / 'SUNARDI'  batches=26 (real=23, empty=3)
+  I1: younger paid setelah pool habis: [(11, 11)]
+  I2: older unpaid dilewati: [(10, 10)]
+
+[FAIL] PETAMBURAN B / 'PETAMBURAN B'  batches=100 (real=81, empty=19)
+  I1: younger paid setelah pool habis: [(46, 46), (46, 47)]
+  I2: older unpaid dilewati: [(45, 45), (45, 46)]
+
+[FAIL] Puspitex / 'PUSPITEX'  batches=99 (real=83, empty=16)
+  I1: younger paid setelah pool habis: [(18, 18), (18, 19), (18, 20)]
+  I2: older unpaid dilewati: [(17, 17), (17, 18), (17, 19)]
+
+[FAIL] RS MITRA / 'RS MITRA'  batches=397 (real=210, empty=187)
+  I1: younger paid setelah pool habis: [(9, 21), (9, 21), (9, 22)]
+  I2: older unpaid dilewati: [(8, 21), (8, 21), (8, 22)]
+
+[FAIL] Sollmarina / 'SOLLMARINA'  batches=17 (real=15, empty=2)
+  I1: younger paid setelah pool habis: [(6, 6)]
+  I2: older unpaid dilewati: [(5, 5), (5, 6)]
+
+[FAIL] THOMAS / 'THOMAS'  batches=103 (real=14, empty=89)
+  I1: younger paid setelah pool habis: [(45, 52), (45, 53), (46, 52)]
+  I2: older unpaid dilewati: [(44, 52)]
+
+=== 129 grup diperiksa; 41 FAIL ===
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ 
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.diagnose_due_date
+======================================================================
+[1] Formula di `_materialize_batch_summary` (disk)
+======================================================================
+  OK : formula BARU (tanggal_selesai + termin + duedate)
+
+======================================================================
+[2] Sampel mismatch: batch_summary.jatuh_tempo vs formula
+======================================================================
+  Total baris        : 19488
+  Mismatch vs NEW    : 3921
+  Mismatch vs OLD    : 16051
+  RS MITRA-0178: got=2026-01-31 exp=2026-03-08 (ts=2026-01-30 term=30 duedate=7)
+  RS MITRA-0179: got=2026-03-02 exp=2026-04-07 (ts=2026-03-01 term=30 duedate=7)
+  RS MITRA-0180: got=2026-04-01 exp=2026-05-07 (ts=2026-03-31 term=30 duedate=7)
+  RS MITRA-0181: got=2026-05-01 exp=2026-06-06 (ts=2026-04-30 term=30 duedate=7)
+  RS MITRA-0182: got=2026-05-31 exp=2026-07-06 (ts=2026-05-30 term=30 duedate=7)
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.verify_r2_r21_r3
+======================================================================
+[A] SYNTHETIC TEST — algoritma R2 / R2.1 / R3
+======================================================================
+  R2.1 Januari  termin=7  sizes=[7, 7, 7, 10]  expected=[7, 7, 7, 10]  [OK]
+  R2.1 Februari termin=7  sizes=[7, 7, 7, 7]  expected=[7, 7, 7, 7]  [OK]
+  R2.1 April    termin=7  sizes=[7, 7, 7, 9]  expected=[7, 7, 7, 9]  [OK]
+  R2.1 Januari  termin=10 sizes=[10, 10, 11]  expected=[10, 10, 11]  [OK]
+  R3 override R2 (May)    sizes=[4, 4]  expected=[4, 4]  [OK]
+  R2 normal  Feb termin=3  sizes=[3, 3, 3, 3, 3, 3, 3, 3, 4]  (last batch boleh < 3 karena akhir bulan/sisa)
+
+  Total SYNTHETIC FAIL: 0
+
+======================================================================
+[B] DB STRUCTURAL TEST — batch terhadap termin_hari & akhir bulan
+======================================================================
+  [FAIL cross-month] TAMBORA-0864 2026-06-26..2026-07-02
+  [FAIL cross-month] KAPUK-0223 2027-01-01..2027-03-01
+  [FAIL cross-month] SETIABUDI-0474 2026-08-31..2026-09-27
+  [FAIL cross-month] MENCENG 5-0322 2026-05-27..2026-06-09
+  [FAIL cross-month] MENCENG 5-0326 2026-07-22..2026-08-04
+  [FAIL R2.1] MENCENG 5-0316 ts=2026-04-12 expected=2026-03-31 (MENCENG 5/MENCENG 5)
+  [FAIL R2.1] NAWI-0092 ts=2026-02-14 expected=2026-01-31 (NAWI/NAWI)
+  [FAIL R2.1] TAMBORA-0932 ts=2026-07-05 expected=2026-06-30 (TAMBORA/TAMBORA)
+  [FAIL R2.1] TAMBORA-0919 ts=2026-04-05 expected=2026-03-31 (TAMBORA/TAMBORA)
+  [FAIL R2.1] KAPUK-0222 ts=2026-12-31 expected=2026-11-28 (KAPUK/KAPUK 2)
+
+  FAIL cross-month : 95
+  FAIL R2.1 akhir  : 96
+
+======================================================================
+EXIT 1 — 191 kegagalan.
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.fix_rebatch_all_agen --commit
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:46,810 [ERROR] fix_rebatch_all_agen:     ✗ derive_agen(PAK OVRAL) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/scripts/fix_rebatch_all_agen.py", line 171, in main
+    result = worker.derive_agen(agen, force=True)
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:46,817 [INFO] fix_rebatch_all_agen:   PETAMBURAN 2                   SEBELUM rows=31    batch=2    avg=15.50
+2026-10-26 11:11:46,833 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN 2): memakai termin 30 hari dari DB (user override).
+2026-10-26 11:11:46,882 [ERROR] src.services.derive_worker: derive_agen(PETAMBURAN 2) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:46,889 [ERROR] fix_rebatch_all_agen:     ✗ derive_agen(PETAMBURAN 2) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/scripts/fix_rebatch_all_agen.py", line 171, in main
+    result = worker.derive_agen(agen, force=True)
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:46,895 [INFO] fix_rebatch_all_agen:   Petamburan 2 murni             SEBELUM rows=213   batch=27   avg=7.89
+2026-10-26 11:11:46,925 [INFO] src.services.derive_worker: derive_agen(Petamburan 2 murni): memakai termin 15 hari dari DB (user override).
+2026-10-26 11:11:47,185 [ERROR] src.services.derive_worker: derive_agen(Petamburan 2 murni) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:47,191 [ERROR] fix_rebatch_all_agen:     ✗ derive_agen(Petamburan 2 murni) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/scripts/fix_rebatch_all_agen.py", line 171, in main
+    result = worker.derive_agen(agen, force=True)
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:47,196 [INFO] fix_rebatch_all_agen:   PETAMBURAN 2 SEJUK             SEBELUM rows=74    batch=5    avg=14.80
+2026-10-26 11:11:47,213 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN 2 SEJUK): memakai termin 30 hari dari DB (user override).
+2026-10-26 11:11:47,310 [ERROR] src.services.derive_worker: derive_agen(PETAMBURAN 2 SEJUK) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:47,316 [ERROR] fix_rebatch_all_agen:     ✗ derive_agen(PETAMBURAN 2 SEJUK) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/scripts/fix_rebatch_all_agen.py", line 171, in main
+    result = worker.derive_agen(agen, force=True)
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:47,321 [INFO] fix_rebatch_all_agen:   PETAMBURAN 3                   SEBELUM rows=31    batch=2    avg=15.50
+2026-10-26 11:11:47,335 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN 3): memakai termin 30 hari dari DB (user override).
+2026-10-26 11:11:47,384 [ERROR] src.services.derive_worker: derive_agen(PETAMBURAN 3) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:47,390 [ERROR] fix_rebatch_all_agen:     ✗ derive_agen(PETAMBURAN 3) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/scripts/fix_rebatch_all_agen.py", line 171, in main
+    result = worker.derive_agen(agen, force=True)
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:47,395 [INFO] fix_rebatch_all_agen:   PETAMBURAN 3 SEJUK             SEBELUM rows=307   batch=37   avg=8.30
+2026-10-26 11:11:47,431 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN 3 SEJUK): memakai termin 30 hari dari DB (user override).
+2026-10-26 11:11:47,791 [ERROR] src.services.derive_worker: derive_agen(PETAMBURAN 3 SEJUK) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:47,797 [ERROR] fix_rebatch_all_agen:     ✗ derive_agen(PETAMBURAN 3 SEJUK) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/scripts/fix_rebatch_all_agen.py", line 171, in main
+    result = worker.derive_agen(agen, force=True)
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:47,804 [INFO] fix_rebatch_all_agen:   PETAMBURAN A                   SEBELUM rows=647   batch=54   avg=11.98
+2026-10-26 11:11:47,865 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN A): memakai termin 14 hari dari DB (user override).
+2026-10-26 11:11:48,463 [ERROR] src.services.derive_worker: derive_agen(PETAMBURAN A) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:48,469 [ERROR] fix_rebatch_all_agen:     ✗ derive_agen(PETAMBURAN A) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/scripts/fix_rebatch_all_agen.py", line 171, in main
+    result = worker.derive_agen(agen, force=True)
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:48,475 [INFO] fix_rebatch_all_agen:   PETAMBURAN B                   SEBELUM rows=305   batch=47   avg=6.49
+2026-10-26 11:11:48,507 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN B): memakai termin 7 hari dari DB (user override).
+2026-10-26 11:11:48,812 [ERROR] src.services.derive_worker: derive_agen(PETAMBURAN B) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:48,817 [ERROR] fix_rebatch_all_agen:     ✗ derive_agen(PETAMBURAN B) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/scripts/fix_rebatch_all_agen.py", line 171, in main
+    result = worker.derive_agen(agen, force=True)
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:48,823 [INFO] fix_rebatch_all_agen:   Ps baru                        SEBELUM rows=194   batch=154  avg=1.26
+2026-10-26 11:11:48,826 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'PS BARU': rows=194 batch=154 avg=1.26 (indikasi over-segmentation)
+2026-10-26 11:11:48,845 [INFO] src.services.derive_worker: derive_agen(Ps baru): memakai termin 90 hari dari DB (user override).
+2026-10-26 11:11:49,117 [ERROR] src.services.derive_worker: derive_agen(Ps baru) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:49,122 [ERROR] fix_rebatch_all_agen:     ✗ derive_agen(Ps baru) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/scripts/fix_rebatch_all_agen.py", line 171, in main
+    result = worker.derive_agen(agen, force=True)
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:49,126 [INFO] fix_rebatch_all_agen:   Puspitex                       SEBELUM rows=293   batch=24   avg=12.21
+2026-10-26 11:11:49,150 [INFO] src.services.derive_worker: derive_agen(Puspitex): memakai termin 14 hari dari DB (user override).
+2026-10-26 11:11:49,358 [ERROR] src.services.derive_worker: derive_agen(Puspitex) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:49,363 [ERROR] fix_rebatch_all_agen:     ✗ derive_agen(Puspitex) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/scripts/fix_rebatch_all_agen.py", line 171, in main
+    result = worker.derive_agen(agen, force=True)
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:49,368 [INFO] fix_rebatch_all_agen:   RAWA BOKOR                     SEBELUM rows=365   batch=290  avg=1.26
+2026-10-26 11:11:49,371 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KEMANGGISAN 3': rows=120 batch=96 avg=1.25 (indikasi over-segmentation)
+2026-10-26 11:11:49,371 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'MENCENG 4': rows=120 batch=96 avg=1.25 (indikasi over-segmentation)
+2026-10-26 11:11:49,371 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'RAWA BOKOR': rows=120 batch=96 avg=1.25 (indikasi over-segmentation)
+2026-10-26 11:11:49,395 [INFO] src.services.derive_worker: derive_agen(RAWA BOKOR): memakai termin 30 hari dari DB (user override).
+2026-10-26 11:11:49,933 [ERROR] src.services.derive_worker: derive_agen(RAWA BOKOR) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:49,940 [ERROR] fix_rebatch_all_agen:     ✗ derive_agen(RAWA BOKOR) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/scripts/fix_rebatch_all_agen.py", line 171, in main
+    result = worker.derive_agen(agen, force=True)
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:49,946 [INFO] fix_rebatch_all_agen:   RAWA BOKOR                     SEBELUM rows=1228  batch=0    avg=0.00
+2026-10-26 11:11:49,975 [INFO] src.services.derive_worker: derive_agen(RAWA BOKOR): memakai termin 30 hari dari DB (user override).
+2026-10-26 11:11:50,519 [ERROR] src.services.derive_worker: derive_agen(RAWA BOKOR) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:50,525 [ERROR] fix_rebatch_all_agen:     ✗ derive_agen(RAWA BOKOR ) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/scripts/fix_rebatch_all_agen.py", line 171, in main
+    result = worker.derive_agen(agen, force=True)
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:50,529 [INFO] fix_rebatch_all_agen:   RS MITRA                       SEBELUM rows=354   batch=66   avg=5.36
+2026-10-26 11:11:50,563 [INFO] src.services.derive_worker: derive_agen(RS MITRA): memakai termin 30 hari dari DB (user override).
+2026-10-26 11:11:50,869 [ERROR] src.services.derive_worker: derive_agen(RS MITRA) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:50,873 [ERROR] fix_rebatch_all_agen:     ✗ derive_agen(RS MITRA) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/scripts/fix_rebatch_all_agen.py", line 171, in main
+    result = worker.derive_agen(agen, force=True)
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:50,878 [INFO] fix_rebatch_all_agen:   SENO                           SEBELUM rows=355   batch=20   avg=17.75
+2026-10-26 11:11:50,905 [INFO] src.services.derive_worker: derive_agen(SENO): memakai termin 15 hari dari DB (user override).
+2026-10-26 11:11:51,163 [ERROR] src.services.derive_worker: derive_agen(SENO) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:51,169 [ERROR] fix_rebatch_all_agen:     ✗ derive_agen(SENO) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/scripts/fix_rebatch_all_agen.py", line 171, in main
+    result = worker.derive_agen(agen, force=True)
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:51,176 [INFO] fix_rebatch_all_agen:   SETIABUDI                      SEBELUM rows=349   batch=234  avg=1.49
+2026-10-26 11:11:51,180 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'SETIABUDI': rows=348 batch=234 avg=1.49 (indikasi over-segmentation)
+2026-10-26 11:11:51,220 [INFO] src.services.derive_worker: derive_agen(SETIABUDI): memakai termin 30 hari dari DB (user override).
+2026-10-26 11:11:51,664 [ERROR] src.services.derive_worker: derive_agen(SETIABUDI) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:51,669 [ERROR] fix_rebatch_all_agen:     ✗ derive_agen(SETIABUDI) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/scripts/fix_rebatch_all_agen.py", line 171, in main
+    result = worker.derive_agen(agen, force=True)
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:51,675 [INFO] fix_rebatch_all_agen:   SEWAN                          SEBELUM rows=319   batch=84   avg=3.80
+2026-10-26 11:11:51,707 [INFO] src.services.derive_worker: derive_agen(SEWAN): memakai termin 7 hari dari DB (user override).
+2026-10-26 11:11:51,980 [ERROR] src.services.derive_worker: derive_agen(SEWAN) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:51,985 [ERROR] fix_rebatch_all_agen:     ✗ derive_agen(SEWAN) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/scripts/fix_rebatch_all_agen.py", line 171, in main
+    result = worker.derive_agen(agen, force=True)
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:51,996 [INFO] fix_rebatch_all_agen:   SLIPI BARU                     SEBELUM rows=1171  batch=361  avg=3.24
+2026-10-26 11:11:52,066 [INFO] src.services.derive_worker: derive_agen(SLIPI BARU): memakai termin 7 hari dari DB (user override).
+2026-10-26 11:11:53,417 [ERROR] src.services.derive_worker: derive_agen(SLIPI BARU) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:53,422 [ERROR] fix_rebatch_all_agen:     ✗ derive_agen(SLIPI BARU) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/scripts/fix_rebatch_all_agen.py", line 171, in main
+    result = worker.derive_agen(agen, force=True)
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:53,426 [INFO] fix_rebatch_all_agen:   Sollmarina                     SEBELUM rows=190   batch=8    avg=23.75
+2026-10-26 11:11:53,442 [INFO] src.services.derive_worker: derive_agen(Sollmarina): memakai termin 30 hari dari DB (user override).
+2026-10-26 11:11:53,596 [ERROR] src.services.derive_worker: derive_agen(Sollmarina) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:53,601 [ERROR] fix_rebatch_all_agen:     ✗ derive_agen(Sollmarina) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/scripts/fix_rebatch_all_agen.py", line 171, in main
+    result = worker.derive_agen(agen, force=True)
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:53,606 [INFO] fix_rebatch_all_agen:   SRENGSENG 2                    SEBELUM rows=302   batch=56   avg=5.39
+2026-10-26 11:11:53,648 [INFO] src.services.derive_worker: derive_agen(SRENGSENG 2): memakai termin 30 hari dari DB (user override).
+2026-10-26 11:11:53,969 [ERROR] src.services.derive_worker: derive_agen(SRENGSENG 2) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:53,976 [ERROR] fix_rebatch_all_agen:     ✗ derive_agen(SRENGSENG 2) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/scripts/fix_rebatch_all_agen.py", line 171, in main
+    result = worker.derive_agen(agen, force=True)
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:53,985 [INFO] fix_rebatch_all_agen:   TAMBORA                        SEBELUM rows=1175  batch=335  avg=3.51
+2026-10-26 11:11:53,992 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'PORIS BARU': rows=61 batch=47 avg=1.30 (indikasi over-segmentation)
+2026-10-26 11:11:54,100 [INFO] src.services.derive_worker: derive_agen(TAMBORA): memakai termin 7 hari dari DB (user override).
+2026-10-26 11:11:55,514 [ERROR] src.services.derive_worker: derive_agen(TAMBORA) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:55,520 [ERROR] fix_rebatch_all_agen:     ✗ derive_agen(TAMBORA) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/scripts/fix_rebatch_all_agen.py", line 171, in main
+    result = worker.derive_agen(agen, force=True)
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:55,531 [INFO] fix_rebatch_all_agen:   TEBET                          SEBELUM rows=1125  batch=0    avg=0.00
+2026-10-26 11:11:55,624 [INFO] src.services.derive_worker: derive_agen(TEBET): memakai termin 7 hari dari DB (user override).
+2026-10-26 11:11:55,714 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=1125  batch=0    avg=0.00 termin=7
+2026-10-26 11:11:55,723 [INFO] fix_rebatch_all_agen:   THAMRINE CITY                  SEBELUM rows=227   batch=14   avg=16.21
+2026-10-26 11:11:55,759 [INFO] src.services.derive_worker: derive_agen(THAMRINE CITY): memakai termin 15 hari dari DB (user override).
+2026-10-26 11:11:55,933 [ERROR] src.services.derive_worker: derive_agen(THAMRINE CITY) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:55,937 [ERROR] fix_rebatch_all_agen:     ✗ derive_agen(THAMRINE CITY) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/scripts/fix_rebatch_all_agen.py", line 171, in main
+    result = worker.derive_agen(agen, force=True)
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:55,941 [INFO] fix_rebatch_all_agen:   THAMRINE DEPAN                 SEBELUM rows=365   batch=21   avg=17.38
+2026-10-26 11:11:55,966 [INFO] src.services.derive_worker: derive_agen(THAMRINE DEPAN): memakai termin 30 hari dari DB (user override).
+2026-10-26 11:11:56,345 [ERROR] src.services.derive_worker: derive_agen(THAMRINE DEPAN) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:56,352 [ERROR] fix_rebatch_all_agen:     ✗ derive_agen(THAMRINE DEPAN) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/scripts/fix_rebatch_all_agen.py", line 171, in main
+    result = worker.derive_agen(agen, force=True)
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:56,359 [INFO] fix_rebatch_all_agen:   THOMAS                         SEBELUM rows=279   batch=56   avg=4.98
+2026-10-26 11:11:56,415 [INFO] src.services.derive_worker: derive_agen(THOMAS): memakai termin 30 hari dari DB (user override).
+2026-10-26 11:11:56,749 [ERROR] src.services.derive_worker: derive_agen(THOMAS) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:56,757 [ERROR] fix_rebatch_all_agen:     ✗ derive_agen(THOMAS) gagal: name 'reset_duedate' is not defined
+Traceback (most recent call last):
+  File "/home/nitesane98/Documents/Sistadim-ERP/scripts/fix_rebatch_all_agen.py", line 171, in main
+    result = worker.derive_agen(agen, force=True)
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 109, in derive_agen
+    result = self._run_derivation(
+        agen, staging, termin_hari_override,
+    ...<3 lines>...
+        reset_overdue=reset_overdue,
+    )
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 708, in _run_derivation
+    self._materialize_batch_summary(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, agen, final_batches,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        duedate_hari=effective_duedate if effective_duedate is not None else 0,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/nitesane98/Documents/Sistadim-ERP/src/services/derive_worker.py", line 334, in _materialize_batch_summary
+    if reset_duedate:
+       ^^^^^^^^^^^^^
+NameError: name 'reset_duedate' is not defined
+2026-10-26 11:11:56,762 [INFO] fix_rebatch_all_agen: ============================================================
+2026-10-26 11:11:56,763 [INFO] fix_rebatch_all_agen: SELESAI: 1 agen ok, 74 agen gagal.
+2026-10-26 11:11:56,763 [INFO] fix_rebatch_all_agen:   Suspicious per-customer sebelum: 28, sesudah: 0
+2026-10-26 11:11:56,763 [INFO] fix_rebatch_all_agen: ============================================================
+2026-10-26 11:11:56,763 [INFO] fix_rebatch_all_agen: Langkah berikutnya: jalankan verifikasi.
+2026-10-26 11:11:56,763 [INFO] fix_rebatch_all_agen:   python -m scripts.verify_batching_staging_master "<AGEN>"
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ 
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python - <<'PY'
+import inspect
+from src.services.derive_worker import DeriveWorker
+
+mat = inspect.getsource(DeriveWorker._materialize_batch_summary)
+run = inspect.getsource(DeriveWorker._run_derivation)
+
+ok = True
+if "reset_duedate" in mat:
+    print("[FAIL] 'reset_duedate' muncul di _materialize_batch_summary")
+    ok = False
+else:
+    print("[OK]   _materialize_batch_summary bersih dari reset_duedate")
+
+if "duedate_eff = int(duedate_hari or 0)" in mat:
+    print("[OK]   _materialize_batch_summary memakai duedate_hari")
+else:
+    print("[WARN] _materialize_batch_summary tidak memakai duedate_hari")
+
+if "if reset_duedate:" in run:
+    print("[OK]   _run_derivation menghitung effective_duedate")
+else:
+    print("[WARN] _run_derivation tidak memakai reset_duedate — "
+          "nilai duedate_override mungkin diabaikan")
+
+if "duedate_hari=effective_duedate" in run:
+    print("[OK]   _run_derivation meneruskan duedate_hari ke materialisasi")
+else:
+    print("[WARN] _run_derivation tidak meneruskan duedate_hari")
+
+raise SystemExit(0 if ok else 1)
+PY
+[OK]   _materialize_batch_summary bersih dari reset_duedate
+[OK]   _materialize_batch_summary memakai duedate_hari
+[OK]   _run_derivation menghitung effective_duedate
+[OK]   _run_derivation meneruskan duedate_hari ke materialisasi
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python - <<'PY'
+import inspect
+from src.services.derivasi import derive_batch_records, _is_last_transaction_of_month
+
+src = inspect.getsource(derive_batch_records)
+helper = inspect.getsource(_is_last_transaction_of_month)
+
+print("=== derive_batch_records ===")
+checks = {
+    "pakai _is_last_transaction_of_month": "_is_last_transaction_of_month" in src,
+    "R3 dievaluasi lebih dulu":           "_reset(pb_customer)" in src
+                                            and src.index("_reset(pb_customer)")
+                                              < src.index("_is_last_transaction_of_month"),
+    "R2.1 dievaluasi sebelum R2":          src.index("_is_last_transaction_of_month")
+                                              < src.index("len(current) >= termin_hari_eff"),
+    "R2 tidak close bila last-batch-month":"_is_last_batch_of_month" in src,
+    "Tidak pakai _is_last_day_of_month":  "_is_last_day_of_month" not in src,
+}
+for k, v in checks.items():
+    print(f"  [{'OK' if v else 'FAIL'}] {k}")
+
+print("\n=== _is_last_transaction_of_month ===")
+print(helper)
+PY
+=== derive_batch_records ===
+  [OK] pakai _is_last_transaction_of_month
+  [OK] R3 dievaluasi lebih dulu
+  [OK] R2.1 dievaluasi sebelum R2
+  [OK] R2 tidak close bila last-batch-month
+  [OK] Tidak pakai _is_last_day_of_month
+
+=== _is_last_transaction_of_month ===
+def _is_last_transaction_of_month(
+    items: list[tuple[date, int, DerivedStagingRow]],
+    idx: int,
+) -> bool:
+    """True jika item di posisi `idx` adalah transaksi TERAKHIR
+    bulan tersebut untuk customer ini.
+
+    R2.1 (audit §C2, §D2) — batch terakhir bulan ditutup pada transaksi
+    terakhir yang tersedia, meskipun tanggal kalender terakhir bulan
+    tidak memiliki transaksi. Ini mencegah batch melewati batas bulan
+    (mis. Jan 30 → Feb 5) saat customer tidak bertransaksi pada
+    tgl 31 Januari.
+    """
+    if idx + 1 >= len(items):
+        return True
+    return items[idx + 1][0].month != items[idx][0].month
+
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ 
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python - <<'PY'
+import inspect
+from src.services.derive_worker import DeriveWorker
+
+mat = inspect.getsource(DeriveWorker._materialize_batch_summary)
+run = inspect.getsource(DeriveWorker._run_derivation)
+
+ok = True
+if "reset_duedate" in mat:
+    print("[FAIL] 'reset_duedate' muncul di _materialize_batch_summary")
+    ok = False
+else:
+    print("[OK]   _materialize_batch_summary bersih dari reset_duedate")
+
+if "duedate_eff = int(duedate_hari or 0)" in mat:
+    print("[OK]   _materialize_batch_summary memakai duedate_hari")
+else:
+    print("[WARN] _materialize_batch_summary tidak memakai duedate_hari")
+
+if "if reset_duedate:" in run:
+    print("[OK]   _run_derivation menghitung effective_duedate")
+else:
+    print("[WARN] _run_derivation tidak memakai reset_duedate — "
+          "nilai duedate_override mungkin diabaikan")
+
+if "duedate_hari=effective_duedate" in run:
+    print("[OK]   _run_derivation meneruskan duedate_hari ke materialisasi")
+else:
+    print("[WARN] _run_derivation tidak meneruskan duedate_hari")
+
+raise SystemExit(0 if ok else 1)
+PY
+[OK]   _materialize_batch_summary bersih dari reset_duedate
+[OK]   _materialize_batch_summary memakai duedate_hari
+[OK]   _run_derivation menghitung effective_duedate
+[OK]   _run_derivation meneruskan duedate_hari ke materialisasi
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python - <<'PY'
+import inspect
+from src.services.derivasi import derive_batch_records, _is_last_transaction_of_month
+
+src = inspect.getsource(derive_batch_records)
+helper = inspect.getsource(_is_last_transaction_of_month)
+
+print("=== derive_batch_records ===")
+checks = {
+    "pakai _is_last_transaction_of_month": "_is_last_transaction_of_month" in src,
+    "R3 dievaluasi lebih dulu":           "_reset(pb_customer)" in src
+                                            and src.index("_reset(pb_customer)")
+                                              < src.index("_is_last_transaction_of_month"),
+    "R2.1 dievaluasi sebelum R2":          src.index("_is_last_transaction_of_month")
+                                              < src.index("len(current) >= termin_hari_eff"),
+    "R2 tidak close bila last-batch-month":"_is_last_batch_of_month" in src,
+    "Tidak pakai _is_last_day_of_month":  "_is_last_day_of_month" not in src,
+}
+for k, v in checks.items():
+    print(f"  [{'OK' if v else 'FAIL'}] {k}")
+
+print("\n=== _is_last_transaction_of_month ===")
+print(helper)
+PY
+=== derive_batch_records ===
+  [OK] pakai _is_last_transaction_of_month
+  [OK] R3 dievaluasi lebih dulu
+  [OK] R2.1 dievaluasi sebelum R2
+  [OK] R2 tidak close bila last-batch-month
+  [OK] Tidak pakai _is_last_day_of_month
+
+=== _is_last_transaction_of_month ===
+def _is_last_transaction_of_month(
+    items: list[tuple[date, int, DerivedStagingRow]],
+    idx: int,
+) -> bool:
+    """True jika item di posisi `idx` adalah transaksi TERAKHIR
+    bulan tersebut untuk customer ini.
+
+    R2.1 (audit §C2, §D2) — batch terakhir bulan ditutup pada transaksi
+    terakhir yang tersedia, meskipun tanggal kalender terakhir bulan
+    tidak memiliki transaksi. Ini mencegah batch melewati batas bulan
+    (mis. Jan 30 → Feb 5) saat customer tidak bertransaksi pada
+    tgl 31 Januari.
+    """
+    if idx + 1 >= len(items):
+        return True
+    return items[idx + 1][0].month != items[idx][0].month
+
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.diagnose_due_date
+======================================================================
+[1] Formula di `_materialize_batch_summary` (disk)
+======================================================================
+  OK : formula BARU (tanggal_selesai + termin + duedate)
+
+======================================================================
+[2] Sampel mismatch: batch_summary.jatuh_tempo vs formula
+======================================================================
+  Total baris        : 20349
+  Mismatch vs NEW    : 3921
+  Mismatch vs OLD    : 16912
+  RS MITRA-0178: got=2026-01-31 exp=2026-03-08 (ts=2026-01-30 term=30 duedate=7)
+  RS MITRA-0179: got=2026-03-02 exp=2026-04-07 (ts=2026-03-01 term=30 duedate=7)
+  RS MITRA-0180: got=2026-04-01 exp=2026-05-07 (ts=2026-03-31 term=30 duedate=7)
+  RS MITRA-0181: got=2026-05-01 exp=2026-06-06 (ts=2026-04-30 term=30 duedate=7)
+  RS MITRA-0182: got=2026-05-31 exp=2026-07-06 (ts=2026-05-30 term=30 duedate=7)
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ 
+
+
+

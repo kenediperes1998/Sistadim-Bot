@@ -1,0 +1,314 @@
+SKENARIO D — INVOICE JATUH_TEMPO, LUNAS, DAN BELUM LUNAS
+====================================================================
+FOKUS SKENARIO:
+- Menampilkan invoice dengan status JATUH_TEMPO.
+- Menampilkan invoice dengan status pelunasan LUNAS.
+- Menampilkan invoice dengan status pelunasan BELUM_LUNAS.
+- AGEN                 : ACONG GROUP
+- SUB AGEN / CUSTOMER  : ACONG KIRIM dan ACONG AMBIL
+- sub_agen = customer
+====================================================================
+
+PARAMETER
+--------------------------------------------------------------------
+termin_hari       = 7 hari
+overdue           = 7 hari
+tanggal_terbit    = akhir periode batch
+due_date          = tanggal_terbit + termin_hari + overdue
+batas_peringatan  = due_date + 3 hari
+
+VARIABEL CUSTOM
+--------------------------------------------------------------------
+TOTAL_INVOICE_CUSTOM      = Rp12.000.000
+TOTAL_PEMBAYARAN_CUSTOM   = Rp9.000.000
+PIUTANG_BERJALAN_CUSTOM   = Rp3.000.000
+
+KONSISTENSI CUSTOM:
+Rp12.000.000 - Rp9.000.000 = Rp3.000.000  [OK]
+
+AGEN DAN SUB AGEN / CUSTOMER
+--------------------------------------------------------------------
+Nama Agen             : ACONG GROUP
+Sub Agen / Customer   : ACONG KIRIM
+Sub Agen / Customer   : ACONG AMBIL
+
+ATURAN STATUS
+--------------------------------------------------------------------
+STATUS PELUNASAN:
+1. LUNAS
+   Jika sisa pembayaran invoice = Rp0.
+
+2. BELUM_LUNAS
+   Jika sisa pembayaran invoice > Rp0.
+
+STATUS UMUR INVOICE:
+3. LANCAR
+   Jika tanggal evaluasi < due_date dan invoice BELUM_LUNAS.
+
+4. JATUH_TEMPO
+   Jika due_date <= tanggal evaluasi < due_date + 3 hari
+   dan invoice BELUM_LUNAS.
+
+5. PERINGATAN_3_HARI
+   Jika tanggal evaluasi >= due_date + 3 hari
+   dan invoice BELUM_LUNAS.
+
+6. CASH_CPB
+   Jika invoice sudah PERINGATAN_3_HARI, belum dibayar, dan invoice
+   berikutnya untuk sub agen/customer yang sama sudah terbit.
+
+STATUS SUB AGEN / CUSTOMER DAN AGEN
+--------------------------------------------------------------------
+Status Sub Agen / Customer diambil dari status terberat invoice yang
+BELUM_LUNAS milik sub agen tersebut:
+CASH_CPB > PERINGATAN_3_HARI > JATUH_TEMPO > LANCAR > LUNAS.
+
+Status Agen Acong Group diambil dari status terberat seluruh
+Sub Agen / Customer.
+
+DAFTAR INVOICE PER BATCH
+--------------------------------------------------------------------
+Total invoice custom = Rp12.000.000
+
+Batch  Periode                         Tgl Terbit    Due Date      Peringatan+3  Acong Kirim   Acong Ambil   Subtotal
+001    01-09-2026 s.d. 07-09-2026       07-09-2026    14-09-2026    17-09-2026    Rp1.000.000   Rp1.000.000   Rp2.000.000
+002    08-09-2026 s.d. 14-09-2026       14-09-2026    21-09-2026    24-09-2026    Rp1.000.000   Rp1.000.000   Rp2.000.000
+003    15-09-2026 s.d. 21-09-2026       21-09-2026    28-09-2026    01-10-2026    Rp1.000.000   Rp1.000.000   Rp2.000.000
+004    22-09-2026 s.d. 30-09-2026       30-09-2026    07-10-2026    10-10-2026    Rp1.000.000   Rp1.000.000   Rp2.000.000
+005    01-10-2026 s.d. 07-10-2026       07-10-2026    14-10-2026    17-10-2026    Rp1.000.000   Rp1.000.000   Rp2.000.000
+006    08-10-2026 s.d. 14-10-2026       14-10-2026    21-10-2026    24-10-2026    Rp1.000.000   Rp1.000.000   Rp2.000.000
+
+TOTAL ACONG KIRIM + ACONG AMBIL = Rp12.000.000
+
+RIWAYAT PEMBAYARAN DAN ALOKASI
+--------------------------------------------------------------------
+Total pembayaran custom = Rp9.000.000
+Piutang berjalan custom = Rp3.000.000
+
+1. Tanggal 15-09-2026
+   Pembayaran masuk: Rp4.000.000
+
+   Invoice terbit sampai 15-09-2026:
+   - Batch 001 Acong Kirim dan Acong Ambil, terbit 07-09-2026, due 14-09-2026
+   - Batch 002 Acong Kirim dan Acong Ambil, terbit 14-09-2026, due 21-09-2026
+
+   Alokasi:
+   - Batch 001 Acong Kirim : Rp1.000.000
+   - Batch 001 Acong Ambil : Rp1.000.000
+   - Batch 002 Acong Kirim : Rp1.000.000
+   - Batch 002 Acong Ambil : Rp1.000.000
+
+   Total alokasi invoice = Rp4.000.000
+   Advance               = Rp0
+
+   Status:
+   - Batch 001 Acong Kirim : LUNAS
+   - Batch 001 Acong Ambil : LUNAS
+   - Batch 002 Acong Kirim : LUNAS
+   - Batch 002 Acong Ambil : LUNAS
+
+2. Tanggal 29-09-2026 — TANPA PEMBAYARAN BARU
+   Invoice terbit sampai 29-09-2026:
+   - Batch 003 Acong Kirim dan Acong Ambil, terbit 21-09-2026, due 28-09-2026
+
+   Status pada 29-09-2026:
+   - Batch 001 Acong Kirim : LUNAS
+   - Batch 001 Acong Ambil : LUNAS
+   - Batch 002 Acong Kirim : LUNAS
+   - Batch 002 Acong Ambil : LUNAS
+   - Batch 003 Acong Kirim : JATUH_TEMPO, BELUM_LUNAS Rp1.000.000
+   - Batch 003 Acong Ambil : JATUH_TEMPO, BELUM_LUNAS Rp1.000.000
+
+   Penjelasan:
+   - Due date Batch 003 = 28-09-2026.
+   - Tanggal evaluasi 29-09-2026 berada di antara due_date dan due_date + 3 hari.
+   - Karena belum dibayar, status invoice = JATUH_TEMPO.
+   - Status pelunasan = BELUM_LUNAS.
+   - Status Sub Agen Acong Kirim = JATUH_TEMPO.
+   - Status Sub Agen Acong Ambil = JATUH_TEMPO.
+   - Status Agen Acong Group = JATUH_TEMPO.
+
+3. Tanggal 30-09-2026
+   Pembayaran masuk: Rp5.000.000
+
+   Invoice terbit sampai 30-09-2026:
+   - Batch 003 Acong Kirim dan Acong Ambil, due 28-09-2026
+   - Batch 004 Acong Kirim dan Acong Ambil, terbit 30-09-2026, due 07-10-2026
+
+   Alokasi:
+   - Batch 003 Acong Kirim : Rp1.000.000
+   - Batch 003 Acong Ambil : Rp1.000.000
+   - Batch 004 Acong Kirim : Rp1.000.000
+   - Batch 004 Acong Ambil : Rp1.000.000
+   - Sisa                  : Rp1.000.000 dicatat sebagai uang muka/advance
+
+   Total alokasi invoice = Rp4.000.000
+   Advance               = Rp1.000.000
+
+   Status setelah pembayaran:
+   - Batch 003 Acong Kirim : LUNAS
+   - Batch 003 Acong Ambil : LUNAS
+   - Batch 004 Acong Kirim : LUNAS
+   - Batch 004 Acong Ambil : LUNAS
+   - Status Agen Acong Group : LUNAS untuk invoice yang sudah terbit,
+     dengan advance Rp1.000.000.
+
+4. Tanggal 07-10-2026
+   Pembayaran masuk: Rp0
+   Advance sebelumnya: Rp1.000.000
+
+   Invoice terbit pada 07-10-2026:
+   - Batch 005 Acong Kirim dan Acong Ambil, due 14-10-2026
+
+   Alokasi advance:
+   - Batch 005 Acong Kirim : Rp1.000.000
+   - Batch 005 Acong Ambil : Rp0
+   - Advance akhir         : Rp0
+
+   Status:
+   - Batch 005 Acong Kirim : LUNAS
+   - Batch 005 Acong Ambil : LANCAR, BELUM_LUNAS Rp1.000.000
+
+5. Tanggal 14-10-2026
+   Pembayaran masuk: Rp0
+
+   Invoice terbit pada 14-10-2026:
+   - Batch 006 Acong Kirim dan Acong Ambil, due 21-10-2026
+
+   Status pada 14-10-2026:
+   - Batch 005 Acong Kirim : LUNAS
+   - Batch 005 Acong Ambil : JATUH_TEMPO, BELUM_LUNAS Rp1.000.000
+   - Batch 006 Acong Kirim : LANCAR, BELUM_LUNAS Rp1.000.000
+   - Batch 006 Acong Ambil : LANCAR, BELUM_LUNAS Rp1.000.000
+
+   Penjelasan:
+   - Due date Batch 005 = 14-10-2026.
+   - Tanggal evaluasi 14-10-2026 = due_date.
+   - Batch 005 Acong Ambil belum dibayar, sehingga status invoice = JATUH_TEMPO.
+   - Batch 006 baru terbit 14-10-2026, due 21-10-2026, sehingga status = LANCAR.
+   - Status pelunasan Batch 005 Ambil dan Batch 006 Kirim/Ambil = BELUM_LUNAS.
+   - Status Sub Agen Acong Kirim = LANCAR karena yang tersisa Batch 006 Kirim.
+   - Status Sub Agen Acong Ambil = JATUH_TEMPO karena Batch 005 Ambil.
+   - Status Agen Acong Group = JATUH_TEMPO, karena status terberat berasal
+     dari Sub Agen Acong Ambil.
+
+REKAPITULASI CUSTOM
+--------------------------------------------------------------------
+Total invoice                 : Rp12.000.000
+Total pembayaran              : Rp9.000.000
+Total alokasi ke invoice      : Rp9.000.000
+Sisa advance                  : Rp0
+Piutang berjalan akhir        : Rp3.000.000
+
+Rincian piutang berjalan per 14-10-2026:
+- Batch 005 Acong Ambil : Rp1.000.000  [JATUH_TEMPO, BELUM_LUNAS]
+- Batch 006 Acong Kirim : Rp1.000.000  [LANCAR, BELUM_LUNAS]
+- Batch 006 Acong Ambil : Rp1.000.000  [LANCAR, BELUM_LUNAS]
+TOTAL                  : Rp3.000.000
+
+Rekap per Sub Agen / Customer per 14-10-2026:
+1. ACONG KIRIM
+   - Total invoice      : Rp6.000.000
+   - Total pembayaran   : Rp5.000.000
+   - Piutang berjalan   : Rp1.000.000
+   - Piutang            : Batch 006 Acong Kirim
+   - Status             : LANCAR
+
+2. ACONG AMBIL
+   - Total invoice      : Rp6.000.000
+   - Total pembayaran   : Rp4.000.000
+   - Piutang berjalan   : Rp2.000.000
+   - Piutang            : Batch 005 Acong Ambil Rp1.000.000
+                          Batch 006 Acong Ambil Rp1.000.000
+   - Status             : JATUH_TEMPO
+
+CONTOH INVOICE LUNAS, JATUH_TEMPO, DAN BELUM_LUNAS
+--------------------------------------------------------------------
+A. CONTOH LUNAS
+   1. Batch 001 Acong Kirim — dibayar 15-09-2026 — sisa Rp0 — LUNAS.
+   2. Batch 001 Acong Ambil — dibayar 15-09-2026 — sisa Rp0 — LUNAS.
+   3. Batch 002 Acong Kirim — dibayar 15-09-2026 — sisa Rp0 — LUNAS.
+   4. Batch 002 Acong Ambil — dibayar 15-09-2026 — sisa Rp0 — LUNAS.
+   5. Batch 003 Acong Kirim — dibayar 30-09-2026 — sisa Rp0 — LUNAS.
+   6. Batch 003 Acong Ambil — dibayar 30-09-2026 — sisa Rp0 — LUNAS.
+   7. Batch 004 Acong Kirim — dibayar 30-09-2026 — sisa Rp0 — LUNAS.
+   8. Batch 004 Acong Ambil — dibayar 30-09-2026 — sisa Rp0 — LUNAS.
+   9. Batch 005 Acong Kirim — dilunasi dari advance 07-10-2026 — LUNAS.
+
+B. CONTOH JATUH_TEMPO
+   1. Batch 003 Acong Kirim pada 29-09-2026
+      - Due date 28-09-2026
+      - Belum dibayar
+      - Status invoice = JATUH_TEMPO
+      - Status pelunasan = BELUM_LUNAS
+   2. Batch 003 Acong Ambil pada 29-09-2026
+      - Due date 28-09-2026
+      - Belum dibayar
+      - Status invoice = JATUH_TEMPO
+      - Status pelunasan = BELUM_LUNAS
+   3. Batch 005 Acong Ambil pada 14-10-2026
+      - Due date 14-10-2026
+      - Belum dibayar
+      - Status invoice = JATUH_TEMPO
+      - Status pelunasan = BELUM_LUNAS
+
+C. CONTOH BELUM_LUNAS
+   1. Batch 003 Acong Kirim dan Ambil pada 29-09-2026
+      - Sisa Rp2.000.000
+      - BELUM_LUNAS dengan status umur JATUH_TEMPO.
+   2. Batch 004 Acong Kirim dan Ambil pada 30-09-2026 sebelum pembayaran
+      - Baru terbit, due 07-10-2026
+      - Sisa Rp2.000.000
+      - BELUM_LUNAS dengan status umur LANCAR.
+   3. Batch 005 Acong Ambil pada 14-10-2026
+      - Sisa Rp1.000.000
+      - BELUM_LUNAS dengan status umur JATUH_TEMPO.
+   4. Batch 006 Acong Kirim dan Ambil pada 14-10-2026
+      - Sisa Rp2.000.000
+      - BELUM_LUNAS dengan status umur LANCAR.
+
+EVALUASI STATUS AGEN ACONG GROUP
+--------------------------------------------------------------------
+Tanggal Evaluasi   Invoice yang Menentukan              Status Agen Acong Group
+15-09-2026         Batch 001 dan 002 sudah LUNAS         LUNAS
+29-09-2026         Batch 003 Acong Kirim/Ambil           JATUH_TEMPO
+                   belum dibayar
+30-09-2026         Batch 003 dan 004 sudah LUNAS         LUNAS
+(setelah bayar)    dan ada advance Rp1.000.000
+07-10-2026         Batch 005 Acong Ambil BELUM_LUNAS     LANCAR
+14-10-2026         Batch 005 Acong Ambil JATUH_TEMPO     JATUH_TEMPO
+                   Batch 006 Acong Kirim/Ambil LANCAR
+
+KESIMPULAN
+--------------------------------------------------------------------
+1. AGEN = ACONG GROUP.
+2. SUB AGEN / CUSTOMER = ACONG KIRIM dan ACONG AMBIL.
+3. Invoice LUNAS terjadi pada Batch 001, 002, 003, 004, dan
+   Batch 005 Acong Kirim.
+4. Invoice JATUH_TEMPO terjadi pada:
+   - Batch 003 Acong Kirim dan Acong Ambil pada 29-09-2026.
+   - Batch 005 Acong Ambil pada 14-10-2026.
+5. Invoice BELUM_LUNAS pada 14-10-2026:
+   - Batch 005 Acong Ambil Rp1.000.000
+   - Batch 006 Acong Kirim Rp1.000.000
+   - Batch 006 Acong Ambil Rp1.000.000
+6. Total invoice custom      : Rp12.000.000
+   Total pembayaran custom   : Rp9.000.000
+   Piutang berjalan custom   : Rp3.000.000
+
+CATATAN PENGUBAHAN NILAI CUSTOM
+--------------------------------------------------------------------
+- Ubah TOTAL_INVOICE_CUSTOM, TOTAL_PEMBAYARAN_CUSTOM, dan
+  PIUTANG_BERJALAN_CUSTOM pada bagian VARIABEL CUSTOM.
+- Ubah nominal per invoice pada DAFTAR INVOICE PER BATCH agar totalnya
+  sama dengan TOTAL_INVOICE_CUSTOM.
+- Ubah riwayat pembayaran dan alokasi agar total alokasi sama dengan
+  TOTAL_PEMBAYARAN_CUSTOM.
+- Pastikan rumus berikut selalu benar:
+  TOTAL_INVOICE_CUSTOM - TOTAL_PEMBAYARAN_CUSTOM = PIUTANG_BERJALAN_CUSTOM.
+- Status JATUH_TEMPO muncul jika:
+  due_date <= tanggal_evaluasi < due_date + 3 hari
+  dan invoice masih BELUM_LUNAS.
+====================================================================
+AKHIR FILE
+====================================================================

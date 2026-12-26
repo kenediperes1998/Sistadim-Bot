@@ -1,0 +1,615 @@
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ .venv/bin/python -c "
+from src.services import query_filter as qf
+
+cases = [
+    # (text, expected_ptype, expected_param_or_None)
+    ('validasi saldo komisi',                     'komisi_validate',           None),
+    ('cek saldo komisi',                          'komisi_validate',           None),
+    ('kirim rekap komisi',                        'komisi_send_recap',         None),
+    ('reminder komisi',                           'komisi_send_recap',         None),
+    ('download excel komisi',                     'komisi_export',             'excel'),
+    ('export csv komisi',                         'komisi_export',             'csv'),
+    ('bandingkan komisi',                         'komisi_compare',            None),
+    ('komisi rate 500',                           'komisi_by_rate',            '500'),
+    ('detail komisi KAMAL',                       'komisi_detail_agent',       'kamal'),
+    ('riwayat komisi CITRA',                      'komisi_detail_agent',       'citra'),
+    ('top 3 saldo komisi',                        'komisi_top_saldo',          '3'),
+    ('saldo komisi terbesar',                     'komisi_top_saldo',          '5'),
+    ('top 5 komisi',                              'komisi_top_komisi',         '5'),
+    ('komisi terbesar',                           'komisi_top_komisi',         '5'),
+    ('komisi belum dibayar',                      'komisi_unpaid_no_payment',  None),
+    ('komisi nol kredit',                         'komisi_unpaid_no_payment',  None),
+    ('komisi sudah dibayar',                      'komisi_paid_invoices',      None),
+    ('komisi belum cair',                         'komisi_unpaid_compact',     None),
+    ('komisi sudah cair',                         'komisi_paid_compact',       None),
+    ('komisi lunas',                              'komisi_paid_compact',       None),
+    ('komisi per agen dan customer',              'komisi_by_agent_customer',  None),
+    ('komisi per customer',                       'komisi_by_customer',        None),
+    ('komisi per tanggal',                        'komisi_by_date',            None),
+    ('rekap komisi harian',                       'komisi_by_date',            None),
+    ('rekap komisi per agen',                     'komisi_by_agent',           None),
+    ('komisi per agen',                           'komisi_by_agent',           None),
+    ('komisi semua agen',                         'komisi_by_agent',           None),
+    ('komisi bulan ini',                          'komisi_this_month',         '*'),  # any MM-YYYY
+    ('komisi oktober',                            'komisi_this_month',         '*'),
+    ('total komisi',                              'komisi_totals',             None),
+    ('total debit komisi',                        'komisi_totals',             None),
+    ('ringkasan komisi',                          'komisi_summary',            None),
+]
+fails = []
+for text, exp_type, exp_param in cases:
+    param, ptype = qf.find_parameter(text)
+    ok_type = ptype == exp_type
+    if exp_param is None:
+        ok_param = param is None
+    elif exp_param == '*':
+        ok_param = bool(param)
+    else:
+        ok_param = param == exp_param
+    if ok_type and ok_param:
+        print(f'  OK   {text!r:<35} → {ptype!r:<28} param={param!r}')
+    else:
+        fails.append((text, exp_type, exp_param, ptype, param))
+        print(f'  FAIL {text!r:<35} → {ptype!r:<28} param={param!r} (expected {exp_type!r}, {exp_param!r})')
+print()
+assert not fails, f'{len(fails)} komisi mode gagal'
+print(f'OK: {len(cases)} mode komisi_* terpetakan')
+"
+  OK   'validasi saldo komisi'             → 'komisi_validate'            param=None
+  OK   'cek saldo komisi'                  → 'komisi_validate'            param=None
+  OK   'kirim rekap komisi'                → 'komisi_send_recap'          param=None
+  OK   'reminder komisi'                   → 'komisi_send_recap'          param=None
+  OK   'download excel komisi'             → 'komisi_export'              param='excel'
+  OK   'export csv komisi'                 → 'komisi_export'              param='csv'
+  OK   'bandingkan komisi'                 → 'komisi_compare'             param=None
+  OK   'komisi rate 500'                   → 'komisi_by_rate'             param='500'
+  OK   'detail komisi KAMAL'               → 'komisi_detail_agent'        param='kamal'
+  OK   'riwayat komisi CITRA'              → 'komisi_detail_agent'        param='citra'
+  OK   'top 3 saldo komisi'                → 'komisi_top_saldo'           param='3'
+  OK   'saldo komisi terbesar'             → 'komisi_top_saldo'           param='5'
+  OK   'top 5 komisi'                      → 'komisi_top_komisi'          param='5'
+  OK   'komisi terbesar'                   → 'komisi_top_komisi'          param='5'
+  OK   'komisi belum dibayar'              → 'komisi_unpaid_no_payment'   param=None
+  OK   'komisi nol kredit'                 → 'komisi_unpaid_no_payment'   param=None
+  OK   'komisi sudah dibayar'              → 'komisi_paid_invoices'       param=None
+  OK   'komisi belum cair'                 → 'komisi_unpaid_compact'      param=None
+  FAIL 'komisi sudah cair'                 → 'komisi_paid_invoices'       param=None (expected 'komisi_paid_compact', None)
+  OK   'komisi lunas'                      → 'komisi_paid_compact'        param=None
+  OK   'komisi per agen dan customer'      → 'komisi_by_agent_customer'   param=None
+  OK   'komisi per customer'               → 'komisi_by_customer'         param=None
+  OK   'komisi per tanggal'                → 'komisi_by_date'             param=None
+  OK   'rekap komisi harian'               → 'komisi_by_date'             param=None
+  OK   'rekap komisi per agen'             → 'komisi_by_agent'            param=None
+  OK   'komisi per agen'                   → 'komisi_by_agent'            param=None
+  OK   'komisi semua agen'                 → 'komisi_by_agent'            param=None
+  OK   'komisi bulan ini'                  → 'komisi_this_month'          param='10-2026'
+  OK   'komisi oktober'                    → 'komisi_this_month'          param='10-2026'
+  OK   'total komisi'                      → 'komisi_totals'              param=None
+  OK   'total debit komisi'                → 'komisi_totals'              param=None
+  OK   'ringkasan komisi'                  → 'komisi_summary'             param=None
+
+Traceback (most recent call last):
+  File "<string>", line 55, in <module>
+    assert not fails, f'{len(fails)} komisi mode gagal'
+           ^^^^^^^^^
+AssertionError: 1 komisi mode gagal
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ .venv/bin/python -c "
+from src.services import query_filter as qf
+
+cases = [
+    ('ringkasan penjualan',                        'summary',       None),
+    ('total penjualan',                            'summary',       None),
+    ('penjualan terbesar',                         'top',           '5'),
+    ('top 5 penjualan',                            'top',           '5'),
+    ('5 penjualan terbesar',                       'top',           '5'),
+    ('rekap penjualan per agen',                   'rekap_agen',    None),
+    ('penjualan per agen',                         'rekap_agen',    None),
+    ('rekap penjualan per tanggal',                'rekap_tanggal', None),
+    ('penjualan harian',                           'rekap_tanggal', None),
+    ('rekap penjualan per produk',                 'rekap_produk',  None),
+    ('daftar agen penjualan',                      'daftar_agen',   None),
+    ('agen tanpa penjualan',                       'agen_kosong',   None),
+    ('agen belum ada penjualan',                   'agen_kosong',   None),
+    ('bandingkan penjualan bulan ini vs bulan lalu','compare',      'month'),
+    ('bandingkan penjualan hari ini vs kemarin',   'compare',       'day'),
+    ('info batch penjualan KAMAL',                 'batch',         'KAMAL'),
+]
+fails = []
+for text, exp_type, exp_param in cases:
+    param, ptype = qf.find_parameter(text)
+    if ptype == exp_type and param == exp_param:
+        print(f'  OK   {text!r:<48} → {ptype!r:<16} param={param!r}')
+    else:
+        fails.append((text, exp_type, exp_param, ptype, param))
+        print(f'  FAIL {text!r:<48} → {ptype!r:<16} param={param!r}')
+print()
+assert not fails, f'{len(fails)} penjualan mode gagal'
+print(f'OK: {len(cases)} mode penjualan terpetakan')
+"
+  OK   'ringkasan penjualan'                            → 'summary'        param=None
+  OK   'total penjualan'                                → 'summary'        param=None
+  OK   'penjualan terbesar'                             → 'top'            param='5'
+  OK   'top 5 penjualan'                                → 'top'            param='5'
+  OK   '5 penjualan terbesar'                           → 'top'            param='5'
+  OK   'rekap penjualan per agen'                       → 'rekap_agen'     param=None
+  OK   'penjualan per agen'                             → 'rekap_agen'     param=None
+  OK   'rekap penjualan per tanggal'                    → 'rekap_tanggal'  param=None
+  OK   'penjualan harian'                               → 'rekap_tanggal'  param=None
+  OK   'rekap penjualan per produk'                     → 'rekap_produk'   param=None
+  OK   'daftar agen penjualan'                          → 'daftar_agen'    param=None
+  OK   'agen tanpa penjualan'                           → 'agen_kosong'    param=None
+  OK   'agen belum ada penjualan'                       → 'agen_kosong'    param=None
+  OK   'bandingkan penjualan bulan ini vs bulan lalu'   → 'compare'        param='month'
+  OK   'bandingkan penjualan hari ini vs kemarin'       → 'compare'        param='day'
+  FAIL 'info batch penjualan KAMAL'                     → 'batch'          param='kamal'
+
+Traceback (most recent call last):
+  File "<string>", line 31, in <module>
+    assert not fails, f'{len(fails)} penjualan mode gagal'
+           ^^^^^^^^^
+AssertionError: 1 penjualan mode gagal
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ .venv/bin/python -c "
+from src.services import query_filter as qf
+
+cases = [
+    ('produksi tanggal 15',         '15', 'day'),
+    ('pengiriman tanggal 20',       '20', 'day'),
+    ('cctv tanggal 5',              '5',  'day'),
+    ('riject tanggal 10',           '10', 'day'),
+    ('invoice tanggal 15',          '15', 'day'),   # fallback day
+    ('invoice jatuh tempo tanggal 15','15','due_day'),
+]
+for text, exp_param, exp_type in cases:
+    param, ptype = qf.find_parameter(text)
+    assert param == exp_param and ptype == exp_type, (
+        f'{text!r} → ({param!r}, {ptype!r}), expected ({exp_param!r}, {exp_type!r})'
+    )
+    print(f'  OK   {text!r:<35} → ({param!r}, {ptype!r})')
+print('OK: day/due_day terpetakan')
+"
+  OK   'produksi tanggal 15'               → ('15', 'day')
+  OK   'pengiriman tanggal 20'             → ('20', 'day')
+  OK   'cctv tanggal 5'                    → ('5', 'day')
+  OK   'riject tanggal 10'                 → ('10', 'day')
+  OK   'invoice tanggal 15'                → ('15', 'day')
+  OK   'invoice jatuh tempo tanggal 15'    → ('15', 'due_day')
+OK: day/due_day terpetakan
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ .venv/bin/python -c "
+from src.services import query_filter as qf
+
+cases = [
+    ('invoice tanpa jatuh tempo',           'tanpa_jatuh_tempo', None),
+    ('invoice overdue',                     'overdue',           None),
+    ('invoice sudah lewat jatuh tempo',     'overdue',           None),
+    ('invoice jatuh tempo hari ini',        'due_today',         None),
+    ('invoice jatuh tempo bulan ini',       'bulan_ini',         '*'),
+    ('invoice jatuh tempo 7 hari',          'due_soon',          '7'),
+    ('invoice jatuh tempo 14 hari',         'due_soon',          '14'),
+    ('invoice jatuh tempo minggu ini',      'due_soon',          '7'),
+    ('invoice outstanding',                 'outstanding',       None),
+    ('invoice belum lunas',                 'outstanding',       None),
+]
+for text, exp_type, exp_param in cases:
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ .venv/bin/python -c "
+from src.services import query_filter as qf
+
+cases = [
+    ('validasi saldo komisi',                     'komisi_validate',           None),
+    ('cek saldo komisi',                          'komisi_validate',           None),
+    ('kirim rekap komisi',                        'komisi_send_recap',         None),
+    ('reminder komisi',                           'komisi_send_recap',         None),
+    ('download excel komisi',                     'komisi_export',             'excel'),
+    ('export csv komisi',                         'komisi_export',             'csv'),
+    ('bandingkan komisi',                         'komisi_compare',            None),
+    ('komisi rate 500',                           'komisi_by_rate',            '500'),
+    ('detail komisi KAMAL',                       'komisi_detail_agent',       'kamal'),
+    ('riwayat komisi CITRA',                      'komisi_detail_agent',       'citra'),
+    ('top 3 saldo komisi',                        'komisi_top_saldo',          '3'),
+    ('saldo komisi terbesar',                     'komisi_top_saldo',          '5'),
+    ('top 5 komisi',                              'komisi_top_komisi',         '5'),
+    ('komisi terbesar',                           'komisi_top_komisi',         '5'),
+    ('komisi belum dibayar',                      'komisi_unpaid_no_payment',  None),
+    ('komisi nol kredit',                         'komisi_unpaid_no_payment',  None),
+    ('komisi sudah dibayar',                      'komisi_paid_invoices',      None),
+    ('komisi belum cair',                         'komisi_unpaid_compact',     None),
+    ('komisi sudah cair',                         'komisi_paid_compact',       None),
+    ('komisi lunas',                              'komisi_paid_compact',       None),
+    ('komisi per agen dan customer',              'komisi_by_agent_customer',  None),
+    ('komisi per customer',                       'komisi_by_customer',        None),
+    ('komisi per tanggal',                        'komisi_by_date',            None),
+    ('rekap komisi harian',                       'komisi_by_date',            None),
+    ('rekap komisi per agen',                     'komisi_by_agent',           None),
+    ('komisi per agen',                           'komisi_by_agent',           None),
+    ('komisi semua agen',                         'komisi_by_agent',           None),
+    ('komisi bulan ini',                          'komisi_this_month',         '*'),
+    ('komisi oktober',                            'komisi_this_month',         '*'),
+    ('total komisi',                              'komisi_totals',             None),
+    ('total debit komisi',                        'komisi_totals',             None),
+    ('ringkasan komisi',                          'komisi_summary',            None),
+]
+fails = []
+for text, exp_type, exp_param in cases:
+    param, ptype = qf.find_parameter(text)
+    ok_type = ptype == exp_type
+    if exp_param is None:
+        ok_param = param is None
+    elif exp_param == '*':
+        ok_param = bool(param)
+    else:
+        ok_param = param == exp_param
+    if ok_type and ok_param:
+        print(f'  OK   {text!r:<35} → {ptype!r:<28} param={param!r}')
+    else:
+        fails.append((text, exp_type, exp_param, ptype, param))
+        print(f'  FAIL {text!r:<35} → {ptype!r:<28} param={param!r} (expected {exp_type!r}, {exp_param!r})')
+print()
+assert not fails, f'{len(fails)} komisi mode gagal'
+print(f'OK: {len(cases)} mode komisi_* terpetakan')
+"
+  OK   'validasi saldo komisi'             → 'komisi_validate'            param=None
+  OK   'cek saldo komisi'                  → 'komisi_validate'            param=None
+  OK   'kirim rekap komisi'                → 'komisi_send_recap'          param=None
+  OK   'reminder komisi'                   → 'komisi_send_recap'          param=None
+  OK   'download excel komisi'             → 'komisi_export'              param='excel'
+  OK   'export csv komisi'                 → 'komisi_export'              param='csv'
+  OK   'bandingkan komisi'                 → 'komisi_compare'             param=None
+  OK   'komisi rate 500'                   → 'komisi_by_rate'             param='500'
+  OK   'detail komisi KAMAL'               → 'komisi_detail_agent'        param='kamal'
+  OK   'riwayat komisi CITRA'              → 'komisi_detail_agent'        param='citra'
+  OK   'top 3 saldo komisi'                → 'komisi_top_saldo'           param='3'
+  OK   'saldo komisi terbesar'             → 'komisi_top_saldo'           param='5'
+  OK   'top 5 komisi'                      → 'komisi_top_komisi'          param='5'
+  OK   'komisi terbesar'                   → 'komisi_top_komisi'          param='5'
+  OK   'komisi belum dibayar'              → 'komisi_unpaid_no_payment'   param=None
+  OK   'komisi nol kredit'                 → 'komisi_unpaid_no_payment'   param=None
+  OK   'komisi sudah dibayar'              → 'komisi_paid_invoices'       param=None
+  OK   'komisi belum cair'                 → 'komisi_unpaid_compact'      param=None
+  FAIL 'komisi sudah cair'                 → 'komisi_paid_invoices'       param=None (expected 'komisi_paid_compact', None)
+  OK   'komisi lunas'                      → 'komisi_paid_compact'        param=None
+  OK   'komisi per agen dan customer'      → 'komisi_by_agent_customer'   param=None
+  OK   'komisi per customer'               → 'komisi_by_customer'         param=None
+  OK   'komisi per tanggal'                → 'komisi_by_date'             param=None
+  OK   'rekap komisi harian'               → 'komisi_by_date'             param=None
+  OK   'rekap komisi per agen'             → 'komisi_by_agent'            param=None
+  OK   'komisi per agen'                   → 'komisi_by_agent'            param=None
+  OK   'komisi semua agen'                 → 'komisi_by_agent'            param=None
+  OK   'komisi bulan ini'                  → 'komisi_this_month'          param='10-2026'
+  OK   'komisi oktober'                    → 'komisi_this_month'          param='10-2026'
+  OK   'total komisi'                      → 'komisi_totals'              param=None
+  OK   'total debit komisi'                → 'komisi_totals'              param=None
+  OK   'ringkasan komisi'                  → 'komisi_summary'             param=None
+
+Traceback (most recent call last):
+  File "<string>", line 54, in <module>
+    assert not fails, f'{len(fails)} komisi mode gagal'
+           ^^^^^^^^^
+AssertionError: 1 komisi mode gagal
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ .venv/bin/python -c "
+from src.services import query_filter as qf
+
+cases = [
+    ('ringkasan penjualan',                        'summary',       None),
+    ('total penjualan',                            'summary',       None),
+    ('penjualan terbesar',                         'top',           '5'),
+    ('top 5 penjualan',                            'top',           '5'),
+    ('5 penjualan terbesar',                       'top',           '5'),
+    ('rekap penjualan per agen',                   'rekap_agen',    None),
+    ('penjualan per agen',                         'rekap_agen',    None),
+    ('rekap penjualan per tanggal',                'rekap_tanggal', None),
+    ('penjualan harian',                           'rekap_tanggal', None),
+    ('rekap penjualan per produk',                 'rekap_produk',  None),
+    ('daftar agen penjualan',                      'daftar_agen',   None),
+    ('agen tanpa penjualan',                       'agen_kosong',   None),
+    ('agen belum ada penjualan',                   'agen_kosong',   None),
+    ('bandingkan penjualan bulan ini vs bulan lalu','compare',      'month'),
+    ('bandingkan penjualan hari ini vs kemarin',   'compare',       'day'),
+    ('info batch penjualan KAMAL',                 'batch',         'KAMAL'),
+]
+fails = []
+for text, exp_type, exp_param in cases:
+    param, ptype = qf.find_parameter(text)
+    if ptype == exp_type and param == exp_param:
+        print(f'  OK   {text!r:<48} → {ptype!r:<16} param={param!r}')
+    else:
+        fails.append((text, exp_type, exp_param, ptype, param))
+        print(f'  FAIL {text!r:<48} → {ptype!r:<16} param={param!r}')
+print()
+assert not fails, f'{len(fails)} penjualan mode gagal'
+print(f'OK: {len(cases)} mode penjualan terpetakan')
+"
+  OK   'ringkasan penjualan'                            → 'summary'        param=None
+  OK   'total penjualan'                                → 'summary'        param=None
+  OK   'penjualan terbesar'                             → 'top'            param='5'
+  OK   'top 5 penjualan'                                → 'top'            param='5'
+  OK   '5 penjualan terbesar'                           → 'top'            param='5'
+  OK   'rekap penjualan per agen'                       → 'rekap_agen'     param=None
+  OK   'penjualan per agen'                             → 'rekap_agen'     param=None
+  OK   'rekap penjualan per tanggal'                    → 'rekap_tanggal'  param=None
+  OK   'penjualan harian'                               → 'rekap_tanggal'  param=None
+  OK   'rekap penjualan per produk'                     → 'rekap_produk'   param=None
+  OK   'daftar agen penjualan'                          → 'daftar_agen'    param=None
+  OK   'agen tanpa penjualan'                           → 'agen_kosong'    param=None
+  OK   'agen belum ada penjualan'                       → 'agen_kosong'    param=None
+  OK   'bandingkan penjualan bulan ini vs bulan lalu'   → 'compare'        param='month'
+  OK   'bandingkan penjualan hari ini vs kemarin'       → 'compare'        param='day'
+  OK   'info batch penjualan KAMAL'                     → 'batch'          param='KAMAL'
+
+OK: 16 mode penjualan terpetakan
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ .venv/bin/python -c "
+from src.services import query_filter as qf
+
+cases = [
+    ('penagihan kamal',                     'kamal',           'name'),
+    ('laporan piutang',                     None,              None),
+    ('laporan piutang semua',               None,              'compact'),
+    ('ringkasan piutang',                   None,              'summary'),
+    ('pembayaran kamal',                    'kamal',           'name'),
+    ('pembayaran bulan ini',                None,              'month_total'),
+    ('laporan produksi hari ini',           'hari ini',        'today'),
+    ('laporan pengiriman kemarin',          'kemarin',         'yesterday'),
+    ('laporan penjualan 15-10-2026',        '15-10-2026',      'date'),
+    ('laporan komisi 01-10-2026 s/d 16-10-2026', '01-10-2026 s/d 16-10-2026', 'range'),
+]
+for text, exp_param, exp_type in cases:
+    param, ptype = qf.find_parameter(text)
+    assert param == exp_param and ptype == exp_type, (
+        f'REGRESSI {text!r} → ({param!r}, {ptype!r}), expected ({exp_param!r}, {exp_type!r})'
+    )
+    print(f'  OK   {text!r:<45} → ({param!r}, {ptype!r})')
+print('OK: tidak ada regresi')
+"
+  OK   'penagihan kamal'                             → ('kamal', 'name')
+  OK   'laporan piutang'                             → (None, None)
+  OK   'laporan piutang semua'                       → (None, 'compact')
+  OK   'ringkasan piutang'                           → (None, 'summary')
+  OK   'pembayaran kamal'                            → ('kamal', 'name')
+  OK   'pembayaran bulan ini'                        → (None, 'month_total')
+  OK   'laporan produksi hari ini'                   → ('hari ini', 'today')
+  OK   'laporan pengiriman kemarin'                  → ('kemarin', 'yesterday')
+  OK   'laporan penjualan 15-10-2026'                → ('15-10-2026', 'date')
+  OK   'laporan komisi 01-10-2026 s/d 16-10-2026'    → ('01-10-2026 s/d 16-10-2026', 'range')
+OK: tidak ada regresi
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ .venv/bin/python -c "
+from src.services import query_filter as qf
+
+cases = [
+    ('invoice tanpa jatuh tempo',           'tanpa_jatuh_tempo', None),
+    ('invoice overdue',                     'overdue',           None),
+    ('invoice sudah lewat jatuh tempo',     'overdue',           None),
+    ('invoice jatuh tempo hari ini',        'due_today',         None),
+    ('invoice jatuh tempo bulan ini',       'bulan_ini',         '*'),
+    ('invoice jatuh tempo 7 hari',          'due_soon',          '7'),
+    ('invoice jatuh tempo 14 hari',         'due_soon',          '14'),
+    ('invoice jatuh tempo minggu ini',      'due_soon',          '7'),
+    ('invoice outstanding',                 'outstanding',       None),
+    ('invoice belum lunas',                 'outstanding',       None),
+]
+for text, exp_type, exp_param in cases:
+    param, ptype = qf.find_parameter(text)
+    ok = ptype == exp_type and (param is None if exp_param is None else (bool(param) if exp_param == '*' else param == exp_param))
+    assert ok, f'{text!r} → ({param!r}, {ptype!r}), expected ({exp_param!r}, {exp_type!r})'
+    print(f'  OK   {text!r:<40} → {ptype!r:<20} param={param!r}')
+print('OK: invoice due_* terpetakan')
+"
+  OK   'invoice tanpa jatuh tempo'              → 'tanpa_jatuh_tempo'  param=None
+  OK   'invoice overdue'                        → 'overdue'            param=None
+  OK   'invoice sudah lewat jatuh tempo'        → 'overdue'            param=None
+  OK   'invoice jatuh tempo hari ini'           → 'due_today'          param=None
+  OK   'invoice jatuh tempo bulan ini'          → 'bulan_ini'          param='10-2026'
+  OK   'invoice jatuh tempo 7 hari'             → 'due_soon'           param='7'
+  OK   'invoice jatuh tempo 14 hari'            → 'due_soon'           param='14'
+  OK   'invoice jatuh tempo minggu ini'         → 'due_soon'           param='7'
+  OK   'invoice outstanding'                    → 'outstanding'        param=None
+  OK   'invoice belum lunas'                    → 'outstanding'        param=None
+OK: invoice due_* terpetakan
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ .venv/bin/python -c "
+from src.services import query_filter as qf
+
+# Regresi: report lain yang sudah bekerja HARUS tetap bekerja.
+cases = [
+    ('penagihan kamal',                     'kamal',           'name'),
+    ('laporan piutang',                     None,              None),
+    ('laporan piutang semua',               None,              'compact'),
+    ('ringkasan piutang',                   None,              'summary'),
+    ('pembayaran kamal',                    'kamal',           'name'),
+    ('pembayaran bulan ini',                None,              'month_total'),
+    ('laporan produksi hari ini',           'hari ini',        'today'),
+    ('laporan pengiriman kemarin',          'kemarin',         'yesterday'),
+    ('laporan penjualan 15-10-2026',        '15-10-2026',      'date'),
+    ('laporan komisi 01-10-2026 s/d 16-10-2026', '01-10-2026 s/d 16-10-2026', 'range'),
+]
+for text, exp_param, exp_type in cases:
+    param, ptype = qf.find_parameter(text)
+    assert param == exp_param and ptype == exp_type, (
+        f'REGRESSI {text!r} → ({param!r}, {ptype!r}), expected ({exp_param!r}, {exp_type!r})'
+    )
+    print(f'  OK   {text!r:<45} → ({param!r}, {ptype!r})')
+print('OK: tidak ada regresi')
+"
+  OK   'penagihan kamal'                             → ('kamal', 'name')
+  OK   'laporan piutang'                             → (None, None)
+  OK   'laporan piutang semua'                       → (None, 'compact')
+  OK   'ringkasan piutang'                           → (None, 'summary')
+  OK   'pembayaran kamal'                            → ('kamal', 'name')
+  OK   'pembayaran bulan ini'                        → (None, 'month_total')
+  OK   'laporan produksi hari ini'                   → ('hari ini', 'today')
+  OK   'laporan pengiriman kemarin'                  → ('kemarin', 'yesterday')
+  OK   'laporan penjualan 15-10-2026'                → ('15-10-2026', 'date')
+  OK   'laporan komisi 01-10-2026 s/d 16-10-2026'    → ('01-10-2026 s/d 16-10-2026', 'range')
+OK: tidak ada regresi
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ 
+
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ grep -n "komisi_paid_invoices" src/services/query_filter.py
+1617:            return None, "komisi_paid_invoices"
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ .venv/bin/python -c "
+import inspect
+from src.services import query_filter as qf
+
+src = inspect.getsource(qf.find_parameter)
+lines = src.splitlines()
+for i, ln in enumerate(lines):
+    if 'komisi_paid_invoices' in ln:
+        # Print 2 baris ke belakang (tempat re.search berada) + baris return
+        for j in range(max(0, i-2), min(len(lines), i+1)):
+            print(f'{j}: {lines[j]}')
+        print('---')
+"
+91: 
+92:         if re.search(r"\bkomisi\s+(?:sudah|lunas)\s+(?:dibayar|cair)\b", low):
+93:             return None, "komisi_paid_invoices"
+---
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ .venv/bin/python -c "
+from src.services import query_filter as qf
+
+cases = [
+    ('komisi sudah dibayar',  'komisi_paid_invoices', None),
+    ('komisi sudah cair',     'komisi_paid_compact',  None),
+    ('komisi lunas',          'komisi_paid_compact',  None),
+    ('komisi belum cair',     'komisi_unpaid_compact', None),
+    ('komisi belum dibayar',  'komisi_unpaid_no_payment', None),
+]
+fails = []
+for text, exp_type, exp_param in cases:
+    param, ptype = qf.find_parameter(text)
+    ok = ptype == exp_type and param == exp_param
+    print(f'  {\"OK  \" if ok else \"FAIL\"} {text!r:<30} → {ptype!r:<28} param={param!r}')
+    if not ok:
+        fails.append((text, exp_type, ptype))
+print()
+assert not fails, f'{len(fails)} kasus gagal: {fails}'
+print('OK: 5 kasus komisi paid/unpaid terpetakan tanpa ambiguitas')
+"
+  OK   'komisi sudah dibayar'         → 'komisi_paid_invoices'       param=None
+  OK   'komisi sudah cair'            → 'komisi_paid_compact'        param=None
+  OK   'komisi lunas'                 → 'komisi_paid_compact'        param=None
+  OK   'komisi belum cair'            → 'komisi_unpaid_compact'      param=None
+  OK   'komisi belum dibayar'         → 'komisi_unpaid_no_payment'   param=None
+
+OK: 5 kasus komisi paid/unpaid terpetakan tanpa ambiguitas
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ 
+
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ grep -n "komisi_paid_compact\|komisi_paid_invoices\|komisi_unpaid_compact\|komisi_unpaid_no_payment" src/services/query_filter.py
+1614:            return None, "komisi_unpaid_no_payment"
+1617:            return None, "komisi_paid_invoices"
+1623:            return None, "komisi_unpaid_compact"
+1626:            return None, "komisi_paid_compact"
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ sed -n '1605,1635p' src/services/query_filter.py | cat -n
+     1          if m:
+     2              return m.group(1), "komisi_top_komisi"
+     3          if re.search(r"\bkomisi\s+terbesar\b", low):
+     4              return "5", "komisi_top_komisi"
+     5
+     6          if re.search(
+     7              r"\bkomisi\s+(?:belum|nol)\s+(?:ada\s+)?(?:dibayar|bayar|kredit)\b",
+     8              low,
+     9          ):
+    10              return None, "komisi_unpaid_no_payment"
+    11
+    12          if re.search(r"\bkomisi\s+(?:sudah|lunas)\s+dibayar\b", low):
+    13              return None, "komisi_paid_invoices"
+    14
+    15          if re.search(
+    16              r"\bkomisi\s+belum\s+cair\b|\bdaftar\s+komisi\s+belum\s+cair\b",
+    17              low,
+    18          ):
+    19              return None, "komisi_unpaid_compact"
+    20
+    21          if re.search(r"\bkomisi\s+(?:sudah\s+cair|lunas)\b", low):
+    22              return None, "komisi_paid_compact"
+    23
+    24          if re.search(
+    25              r"\bkomisi\s+(?:per|berdasarkan)\s+agen\s+dan\s+customer\b",
+    26              low,
+    27          ):
+    28              return None, "komisi_by_agent_customer"
+    29
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ .venv/bin/python -c "
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ .venv/bin/python -c "
+from src.services import query_filter as qf
+
+cases = [
+    ('validasi saldo komisi',                     'komisi_validate',           None),
+    ('cek saldo komisi',                          'komisi_validate',           None),
+    ('kirim rekap komisi',                        'komisi_send_recap',         None),
+    ('reminder komisi',                           'komisi_send_recap',         None),
+    ('download excel komisi',                     'komisi_export',             'excel'),
+    ('export csv komisi',                         'komisi_export',             'csv'),
+    ('bandingkan komisi',                         'komisi_compare',            None),
+    ('komisi rate 500',                           'komisi_by_rate',            '500'),
+    ('detail komisi KAMAL',                       'komisi_detail_agent',       'kamal'),
+    ('riwayat komisi CITRA',                      'komisi_detail_agent',       'citra'),
+    ('top 3 saldo komisi',                        'komisi_top_saldo',          '3'),
+    ('saldo komisi terbesar',                     'komisi_top_saldo',          '5'),
+    ('top 5 komisi',                              'komisi_top_komisi',         '5'),
+    ('komisi terbesar',                           'komisi_top_komisi',         '5'),
+    ('komisi belum dibayar',                      'komisi_unpaid_no_payment',  None),
+    ('komisi nol kredit',                         'komisi_unpaid_no_payment',  None),
+    ('komisi sudah dibayar',                      'komisi_paid_invoices',      None),
+    ('komisi belum cair',                         'komisi_unpaid_compact',     None),
+    ('komisi sudah cair',                         'komisi_paid_compact',       None),
+    ('komisi lunas',                              'komisi_paid_compact',       None),
+    ('komisi per agen dan customer',              'komisi_by_agent_customer',  None),
+    ('komisi per customer',                       'komisi_by_customer',        None),
+    ('komisi per tanggal',                        'komisi_by_date',            None),
+    ('rekap komisi harian',                       'komisi_by_date',            None),
+    ('rekap komisi per agen',                     'komisi_by_agent',           None),
+    ('komisi per agen',                           'komisi_by_agent',           None),
+    ('komisi semua agen',                         'komisi_by_agent',           None),
+    ('komisi bulan ini',                          'komisi_this_month',         '*'),
+    ('komisi oktober',                            'komisi_this_month',         '*'),
+    ('total komisi',                              'komisi_totals',             None),
+    ('total debit komisi',                        'komisi_totals',             None),
+    ('ringkasan komisi',                          'komisi_summary',            None),
+]
+fails = []
+for text, exp_type, exp_param in cases:
+    param, ptype = qf.find_parameter(text)
+    ok_type = ptype == exp_type
+    ok_param = (
+        (param is None) if exp_param is None
+        else (bool(param) if exp_param == '*' else (param == exp_param))
+    )
+    if ok_type and ok_param:
+        print(f'  OK   {text!r:<35} → {ptype!r:<28} param={param!r}')
+    else:
+        fails.append((text, exp_type, exp_param, ptype, param))
+        print(f'  FAIL {text!r:<35} → {ptype!r:<28} param={param!r}')
+print()
+assert not fails, f'{len(fails)} komisi mode gagal'
+print(f'OK: {len(cases)} mode komisi_* terpetakan')
+"
+  OK   'validasi saldo komisi'             → 'komisi_validate'            param=None
+  OK   'cek saldo komisi'                  → 'komisi_validate'            param=None
+  OK   'kirim rekap komisi'                → 'komisi_send_recap'          param=None
+  OK   'reminder komisi'                   → 'komisi_send_recap'          param=None
+  OK   'download excel komisi'             → 'komisi_export'              param='excel'
+  OK   'export csv komisi'                 → 'komisi_export'              param='csv'
+  OK   'bandingkan komisi'                 → 'komisi_compare'             param=None
+  OK   'komisi rate 500'                   → 'komisi_by_rate'             param='500'
+  OK   'detail komisi KAMAL'               → 'komisi_detail_agent'        param='kamal'
+  OK   'riwayat komisi CITRA'              → 'komisi_detail_agent'        param='citra'
+  OK   'top 3 saldo komisi'                → 'komisi_top_saldo'           param='3'
+  OK   'saldo komisi terbesar'             → 'komisi_top_saldo'           param='5'
+  OK   'top 5 komisi'                      → 'komisi_top_komisi'          param='5'
+  OK   'komisi terbesar'                   → 'komisi_top_komisi'          param='5'
+  OK   'komisi belum dibayar'              → 'komisi_unpaid_no_payment'   param=None
+  OK   'komisi nol kredit'                 → 'komisi_unpaid_no_payment'   param=None
+  OK   'komisi sudah dibayar'              → 'komisi_paid_invoices'       param=None
+  OK   'komisi belum cair'                 → 'komisi_unpaid_compact'      param=None
+  OK   'komisi sudah cair'                 → 'komisi_paid_compact'        param=None
+  OK   'komisi lunas'                      → 'komisi_paid_compact'        param=None
+  OK   'komisi per agen dan customer'      → 'komisi_by_agent_customer'   param=None
+  OK   'komisi per customer'               → 'komisi_by_customer'         param=None
+  OK   'komisi per tanggal'                → 'komisi_by_date'             param=None
+  OK   'rekap komisi harian'               → 'komisi_by_date'             param=None
+  OK   'rekap komisi per agen'             → 'komisi_by_agent'            param=None
+  OK   'komisi per agen'                   → 'komisi_by_agent'            param=None
+  OK   'komisi semua agen'                 → 'komisi_by_agent'            param=None
+  OK   'komisi bulan ini'                  → 'komisi_this_month'          param='10-2026'
+  OK   'komisi oktober'                    → 'komisi_this_month'          param='10-2026'
+  OK   'total komisi'                      → 'komisi_totals'              param=None
+  OK   'total debit komisi'                → 'komisi_totals'              param=None
+  OK   'ringkasan komisi'                  → 'komisi_summary'             param=None
+
+OK: 32 mode komisi_* terpetakan
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ 

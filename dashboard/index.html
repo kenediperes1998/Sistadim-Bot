@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7fb">
+  <title>SISTADIM ERP · Dashboard</title>
+  <link rel="stylesheet" href="/dashboard/tailwind.css">
+  <link rel="stylesheet" href="/dashboard/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body class="h-full bg-slate-50 text-slate-800 antialiased">
+  <a class="skip-link" href="#content">Lewati ke konten</a>
+
+  <section id="login-view" class="min-h-full flex items-center justify-center p-5">
+    <div class="login-layout w-full max-w-5xl">
+      <div class="login-intro hidden lg:flex flex-col justify-between rounded-3xl p-10 text-white">
+        <div>
+          <div class="flex items-center gap-3">
+            <span class="brand-mark-app" aria-hidden="true">S</span>
+            <span class="text-sm font-bold tracking-[0.18em]">SISTADIM</span>
+          </div>
+          <div class="mt-24 max-w-md">
+            <p class="text-xs font-semibold uppercase tracking-[0.22em] text-indigo-200">Enterprise workspace</p>
+            <h1 class="mt-4 text-4xl font-semibold leading-tight tracking-tight">Operasional bisnis, terlihat lebih jelas.</h1>
+            <p class="mt-4 max-w-sm text-sm leading-6 text-indigo-100">Satu ruang kerja untuk memantau keuangan, penjualan, operasional, dan sistem.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 text-xs text-indigo-100">
+          <span class="h-2 w-2 rounded-full bg-emerald-300"></span>
+          Akses internal SISTADIM ERP
+        </div>
+      </div>
+
+      <div class="login-panel">
+        <div class="mb-8 lg:hidden">
+          <div class="flex items-center justify-center gap-3">
+            <span class="brand-mark-app" aria-hidden="true">S</span>
+            <div>
+              <p class="text-sm font-bold tracking-[0.16em] text-slate-900">SISTADIM ERP</p>
+              <p class="text-xs text-slate-500">Enterprise dashboard</p>
+            </div>
+          </div>
+        </div>
+        <div class="mb-7">
+          <p class="text-xs font-semibold uppercase tracking-[0.16em] text-indigo-600">Selamat datang kembali</p>
+          <h2 class="mt-2 text-2xl font-semibold tracking-tight text-slate-900">Masuk ke akun Anda</h2>
+          <p class="mt-1 text-sm text-slate-500">Gunakan kredensial SISTADIM Anda untuk melanjutkan.</p>
+        </div>
+        <form id="login-form" class="space-y-5">
+          <div>
+            <label for="username" class="block text-sm font-medium text-slate-700">Username</label>
+            <input id="username" name="username" type="text" required autocomplete="username"
+                   class="form-control mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-900"
+                   placeholder="Masukkan username">
+          </div>
+          <div>
+            <label for="password" class="block text-sm font-medium text-slate-700">Password</label>
+            <input id="password" name="password" type="password" required autocomplete="current-password"
+                   class="form-control mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-900"
+                   placeholder="Masukkan password">
+          </div>
+          <div id="login-error" role="alert" class="hidden rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-700"></div>
+          <button type="submit" id="login-btn" class="primary-button w-full rounded-xl px-4 py-3 text-sm font-semibold text-white">
+            Masuk ke Dashboard
+          </button>
+        </form>
+        <p class="mt-6 text-center text-xs leading-5 text-slate-400">Akses dan modul ditentukan oleh izin akun Anda.</p>
+      </div>
+    </div>
+  </section>
+
+  <div id="app-view" class="hidden min-h-full">
+    <header class="app-header sticky top-0 z-30">
+      <div class="flex h-[72px] items-center gap-4 px-4 md:px-7">
+        <button id="sidebar-toggle" type="button" class="icon-button lg:hidden" aria-label="Buka navigasi" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <a href="#/overview" class="flex shrink-0 items-center gap-3" aria-label="SISTADIM ERP Home">
+          <span class="brand-mark-app brand-mark-small" aria-hidden="true">S</span>
+          <span class="hidden sm:block">
+            <span class="block text-sm font-bold tracking-[0.14em] text-slate-900">SISTADIM</span>
+            <span class="block text-[10px] font-medium tracking-[0.12em] text-slate-400">ENTERPRISE RESOURCE PLANNING</span>
+          </span>
+        </a>
+        <div class="header-divider hidden sm:block"></div>
+        <div class="hidden items-center gap-2 text-xs text-slate-500 md:flex">
+          <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+          Workspace aktif
+        </div>
+        <div class="flex-1"></div>
+        <div class="hidden text-right sm:block">
+          <p class="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">Waktu lokal</p>
+          <p id="live-clock" class="text-sm font-semibold tabular-nums text-slate-700">--:--</p>
+        </div>
+        <button id="refresh-btn" type="button" class="icon-button" title="Muat ulang modul" aria-label="Muat ulang modul">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 9a7 7 0 0 1 11.6-2L20 12M4 12l2.3 5a7 7 0 0 0 11.6-2"/></svg>
+        </button>
+        <button id="theme-toggle" type="button" class="icon-button" title="Ganti tema" aria-label="Ganti tema">☾</button>
+        <div class="header-divider"></div>
+        <div class="flex min-w-0 items-center gap-3">
+          <div class="hidden min-w-0 text-right sm:block">
+            <p id="user-name" class="max-w-36 truncate text-sm font-semibold text-slate-800">-</p>
+            <p id="user-role" class="max-w-36 truncate text-xs text-slate-500">-</p>
+          </div>
+          <div id="user-avatar" class="user-avatar" aria-hidden="true">?</div>
+        </div>
+        <button id="logout-btn" type="button" class="icon-button logout-button" title="Keluar" aria-label="Keluar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="app-shell">
+      <div id="sidebar-overlay" class="sidebar-overlay hidden"></div>
+      <aside id="sidebar" class="app-sidebar hidden lg:flex">
+        <div class="sidebar-caption">WORKSPACE</div>
+        <nav id="sidebar-nav" class="sidebar-nav" aria-label="Navigasi utama"></nav>
+        <div class="sidebar-footer">
+          <div class="flex items-center gap-2">
+            <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+            <span id="sys-status">Sesi terautentikasi</span>
+          </div>
+          <div id="sys-version" class="mt-1 pl-4">SISTADIM ERP</div>
+        </div>
+      </aside>
+
+      <main class="app-main">
+        <div class="main-inner">
+          <nav id="breadcrumb" class="breadcrumb" aria-label="Breadcrumb"></nav>
+          <div id="content" tabindex="-1"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+  <div id="drawer-overlay" class="drawer-overlay hidden" aria-hidden="true"></div>
+  <aside id="drawer" class="detail-drawer translate-x-full" aria-label="Detail">
+    <div class="drawer-header">
+      <h2 id="drawer-title" class="truncate text-base font-semibold">Detail</h2>
+      <button id="drawer-close" type="button" class="icon-button" aria-label="Tutup detail">×</button>
+    </div>
+    <div id="drawer-body" class="drawer-body"></div>
+  </aside>
+
+  <script src="/dashboard/data.js"></script>
+  <script src="/dashboard/app.js"></script>
+</body>
+</html>

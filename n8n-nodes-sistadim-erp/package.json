@@ -1,0 +1,40 @@
+{
+  "name": "n8n-nodes-sistadim-erp",
+  "version": "0.1.0",
+  "description": "Generic n8n node for the Sistadim ERP API",
+  "keywords": [
+    "n8n-community-node-package",
+    "n8n",
+    "sistadim",
+    "erp"
+  ],
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "build": "npm run clean && tsc && node -e \"require('node:fs').copyFileSync('src/nodes/SistadimErp/sistadim.svg', 'dist/nodes/SistadimErp/sistadim.svg')\"",
+    "test": "npm run build && node --test test/*.test.cjs",
+    "lint": "tsc --noEmit"
+  },
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [
+      "dist/credentials/SistadimErpApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/SistadimErp/SistadimErp.node.js"
+    ]
+  },
+  "peerDependencies": {
+    "n8n-workflow": ">=1.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.30",
+    "n8n-workflow": "^1.82.0",
+    "typescript": "^5.8.3"
+  },
+  "engines": {
+    "node": ">=18.17"
+  }
+}

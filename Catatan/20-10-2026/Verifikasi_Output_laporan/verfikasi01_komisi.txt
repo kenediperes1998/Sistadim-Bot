@@ -1,0 +1,210 @@
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ # C.1 — Import & syntax
+python -c "from src.reports.komisi_report import KomisiReport; print('OK import')"
+
+# C.2 — Baca staging_master langsung
+python -c "
+from src.reports.komisi_report import KomisiReport
+r = KomisiReport()
+raw = r._read_staging_master()
+print(f'Raw rows dari transaksi.staging_master: {len(raw)}')
+print(f'Kolom row[0]: {list(raw[0].keys()) if raw else \"(kosong)\"}')
+"
+
+# C.3 — Transform + agregasi per sub_agen
+python -c "
+from src.reports.komisi_report import KomisiReport
+r = KomisiReport()
+rows = r._all_rows()
+print(f'Transform rows: {len(rows)}')
+agg = r._aggregate_per_sub_agen(rows)
+print(f'Agregat per (agen,customer): {len(agg)}')
+if agg:
+    print(f'Sample: {agg[0]}')
+"
+
+# C.4 — Uji generate() dengan berbagai filter
+python -c "
+from src.reports.komisi_report import KomisiReport
+r = KomisiReport()
+cases = [
+    ('default', {}, None, None),
+    ('status=semua', {'status': 'semua'}, None, None),
+    ('status=lunas', {'status': 'lunas'}, None, None),
+    ('min_saldo', {'min_saldo': 50000}, None, None),
+    ('max_saldo', {'max_saldo': 30000}, None, None),
+    ('agen filter', {}, 'KAMAL', 'name'),
+    ('today', {}, None, 'today'),
+]
+for label, f, p, pt in cases:
+    try:
+        msg = r.generate(p, pt, filters=f)['message'][:80].replace(chr(10), ' | ')
+        print(f'[OK]   {label}: {msg}')
+    except Exception as e:
+        print(f'[FAIL] {label}: {e}')
+"
+
+# C.5 — Uji 14 method R
+python -c "
+from src.reports.komisi_report import KomisiReport
+r = KomisiReport()
+methods = [
+    ('R1 summary', r.summary),
+    ('R2 by_agent', r.by_agent),
+    ('R3 totals', r.totals),
+    ('R4 this_month', r.this_month),
+    ('R5 unpaid_compact', r.unpaid_compact),
+    ('R6 paid_compact', r.paid_compact),
+    ('R7 top_saldo', r.top_saldo),
+    ('R8 top_komisi', r.top_komisi),
+    ('R9 by_customer', r.by_customer),
+    ('R10 by_agent_customer', r.by_agent_customer),
+    ('R11 by_date', r.by_date),
+    ('R12 compare_periods', r.compare_periods),
+    ('R14 send_recap (preview)', lambda: {'message': 'skip-kirim'}),
+    ('R18 paid_invoices', r.paid_invoices),
+    ('R19 unpaid_no_payment', r.unpaid_no_payment),
+    ('R20 validate_saldo', r.validate_saldo),
+]
+for label, fn in methods:
+    try:
+        msg = (fn().get('message') or '')[:60].replace(chr(10), ' | ')
+        print(f'[OK]   {label}: {msg}')
+    except Exception as e:
+        print(f'[FAIL] {label}: {e}')
+"
+
+# C.6 — Uji export
+python -c "
+from src.reports.komisi_report import KomisiReport
+r = KomisiReport()
+csv_out = r.export_csv()
+print(f'CSV len: {len(csv_out)} baris, first 3 lines:')
+for line in csv_out.split(chr(10))[:3]:
+    print('  ' + line)
+try:
+    xlsx = r.export_excel()
+    print(f'XLSX len: {len(xlsx)} bytes')
+except ImportError as e:
+    print(f'XLSX skip (openpyxl): {e}')
+"
+
+# C.7 — Uji find_parameter mode komisi (via query_filter)
+python -c "
+from src.services import query_filter as qf
+cases = [
+    'ringkasan komisi', 'total komisi', 'total debit komisi',
+    'rekap komisi per agen', 'komisi semua agen',
+    'komisi bulan ini', 'komisi belum cair', 'komisi sudah cair',
+    'top saldo komisi', 'komisi terbesar',
+    'rekap komisi per customer', 'komisi per agen dan customer',
+    'rekap komisi per tanggal', 'bandingkan komisi',
+    'download excel komisi', 'kirim rekap komisi',
+    'komisi rate 500', 'detail komisi KAMAL',
+    'komisi sudah dibayar', 'komisi belum dibayar',
+    'validasi saldo komisi',
+]
+for text in cases:
+    param, ptype = qf.find_parameter(text)
+    marker = 'OK ' if ptype and ptype.startswith('komisi_') else 'MISS'
+    print(f'[{marker}] {text!r:45} → ptype={ptype!r:25} param={param!r}')
+"
+
+# C.8 — Uji try_handle_chat dispatcher
+python -c "
+from src.reports.komisi_report import KomisiReport
+r = KomisiReport()
+for text in [
+    'ringkasan komisi', 'komisi belum cair', 'komisi sudah cair',
+    'top saldo komisi', 'komisi terbesar', 'validasi saldo komisi',
+    'komisi bulan ini', 'bandingkan komisi', 'detail komisi KAMAL',
+    'komisi KAMAL',
+]:
+    try:
+        res = r.try_handle_chat(text)
+        status = res.get('status') if res else None
+        perm = res.get('__perm__') if res else None
+        print(f'[OK]   {text!r:30} → status={status} perm={perm}')
+    except Exception as e:
+        print(f'[FAIL] {text!r:30} → {e}')
+"
+
+# C.9 — Syntax check seluruh modul yang berubah
+python -c "
+import py_compile
+for f in [
+    'src/reports/komisi_report.py',
+    'src/services/query_filter.py',
+    'src/whatsapp/command_handler.py',
+]:
+    py_compile.compile(f, doraise=True)
+    print(f'[OK] compile {f}')
+"
+OK import
+Raw rows dari transaksi.staging_master: 29614
+Kolom row[0]: ['master_id', 'tanggal', 'nama_agen', 'nama_customer', 'kristal', 'serut', 'harga', 'jumlah', 'debit', 'kredit', 'saldo', 'komisi', 'batch_id', 'batch_seq', 'catatan']
+Transform rows: 29614
+Agregat per (agen,customer): 162
+Sample: {'agen': 'ACONG GROUP', 'sheet': 'ACONG GROUP', 'sub_agen': 'ACONG KIRIM', 'tanggal': '31-10-2026', 'kristal': 21713.0, 'serut': 16.0, 'harga': 11000.0, 'jumlah': 231009500.0, 'debit': 13273500.0, 'kredit': 0.0, 'saldo_komisi': 13273500.0, 'transaction_count': 304, 'batch_id': 'ACONG GROUP-0088', 'batch_seq': 88}
+[OK]   default: 💰 *LAPORAN KOMISI* | 📅 Semua |  | ────────── |  | 📋 *CENGKARENG 2* | 👤 Customer        : CEN
+[OK]   status=semua: 💰 *LAPORAN KOMISI* | 📅 Semua |  | ────────── |  | 🔎 Status: semua |  | 📋 *ACONG GROUP* | 👤 Custo
+[OK]   status=lunas: 💰 *LAPORAN KOMISI* | 📅 Semua |  | ────────── |  | 🔎 Status: lunas |  | 📋 *ACONG GROUP* | 👤 Custo
+[OK]   min_saldo: 💰 *LAPORAN KOMISI* | 📅 Semua |  | ────────── |  | 🔎 Min: 50000 |  | 📋 *CENGKARENG 2* | 👤 Custome
+[OK]   max_saldo: 💰 *LAPORAN KOMISI* | 📅 Semua |  | ────────── |  | 🔎 Maks: 30000 |  | 📋 *Balkot 1* | 👤 Customer  
+[OK]   agen filter: 💰 *LAPORAN KOMISI* | 📅 KAMAL |  | ────────── |  | 🔎 Agen: KAMAL |  | 📋 *KAMAL* | 👤 Customer     
+[OK]   today: 📭 Tidak ada data komisi untuk filter yang diminta.
+[OK]   R1 summary: 💰 *RINGKASAN KOMISI* | 📅 Snapshot: 17-10-2026 | ────────── | 📊 Tot
+[OK]   R2 by_agent: 💰 *REKAP KOMISI PER AGEN* | 📅 Snapshot: 17-10-2026 | ────────── | 
+[OK]   R3 totals: 💰 *TOTAL KOMISI* | 📅 Snapshot: 17-10-2026 | ────────── | 💰 Debit  
+[OK]   R4 this_month: 💰 *KOMISI BULAN INI* | 📅 Bulan 10-2026 | ────────── | 📊 Jumlah Age
+[OK]   R5 unpaid_compact: 💰 *KOMISI BELUM CAIR* | 📅 Snapshot: 17-10-2026 | 📊 Total: 47 age
+[OK]   R6 paid_compact: 💰 *KOMISI SUDAH CAIR* | 📅 Snapshot: 17-10-2026 | 📊 Total: 61 age
+[OK]   R7 top_saldo: 💰 *TOP SALDO KOMISI* | 📅 Snapshot: 17-10-2026 | ────────── | 1. *H
+[OK]   R8 top_komisi: 💰 *KOMISI TERBESAR* | 📅 Snapshot: 17-10-2026 | ────────── | 1. *HA
+[OK]   R9 by_customer: 💰 *REKAP KOMISI PER CUSTOMER* | 📅 Snapshot: 17-10-2026 | ───────
+[OK]   R10 by_agent_customer: 💰 *KOMISI PER AGEN & CUSTOMER* | 📅 Snapshot: 17-10-2026 | ──────
+[OK]   R11 by_date: 💰 *REKAP KOMISI PER TANGGAL* | 📅 Periode: 01-10-2026 s/d 17-10
+[OK]   R12 compare_periods: 💰 *PERBANDINGAN KOMISI* | 📅 Bulan 10-2026 vs Bulan 09-2026 | ───
+[OK]   R14 send_recap (preview): skip-kirim
+[OK]   R18 paid_invoices: 💰 *KOMISI SUDAH DIBAYAR* | 📅 Snapshot: 17-10-2026 | 📊 Total: 61 
+[OK]   R19 unpaid_no_payment: 💰 *KOMISI BELUM ADA PEMBAYARAN* | 📅 Snapshot: 17-10-2026 | 📊 Tot
+[OK]   R20 validate_saldo: 💰 *VALIDASI SALDO KOMISI* | 📅 Snapshot: 17-10-2026 | ────────── | 
+CSV len: 1900037 baris, first 3 lines:
+  tanggal,nama_agen,nama_customer,kristal,serut,kuantitas,harga,jumlah,batch_id,batch_seq,debit,kredit,saldo
+  01-01-2026,ACONG GROUP,ACONG KIRIM,50,0,50,11500,575000,045,45,25000,0,
+  02-01-2026,ACONG GROUP,ACONG KIRIM,50,0,50,11500,575000,045,45,25000,0,
+XLSX len: 1392561 bytes
+[MISS] 'ringkasan komisi'                            → ptype=None                      param=None
+[MISS] 'total komisi'                                → ptype=None                      param=None
+[MISS] 'total debit komisi'                          → ptype=None                      param=None
+[MISS] 'rekap komisi per agen'                       → ptype=None                      param=None
+[MISS] 'komisi semua agen'                           → ptype=None                      param=None
+[MISS] 'komisi bulan ini'                            → ptype=None                      param=None
+[MISS] 'komisi belum cair'                           → ptype=None                      param=None
+[MISS] 'komisi sudah cair'                           → ptype=None                      param=None
+[MISS] 'top saldo komisi'                            → ptype=None                      param=None
+[MISS] 'komisi terbesar'                             → ptype=None                      param=None
+[MISS] 'rekap komisi per customer'                   → ptype=None                      param=None
+[MISS] 'komisi per agen dan customer'                → ptype=None                      param=None
+[MISS] 'rekap komisi per tanggal'                    → ptype=None                      param=None
+[MISS] 'bandingkan komisi'                           → ptype=None                      param=None
+[MISS] 'download excel komisi'                       → ptype=None                      param=None
+[MISS] 'kirim rekap komisi'                          → ptype=None                      param=None
+[MISS] 'komisi rate 500'                             → ptype=None                      param=None
+[MISS] 'detail komisi KAMAL'                         → ptype=None                      param=None
+[MISS] 'komisi sudah dibayar'                        → ptype=None                      param=None
+[MISS] 'komisi belum dibayar'                        → ptype=None                      param=None
+[MISS] 'validasi saldo komisi'                       → ptype=None                      param=None
+[OK]   'ringkasan komisi'             → status=None perm=None
+[OK]   'komisi belum cair'            → status=None perm=None
+[OK]   'komisi sudah cair'            → status=None perm=None
+[OK]   'top saldo komisi'             → status=None perm=None
+[OK]   'komisi terbesar'              → status=SUCCESS perm=komisi.read
+[OK]   'validasi saldo komisi'        → status=None perm=None
+[OK]   'komisi bulan ini'             → status=SUCCESS perm=komisi.read
+[OK]   'bandingkan komisi'            → status=None perm=None
+[OK]   'detail komisi KAMAL'          → status=None perm=None
+[OK]   'komisi KAMAL'                 → status=SUCCESS perm=komisi.read
+[OK] compile src/reports/komisi_report.py
+[OK] compile src/services/query_filter.py
+[OK] compile src/whatsapp/command_handler.py
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ 

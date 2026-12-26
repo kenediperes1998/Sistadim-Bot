@@ -1,0 +1,193 @@
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ find src -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null
+find src -name "*.pyc" -delete
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python -m compileall -q src/whatsapp src/services/query_filter.py
+python - <<'PY'
+import importlib
+mods = [
+    "src.services.query_filter",
+    "src.whatsapp.klarifikasi",
+    "src.whatsapp.wizards.base",
+    "src.whatsapp.wizards.pembayaran",
+    "src.whatsapp.wizards.pengiriman",
+    "src.whatsapp.wizards.penjualan",
+    "src.whatsapp.wizards.produksi",
+    "src.whatsapp.wizards.cctv_validasi",
+    "src.whatsapp.wizards.komisi_pencairan",
+    "src.whatsapp.command_handler",
+]
+for m in mods:
+    importlib.import_module(m)
+    print("OK", m)
+PY
+OK src.services.query_filter
+OK src.whatsapp.klarifikasi
+OK src.whatsapp.wizards.base
+OK src.whatsapp.wizards.pembayaran
+OK src.whatsapp.wizards.pengiriman
+OK src.whatsapp.wizards.penjualan
+OK src.whatsapp.wizards.produksi
+OK src.whatsapp.wizards.cctv_validasi
+OK src.whatsapp.wizards.komisi_pencairan
+OK src.whatsapp.command_handler
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ grep -n "from src.services import query_filter as qf" src/whatsapp/command_handler.py \
+  && echo "IMPORT OK" || echo "MISSING: tambahkan import"
+
+grep -n "qf.find_parameter" src/whatsapp/command_handler.py \
+  && echo "DRILLDOWN OK" || echo "MISSING: ganti method _handle_piutang_compact_drilldown"
+83:from src.services import query_filter as qf
+IMPORT OK
+549:        Memakai `qf.find_parameter` (bukan regex lokal) sehingga
+597:        _param, _ptype = qf.find_parameter(raw)
+1361:                _, _qf_ptype = _qf.find_parameter(raw_for_qf)
+1579:                _qp, _qf_ptype = _qf.find_parameter(raw)
+DRILLDOWN OK
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ grep -rn "_to_float(" src/whatsapp/ || echo "Bersih: tidak ada pemanggilan _to_float"
+Bersih: tidak ada pemanggilan _to_float
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from src.services import query_filter as qf
+
+# — Piutang —
+cases = [
+    ("piutang kamal",           "kamal", "drill_down"),
+    ("laporan piutang kamal",   "kamal", "name"),
+    ("piutang semua agen",      None,    "compact"),
+    ("piutang total",           None,    "summary"),
+    ("ringkasan piutang",       None,    "summary"),
+    ("total piutang",           None,    "summary"),
+    ("piutang",                 None,    None),
+]
+for t, want_p, want_pt in cases:
+    p, pt = qf.find_parameter(t)
+    assert (p, pt) == (want_p, want_pt), f"{t!r} → {p!r},{pt!r} (harap {want_p!r},{want_pt!r})"
+    assert qf.is_piutang_specific_mode(t) == (pt in {"summary", "compact"})
+    if pt in {"name", "drill_down"}:
+        assert qf.extract_piutang_name(t) == p
+    print("OK", t)
+
+# — Payment —
+for t, want_pt in [
+    ("pembayaran terbesar",              "top"),
+    ("pembayaran bulan ini",             "month_total"),
+    ("pembayaran invoice INV/KAMAL/001", "invoice"),
+    ("pembayaran kamal",                 "name"),
+    ("pembayaran",                       None),
+]:
+    _, pt = qf.find_parameter(t)
+    assert pt == want_pt, f"{t!r} → {pt!r} (harap {want_pt!r})"
+    print("OK", t)
+
+print("QUERY_FILTER OK")
+PY
+OK piutang kamal
+OK laporan piutang kamal
+OK piutang semua agen
+OK piutang total
+OK ringkasan piutang
+OK total piutang
+OK piutang
+OK pembayaran terbesar
+OK pembayaran bulan ini
+OK pembayaran invoice INV/KAMAL/001
+OK pembayaran kamal
+OK pembayaran
+QUERY_FILTER OK
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from src.services.query_filter import parse_user_number as n
+
+assert n("1.500")      == 1500.0
+assert n("1.500.000")  == 1500000.0
+assert n("1.234,56")   == 1234.56
+assert n("1,234.56")   == 1234.56       # format EN — bug B1 fix
+assert n("1.5")        == 1.5
+assert n("5,5")        == 5.5
+assert n("")           == 0.0
+assert n(None)         == 0.0
+assert n("abc")        == 0.0
+print("parse_user_number OK")
+PY
+parse_user_number OK
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from src.whatsapp import klarifikasi as k
+
+for t in ["invoice", "produksi", "pengiriman", "komisi",
+          "pembayaran", "piutang"]:
+    labels = k.detect_klarifikasi_labels(t)
+    assert labels, f"harus trigger: {t}"
+    print("TRIGGER OK", t, "→", labels)
+
+for t in [
+    "laporan invoice", "input invoice", "invoice jatuh tempo",
+    "pembayaran terbesar", "pembayaran masuk hari ini",
+    "pembayaran kamal", "piutang kamal",
+    "piutang semua agen", "piutang total",
+    "laporan pengiriman",
+]:
+    labels = k.detect_klarifikasi_labels(t)
+    assert not labels, f"harus TIDAK trigger: {t} → {labels}"
+    print("NO-TRIGGER OK", t)
+PY
+TRIGGER OK invoice → ['laporan invoice', 'laporan faktur', 'input invoice']
+TRIGGER OK produksi → ['laporan produksi', 'input produksi']
+TRIGGER OK pengiriman → ['laporan pengiriman', 'input pengiriman', 'validasi cctv']
+TRIGGER OK komisi → ['laporan komisi', 'input komisi']
+TRIGGER OK pembayaran → ['laporan pembayaran', 'input pembayaran']
+TRIGGER OK piutang → ['laporan piutang', 'input piutang']
+NO-TRIGGER OK laporan invoice
+NO-TRIGGER OK input invoice
+NO-TRIGGER OK invoice jatuh tempo
+Traceback (most recent call last):
+  File "<stdin>", line 17, in <module>
+AssertionError: harus TIDAK trigger: pembayaran terbesar → ['laporan pembayaran', 'input pembayaran']
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+# Pastikan wizard baru mengembalikan prompt di step awal.
+from src.whatsapp.wizards import get_wizard
+for name in ("input_produksi", "input_pembayaran", "input_pengiriman",
+             "input_penjualan", "validasi_cctv", "pencairan_komisi",
+             "pembuatan_invoice"):
+    spec = get_wizard(name)
+    assert spec is not None, f"wizard hilang: {name}"
+    print("WIZARD OK", name, "steps:", spec.total_steps)
+PY
+WIZARD OK input_produksi steps: 10
+WIZARD OK input_pembayaran steps: 3
+WIZARD OK input_pengiriman steps: 6
+WIZARD OK input_penjualan steps: 7
+WIZARD OK validasi_cctv steps: 2
+WIZARD OK pencairan_komisi steps: 2
+WIZARD OK pembuatan_invoice steps: 3
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from types import SimpleNamespace
+from src.whatsapp.command_handler import WhatsAppCommandHandler
+
+class FakeRepo:
+    def all(self): return []
+
+h = WhatsAppCommandHandler(repository=FakeRepo())
+sender, uid = "6280000000000", "USR0001"
+
+h.context_manager.set(sender, {
+    "action": "piutang_compact_pending",
+    "user_id": uid,
+    "compact_list": [{"index": 1, "agen": "KAMAL"}],
+})
+# "piutang kamal" → drill tanpa exception
+try:
+    h._handle_piutang_compact_drilldown(sender, "piutang kamal",
+                                        h.context_manager.get(sender))
+    print("DRILLDOWN HELPER OK")
+except Exception as exc:
+    print("DRILLDOWN HELPER FAIL:", exc)
+
+# menu 0 → kembali ke menu utama
+h.context_manager.set(sender, {
+    "action": "piutang_compact_pending",
+    "user_id": uid,
+    "compact_list": [{"index": 1, "agen": "KAMAL"}],
+})
+out = h.handle(SimpleNamespace(raw_text="0", command="0",
+                                user_id=uid, sender=sender))
+print("menu 0 →", out.get("status"))
+PY
+DRILLDOWN HELPER OK
+menu 0 → MENU
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ 

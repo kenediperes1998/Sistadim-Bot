@@ -1,0 +1,1370 @@
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.verify_request01_fixes
+[OK  A] Label 'Invoice Terbit' terpasang, 'Tanggal Terbit Invoice' bersih.
+[OK  B] `tanggal_terbit_invoice` = __tanggal_akhir (fallback raw).
+[OK  C] Formula Jatuh Tempo = tanggal_selesai + duedate (fallback termin).
+[FAIL D] Tidak ada marker PRE-PASS di _settle_batches_fifo.
+[INFO B] sample batch tanggal_selesai tersedia: 5
+[FAIL C-DB] batch=Menceng 1-0329 jt=2026-02-23 expected=2026-02-08 (ts=2026-02-01, term=15, duedate=7)
+[FAIL C-DB] batch=Menceng 1-0330 jt=2026-02-24 expected=2026-02-09 (ts=2026-02-02, term=15, duedate=7)
+[FAIL C-DB] batch=Menceng 1-0331 jt=2026-02-25 expected=2026-02-10 (ts=2026-02-03, term=15, duedate=7)
+[FAIL C-DB] batch=Menceng 1-0332 jt=2026-02-26 expected=2026-02-11 (ts=2026-02-04, term=15, duedate=7)
+[FAIL C-DB] batch=Menceng 1-0333 jt=2026-02-27 expected=2026-02-12 (ts=2026-02-05, term=15, duedate=7)
+[FAIL C-DB] batch=Menceng 1-0334 jt=2026-02-28 expected=2026-02-13 (ts=2026-02-06, term=15, duedate=7)
+[FAIL C-DB] batch=Menceng 1-0335 jt=2026-03-01 expected=2026-02-14 (ts=2026-02-07, term=15, duedate=7)
+[FAIL C-DB] batch=Menceng 1-0336 jt=2026-03-02 expected=2026-02-15 (ts=2026-02-08, term=15, duedate=7)
+[FAIL C-DB] batch=Menceng 1-0337 jt=2026-03-03 expected=2026-02-16 (ts=2026-02-09, term=15, duedate=7)
+[FAIL C-DB] batch=Menceng 1-0338 jt=2026-03-04 expected=2026-02-17 (ts=2026-02-10, term=15, duedate=7)
+[FAIL D-DB] batch=MENCENG 3-0112 inv=7800000.00 pay=8160000.00 outstanding=1320000.00 (harus 0)
+[FAIL D-DB] batch=ACONG GROUP-1191 inv=8000000.00 pay=8000000.00 outstanding=7500.00 (harus 0)
+[FAIL D-DB] batch=AHO-0170 inv=240000.00 pay=240000.00 outstanding=192000.00 (harus 0)
+[FAIL D-DB] batch=ALAZOM-0178 inv=5720000.00 pay=5720000.00 outstanding=3510000.00 (harus 0)
+[FAIL D-DB] batch=ALAZOM-0179 inv=1050000.00 pay=1990000.00 outstanding=1050000.00 (harus 0)
+[FAIL D-DB] batch=CENGKARENG 1-0720 inv=1860000.00 pay=3076000.00 outstanding=956000.00 (harus 0)
+[FAIL D-DB] batch=CIPONDOH GROUP-0560 inv=4521000.00 pay=4521000.00 outstanding=2365000.00 (harus 0)
+[FAIL D-DB] batch=DURI KOSAMBI-0189 inv=3737500.00 pay=3772000.00 outstanding=2711500.00 (harus 0)
+[FAIL D-DB] batch=Group Maksum-0223 inv=7182000.00 pay=7182000.00 outstanding=1141000.00 (harus 0)
+[FAIL D-DB] batch=Group Maksum-0225 inv=9009000.00 pay=9009000.00 outstanding=9009000.00 (harus 0)
+
+[SELESAI] Ada verifikasi GAGAL — periksa output di atas.
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ 
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.fix_rebatch_all_agen --commit
+2026-10-26 22:53:41,048 [INFO] fix_rebatch_all_agen: Agen akan diproses: 75
+2026-10-26 22:53:41,051 [INFO] fix_rebatch_all_agen:   ACONG GROUP                    SEBELUM rows=702   batch=119  avg=5.90
+2026-10-26 22:53:41,081 [INFO] src.services.derive_worker: derive_agen(ACONG GROUP): memakai termin 7 hari dari DB (user override).
+2026-10-26 22:53:41,370 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=702   batch=119  avg=5.90 termin=7
+2026-10-26 22:53:41,373 [INFO] fix_rebatch_all_agen:   AHO                            SEBELUM rows=249   batch=71   avg=3.51
+2026-10-26 22:53:41,384 [INFO] src.services.derive_worker: derive_agen(AHO): memakai termin 15 hari dari DB (user override).
+2026-10-26 22:53:41,593 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=249   batch=71   avg=3.51 termin=15
+2026-10-26 22:53:41,598 [INFO] fix_rebatch_all_agen:   ALAZOM                         SEBELUM rows=251   batch=49   avg=5.12
+2026-10-26 22:53:41,633 [INFO] src.services.derive_worker: derive_agen(ALAZOM): memakai termin 15 hari dari DB (user override).
+2026-10-26 22:53:41,766 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=251   batch=49   avg=5.12 termin=15
+2026-10-26 22:53:41,768 [INFO] fix_rebatch_all_agen:   Balkot 1                       SEBELUM rows=164   batch=119  avg=1.38
+2026-10-26 22:53:41,769 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'BALE KOTA 1': rows=103 batch=77 avg=1.34 (indikasi over-segmentation)
+2026-10-26 22:53:41,769 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'BALE KOTA 2': rows=61 batch=42 avg=1.45 (indikasi over-segmentation)
+2026-10-26 22:53:41,778 [INFO] src.services.derive_worker: derive_agen(Balkot 1): memakai termin 60 hari dari DB (user override).
+2026-10-26 22:53:41,926 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=164   batch=119  avg=1.38 termin=60
+2026-10-26 22:53:41,927 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'BALE KOTA 1' MASIH over-segmented: rows=103 batch=77 avg=1.34
+2026-10-26 22:53:41,927 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'BALE KOTA 2' MASIH over-segmented: rows=61 batch=42 avg=1.45
+2026-10-26 22:53:41,930 [INFO] fix_rebatch_all_agen:   BETAWI ( RUKO )                SEBELUM rows=794   batch=194  avg=4.09
+2026-10-26 22:53:41,932 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'TAMAN ROYAL / GONDRONG 2': rows=61 batch=34 avg=1.79 (indikasi over-segmentation)
+2026-10-26 22:53:41,957 [INFO] src.services.derive_worker: derive_agen(BETAWI ( RUKO )): memakai termin 7 hari dari DB (user override).
+2026-10-26 22:53:42,264 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=794   batch=194  avg=4.09 termin=7
+2026-10-26 22:53:42,266 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'TAMAN ROYAL / GONDRONG 2' MASIH over-segmented: rows=61 batch=34 avg=1.79
+2026-10-26 22:53:42,267 [INFO] fix_rebatch_all_agen:   BILYARD                        SEBELUM rows=207   batch=143  avg=1.45
+2026-10-26 22:53:42,268 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'BILYARD': rows=207 batch=143 avg=1.45 (indikasi over-segmentation)
+2026-10-26 22:53:42,276 [INFO] src.services.derive_worker: derive_agen(BILYARD): memakai termin 60 hari dari DB (user override).
+2026-10-26 22:53:42,430 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=207   batch=143  avg=1.45 termin=60
+2026-10-26 22:53:42,431 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'BILYARD' MASIH over-segmented: rows=207 batch=143 avg=1.45
+2026-10-26 22:53:42,432 [INFO] fix_rebatch_all_agen:   BLOK M                         SEBELUM rows=365   batch=31   avg=11.77
+2026-10-26 22:53:42,446 [INFO] src.services.derive_worker: derive_agen(BLOK M): memakai termin 30 hari dari DB (user override).
+2026-10-26 22:53:42,582 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=365   batch=31   avg=11.77 termin=30
+2026-10-26 22:53:42,585 [INFO] fix_rebatch_all_agen:   CENGKARENG 1                   SEBELUM rows=295   batch=207  avg=1.43
+2026-10-26 22:53:42,586 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'CENGKARENG 1': rows=295 batch=207 avg=1.43 (indikasi over-segmentation)
+2026-10-26 22:53:42,600 [INFO] src.services.derive_worker: derive_agen(CENGKARENG 1): memakai termin 7 hari dari DB (user override).
+2026-10-26 22:53:42,840 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=295   batch=207  avg=1.43 termin=7
+2026-10-26 22:53:42,841 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'CENGKARENG 1' MASIH over-segmented: rows=295 batch=207 avg=1.43
+2026-10-26 22:53:42,843 [INFO] fix_rebatch_all_agen:   CENGKARENG 2                   SEBELUM rows=249   batch=48   avg=5.19
+2026-10-26 22:53:42,858 [INFO] src.services.derive_worker: derive_agen(CENGKARENG 2): memakai termin 7 hari dari DB (user override).
+2026-10-26 22:53:42,994 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=249   batch=48   avg=5.19 termin=7
+2026-10-26 22:53:42,998 [INFO] fix_rebatch_all_agen:   CENGKARENG 3                   SEBELUM rows=329   batch=271  avg=1.21
+2026-10-26 22:53:43,000 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'CENGKARENG 3': rows=285 batch=227 avg=1.26 (indikasi over-segmentation)
+2026-10-26 22:53:43,000 [WARNING] fix_rebatch_all_agen:     ⚠ customer '': rows=44 batch=44 avg=1.00 (indikasi over-segmentation)
+2026-10-26 22:53:43,024 [INFO] src.services.derive_worker: derive_agen(CENGKARENG 3): memakai termin 7 hari dari DB (user override).
+2026-10-26 22:53:43,305 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=329   batch=271  avg=1.21 termin=7
+2026-10-26 22:53:43,307 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'CENGKARENG 3' MASIH over-segmented: rows=285 batch=227 avg=1.26
+2026-10-26 22:53:43,307 [WARNING] fix_rebatch_all_agen:     ⚠ customer '' MASIH over-segmented: rows=44 batch=44 avg=1.00
+2026-10-26 22:53:43,308 [INFO] fix_rebatch_all_agen:   CHARLES                        SEBELUM rows=360   batch=49   avg=7.35
+2026-10-26 22:53:43,322 [INFO] src.services.derive_worker: derive_agen(CHARLES): memakai termin 10 hari dari DB (user override).
+2026-10-26 22:53:43,471 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=360   batch=49   avg=7.35 termin=10
+2026-10-26 22:53:43,475 [INFO] fix_rebatch_all_agen:   CIPONDOH GROUP                 SEBELUM rows=1712  batch=119  avg=14.39
+2026-10-26 22:53:43,525 [INFO] src.services.derive_worker: derive_agen(CIPONDOH GROUP): memakai termin 15 hari dari DB (user override).
+2026-10-26 22:53:44,033 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=1712  batch=119  avg=14.39 termin=15
+2026-10-26 22:53:44,037 [INFO] fix_rebatch_all_agen:   CITRA                          SEBELUM rows=316   batch=70   avg=4.51
+2026-10-26 22:53:44,051 [INFO] src.services.derive_worker: derive_agen(CITRA): memakai termin 7 hari dari DB (user override).
+2026-10-26 22:53:44,226 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=316   batch=70   avg=4.51 termin=7
+2026-10-26 22:53:44,229 [INFO] fix_rebatch_all_agen:   DADAP                          SEBELUM rows=305   batch=42   avg=7.26
+2026-10-26 22:53:44,244 [INFO] src.services.derive_worker: derive_agen(DADAP): memakai termin 7 hari dari DB (user override).
+2026-10-26 22:53:44,392 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=305   batch=42   avg=7.26 termin=7
+2026-10-26 22:53:44,400 [INFO] fix_rebatch_all_agen:   DIRA                           SEBELUM rows=244   batch=207  avg=1.18
+2026-10-26 22:53:44,405 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'DIRA': rows=241 batch=207 avg=1.16 (indikasi over-segmentation)
+2026-10-26 22:53:44,435 [INFO] src.services.derive_worker: derive_agen(DIRA): memakai termin 7 hari dari DB (user override).
+2026-10-26 22:53:44,653 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=244   batch=207  avg=1.18 termin=7
+2026-10-26 22:53:44,655 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'DIRA' MASIH over-segmented: rows=241 batch=207 avg=1.16
+2026-10-26 22:53:44,655 [INFO] fix_rebatch_all_agen:   DLL                            SEBELUM rows=362   batch=3    avg=120.67
+2026-10-26 22:53:44,664 [INFO] src.services.derive_worker: derive_agen(DLL): memakai termin 7 hari dari DB (user override).
+2026-10-26 22:53:44,684 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=362   batch=3    avg=120.67 termin=7
+2026-10-26 22:53:44,686 [INFO] fix_rebatch_all_agen:   DUMPIT                         SEBELUM rows=210   batch=60   avg=3.50
+2026-10-26 22:53:44,699 [INFO] src.services.derive_worker: derive_agen(DUMPIT): memakai termin 30 hari dari DB (user override).
+2026-10-26 22:53:44,812 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=210   batch=60   avg=3.50 termin=30
+2026-10-26 22:53:44,816 [INFO] fix_rebatch_all_agen:   DURI KOSAMBI                   SEBELUM rows=244   batch=62   avg=3.94
+2026-10-26 22:53:44,833 [INFO] src.services.derive_worker: derive_agen(DURI KOSAMBI): memakai termin 7 hari dari DB (user override).
+2026-10-26 22:53:44,972 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=244   batch=62   avg=3.94 termin=7
+2026-10-26 22:53:44,974 [INFO] fix_rebatch_all_agen:   GRAHA                          SEBELUM rows=305   batch=29   avg=10.52
+2026-10-26 22:53:44,990 [INFO] src.services.derive_worker: derive_agen(GRAHA): memakai termin 10 hari dari DB (user override).
+2026-10-26 22:53:45,136 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=305   batch=29   avg=10.52 termin=10
+2026-10-26 22:53:45,139 [INFO] fix_rebatch_all_agen:   Group Maksum                   SEBELUM rows=832   batch=56   avg=14.86
+2026-10-26 22:53:45,170 [INFO] src.services.derive_worker: derive_agen(Group Maksum): memakai termin 15 hari dari DB (user override).
+2026-10-26 22:53:45,474 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=832   batch=56   avg=14.86 termin=15
+2026-10-26 22:53:45,478 [INFO] fix_rebatch_all_agen:   HAUS                           SEBELUM rows=2828  batch=232  avg=12.19
+2026-10-26 22:53:45,555 [INFO] src.services.derive_worker: derive_agen(HAUS): memakai termin 30 hari dari DB (user override).
+2026-10-26 22:53:46,409 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=2828  batch=232  avg=12.19 termin=30
+2026-10-26 22:53:46,414 [INFO] fix_rebatch_all_agen:   Haus Mecca                     SEBELUM rows=366   batch=116  avg=3.16
+2026-10-26 22:53:46,415 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'HAUS TC MERUYA': rows=90 batch=57 avg=1.58 (indikasi over-segmentation)
+2026-10-26 22:53:46,428 [INFO] src.services.derive_worker: derive_agen(Haus Mecca): memakai termin 30 hari dari DB (user override).
+2026-10-26 22:53:46,640 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=366   batch=116  avg=3.16 termin=30
+2026-10-26 22:53:46,641 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'HAUS TC MERUYA' MASIH over-segmented: rows=90 batch=57 avg=1.58
+2026-10-26 22:53:46,643 [INFO] fix_rebatch_all_agen:   Helen Night                    SEBELUM rows=195   batch=157  avg=1.24
+2026-10-26 22:53:46,644 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'HELEN NIGHT': rows=195 batch=157 avg=1.24 (indikasi over-segmentation)
+2026-10-26 22:53:46,653 [INFO] src.services.derive_worker: derive_agen(Helen Night): memakai termin 90 hari dari DB (user override).
+2026-10-26 22:53:46,809 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=195   batch=157  avg=1.24 termin=90
+2026-10-26 22:53:46,810 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'HELEN NIGHT' MASIH over-segmented: rows=195 batch=157 avg=1.24
+2026-10-26 22:53:46,811 [INFO] fix_rebatch_all_agen:   Janji Jiwa Areopolis           SEBELUM rows=250   batch=116  avg=2.16
+2026-10-26 22:53:46,822 [INFO] src.services.derive_worker: derive_agen(Janji Jiwa Areopolis): memakai termin 30 hari dari DB (user override).
+2026-10-26 22:53:46,987 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=250   batch=116  avg=2.16 termin=30
+2026-10-26 22:53:46,990 [INFO] fix_rebatch_all_agen:   Janji Jiwa Garuda              SEBELUM rows=210   batch=112  avg=1.88
+2026-10-26 22:53:46,992 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'JANJI JIWA GARUDA': rows=210 batch=112 avg=1.88 (indikasi over-segmentation)
+2026-10-26 22:53:47,001 [INFO] src.services.derive_worker: derive_agen(Janji Jiwa Garuda): memakai termin 30 hari dari DB (user override).
+2026-10-26 22:53:47,154 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=210   batch=112  avg=1.88 termin=30
+2026-10-26 22:53:47,155 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'JANJI JIWA GARUDA' MASIH over-segmented: rows=210 batch=112 avg=1.88
+2026-10-26 22:53:47,156 [INFO] fix_rebatch_all_agen:   JOGLO                          SEBELUM rows=331   batch=62   avg=5.34
+2026-10-26 22:53:47,168 [INFO] src.services.derive_worker: derive_agen(JOGLO): memakai termin 7 hari dari DB (user override).
+2026-10-26 22:53:47,308 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=331   batch=62   avg=5.34 termin=7
+2026-10-26 22:53:47,310 [INFO] fix_rebatch_all_agen:   JUS ANTARA                     SEBELUM rows=644   batch=20   avg=32.20
+2026-10-26 22:53:47,333 [INFO] src.services.derive_worker: derive_agen(JUS ANTARA): memakai termin 30 hari dari DB (user override).
+2026-10-26 22:53:47,524 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=644   batch=20   avg=32.20 termin=30
+2026-10-26 22:53:47,526 [INFO] fix_rebatch_all_agen:   KAMAL                          SEBELUM rows=305   batch=45   avg=6.78
+2026-10-26 22:53:47,548 [INFO] src.services.derive_worker: derive_agen(KAMAL): memakai termin 7 hari dari DB (user override).
+2026-10-26 22:53:47,670 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=305   batch=45   avg=6.78 termin=7
+2026-10-26 22:53:47,672 [INFO] fix_rebatch_all_agen:   KAMLAY                         SEBELUM rows=303   batch=110  avg=2.75
+2026-10-26 22:53:47,685 [INFO] src.services.derive_worker: derive_agen(KAMLAY): memakai termin 7 hari dari DB (user override).
+2026-10-26 22:53:47,855 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=303   batch=110  avg=2.75 termin=7
+2026-10-26 22:53:47,863 [INFO] fix_rebatch_all_agen:   KAPUK                          SEBELUM rows=658   batch=87   avg=7.56
+2026-10-26 22:53:47,867 [WARNING] fix_rebatch_all_agen:     ⚠ customer '': rows=50 batch=38 avg=1.32 (indikasi over-segmentation)
+2026-10-26 22:53:47,895 [INFO] src.services.derive_worker: derive_agen(KAPUK): memakai termin 15 hari dari DB (user override).
+2026-10-26 22:53:48,135 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=658   batch=87   avg=7.56 termin=15
+2026-10-26 22:53:48,137 [WARNING] fix_rebatch_all_agen:     ⚠ customer '' MASIH over-segmented: rows=50 batch=38 avg=1.32
+2026-10-26 22:53:48,138 [INFO] fix_rebatch_all_agen:   KEBAYORAN LAMA                 SEBELUM rows=946   batch=55   avg=17.20
+2026-10-26 22:53:48,169 [INFO] src.services.derive_worker: derive_agen(KEBAYORAN LAMA): memakai termin 45 hari dari DB (user override).
+2026-10-26 22:53:48,454 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=946   batch=55   avg=17.20 termin=45
+2026-10-26 22:53:48,457 [INFO] fix_rebatch_all_agen:   KEBON JERUK                    SEBELUM rows=455   batch=78   avg=5.83
+2026-10-26 22:53:48,473 [INFO] src.services.derive_worker: derive_agen(KEBON JERUK): memakai termin 7 hari dari DB (user override).
+2026-10-26 22:53:48,638 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=455   batch=78   avg=5.83 termin=7
+2026-10-26 22:53:48,641 [INFO] fix_rebatch_all_agen:   KEMANGGISAN BARU               SEBELUM rows=330   batch=26   avg=12.69
+2026-10-26 22:53:48,655 [INFO] src.services.derive_worker: derive_agen(KEMANGGISAN BARU): memakai termin 30 hari dari DB (user override).
+2026-10-26 22:53:48,768 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=330   batch=26   avg=12.69 termin=30
+2026-10-26 22:53:48,771 [INFO] fix_rebatch_all_agen:   KEMANGGISAN LAMA               SEBELUM rows=273   batch=230  avg=1.19
+2026-10-26 22:53:48,772 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KEMANGGISAN LAMA': rows=273 batch=230 avg=1.19 (indikasi over-segmentation)
+2026-10-26 22:53:48,791 [INFO] src.services.derive_worker: derive_agen(KEMANGGISAN LAMA): memakai termin 3 hari dari DB (user override).
+2026-10-26 22:53:49,026 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=273   batch=230  avg=1.19 termin=3
+2026-10-26 22:53:49,028 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KEMANGGISAN LAMA' MASIH over-segmented: rows=273 batch=230 avg=1.19
+2026-10-26 22:53:49,029 [INFO] fix_rebatch_all_agen:   KEMBANGAN BARU 1               SEBELUM rows=310   batch=52   avg=5.96
+2026-10-26 22:53:49,042 [INFO] src.services.derive_worker: derive_agen(KEMBANGAN BARU 1): memakai termin 7 hari dari DB (user override).
+2026-10-26 22:53:49,174 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=310   batch=52   avg=5.96 termin=7
+2026-10-26 22:53:49,176 [INFO] fix_rebatch_all_agen:   KEMBANGAN BARU HAMBALI         SEBELUM rows=482   batch=94   avg=5.13
+2026-10-26 22:53:49,194 [INFO] src.services.derive_worker: derive_agen(KEMBANGAN BARU HAMBALI): memakai termin 7 hari dari DB (user override).
+2026-10-26 22:53:49,402 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=482   batch=94   avg=5.13 termin=7
+2026-10-26 22:53:49,405 [INFO] fix_rebatch_all_agen:   KEMBANGAN LAMA                 SEBELUM rows=311   batch=207  avg=1.50
+2026-10-26 22:53:49,407 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KEMBANGAN LAMA': rows=304 batch=207 avg=1.47 (indikasi over-segmentation)
+2026-10-26 22:53:49,420 [INFO] src.services.derive_worker: derive_agen(KEMBANGAN LAMA): memakai termin 7 hari dari DB (user override).
+2026-10-26 22:53:49,669 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=311   batch=207  avg=1.50 termin=7
+2026-10-26 22:53:49,671 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KEMBANGAN LAMA' MASIH over-segmented: rows=304 batch=207 avg=1.47
+2026-10-26 22:53:49,673 [INFO] fix_rebatch_all_agen:   KOMPLEK GARUDA ALI             SEBELUM rows=304   batch=41   avg=7.41
+2026-10-26 22:53:49,686 [INFO] src.services.derive_worker: derive_agen(KOMPLEK GARUDA ALI): memakai termin 7 hari dari DB (user override).
+2026-10-26 22:53:49,824 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=304   batch=41   avg=7.41 termin=7
+2026-10-26 22:53:49,827 [INFO] fix_rebatch_all_agen:   KOMPLEK GARUDA ALI 2           SEBELUM rows=304   batch=277  avg=1.10
+2026-10-26 22:53:49,830 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KOMPLEK GARUDA ALI 2': rows=304 batch=277 avg=1.10 (indikasi over-segmentation)
+2026-10-26 22:53:49,842 [INFO] src.services.derive_worker: derive_agen(KOMPLEK GARUDA ALI 2): memakai termin 7 hari dari DB (user override).
+2026-10-26 22:53:50,140 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=304   batch=277  avg=1.10 termin=7
+2026-10-26 22:53:50,142 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KOMPLEK GARUDA ALI 2' MASIH over-segmented: rows=304 batch=277 avg=1.10
+2026-10-26 22:53:50,143 [INFO] fix_rebatch_all_agen:   Kopi Pilano                    SEBELUM rows=203   batch=158  avg=1.28
+2026-10-26 22:53:50,145 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KOPI PILANO': rows=203 batch=158 avg=1.28 (indikasi over-segmentation)
+2026-10-26 22:53:50,154 [INFO] src.services.derive_worker: derive_agen(Kopi Pilano): memakai termin 90 hari dari DB (user override).
+2026-10-26 22:53:50,322 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=203   batch=158  avg=1.28 termin=90
+2026-10-26 22:53:50,324 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KOPI PILANO' MASIH over-segmented: rows=203 batch=158 avg=1.28
+2026-10-26 22:53:50,325 [INFO] fix_rebatch_all_agen:   M1                             SEBELUM rows=244   batch=87   avg=2.80
+2026-10-26 22:53:50,326 [WARNING] fix_rebatch_all_agen:     ⚠ customer '': rows=76 batch=43 avg=1.77 (indikasi over-segmentation)
+2026-10-26 22:53:50,337 [INFO] src.services.derive_worker: derive_agen(M1): memakai termin 7 hari dari DB (user override).
+2026-10-26 22:53:50,475 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=244   batch=87   avg=2.80 termin=7
+2026-10-26 22:53:50,476 [WARNING] fix_rebatch_all_agen:     ⚠ customer '' MASIH over-segmented: rows=76 batch=43 avg=1.77
+2026-10-26 22:53:50,477 [INFO] fix_rebatch_all_agen:   MAMPANG                        SEBELUM rows=343   batch=45   avg=7.62
+2026-10-26 22:53:50,492 [INFO] src.services.derive_worker: derive_agen(MAMPANG): memakai termin 15 hari dari DB (user override).
+2026-10-26 22:53:50,644 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=343   batch=45   avg=7.62 termin=15
+2026-10-26 22:53:50,647 [INFO] fix_rebatch_all_agen:   Menceng 1                      SEBELUM rows=304   batch=276  avg=1.10
+2026-10-26 22:53:50,649 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'MENCENG 1': rows=304 batch=276 avg=1.10 (indikasi over-segmentation)
+2026-10-26 22:53:50,666 [INFO] src.services.derive_worker: derive_agen(Menceng 1): memakai termin 15 hari dari DB (user override).
+2026-10-26 22:53:50,964 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=304   batch=276  avg=1.10 termin=15
+2026-10-26 22:53:50,966 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'MENCENG 1' MASIH over-segmented: rows=304 batch=276 avg=1.10
+2026-10-26 22:53:50,967 [INFO] fix_rebatch_all_agen:   MENCENG 3                      SEBELUM rows=325   batch=41   avg=7.93
+2026-10-26 22:53:50,983 [INFO] src.services.derive_worker: derive_agen(MENCENG 3): memakai termin 14 hari dari DB (user override).
+2026-10-26 22:53:51,136 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=325   batch=41   avg=7.93 termin=14
+2026-10-26 22:53:51,145 [INFO] fix_rebatch_all_agen:   MENCENG 5                      SEBELUM rows=325   batch=26   avg=12.50
+2026-10-26 22:53:51,178 [INFO] src.services.derive_worker: derive_agen(MENCENG 5): memakai termin 14 hari dari DB (user override).
+2026-10-26 22:53:51,306 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=325   batch=26   avg=12.50 termin=14
+2026-10-26 22:53:51,308 [INFO] fix_rebatch_all_agen:   MIE GACOAN KAMLAY              SEBELUM rows=310   batch=16   avg=19.38
+2026-10-26 22:53:51,325 [INFO] src.services.derive_worker: derive_agen(MIE GACOAN KAMLAY): memakai termin 30 hari dari DB (user override).
+2026-10-26 22:53:51,433 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=310   batch=16   avg=19.38 termin=30
+2026-10-26 22:53:51,435 [INFO] fix_rebatch_all_agen:   NAWI                           SEBELUM rows=352   batch=32   avg=11.00
+2026-10-26 22:53:51,448 [INFO] src.services.derive_worker: derive_agen(NAWI): memakai termin 15 hari dari DB (user override).
+2026-10-26 22:53:51,569 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=352   batch=32   avg=11.00 termin=15
+2026-10-26 22:53:51,572 [INFO] fix_rebatch_all_agen:   OIP                            SEBELUM rows=736   batch=307  avg=2.40
+2026-10-26 22:53:51,573 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'VILLA': rows=90 batch=80 avg=1.12 (indikasi over-segmentation)
+2026-10-26 22:53:51,596 [INFO] src.services.derive_worker: derive_agen(OIP): memakai termin 3 hari dari DB (user override).
+2026-10-26 22:53:52,013 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=736   batch=307  avg=2.40 termin=3
+2026-10-26 22:53:52,015 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'VILLA' MASIH over-segmented: rows=90 batch=80 avg=1.12
+2026-10-26 22:53:52,016 [INFO] fix_rebatch_all_agen:   OIP AMBIL                      SEBELUM rows=317   batch=144  avg=2.20
+2026-10-26 22:53:52,060 [INFO] src.services.derive_worker: derive_agen(OIP AMBIL): memakai termin 3 hari dari DB (user override).
+2026-10-26 22:53:52,245 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=317   batch=144  avg=2.20 termin=3
+2026-10-26 22:53:52,247 [INFO] fix_rebatch_all_agen:   Otista                         SEBELUM rows=351   batch=231  avg=1.52
+2026-10-26 22:53:52,249 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'OTISTA': rows=351 batch=231 avg=1.52 (indikasi over-segmentation)
+2026-10-26 22:53:52,262 [INFO] src.services.derive_worker: derive_agen(Otista): memakai termin 30 hari dari DB (user override).
+2026-10-26 22:53:52,517 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=351   batch=231  avg=1.52 termin=30
+2026-10-26 22:53:52,519 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'OTISTA' MASIH over-segmented: rows=351 batch=231 avg=1.52
+2026-10-26 22:53:52,520 [INFO] fix_rebatch_all_agen:   PAK MAKSUM                     SEBELUM rows=387   batch=157  avg=2.46
+2026-10-26 22:53:52,522 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'ULUJAMI': rows=89 batch=49 avg=1.82 (indikasi over-segmentation)
+2026-10-26 22:53:52,536 [INFO] src.services.derive_worker: derive_agen(PAK MAKSUM): memakai termin 7 hari dari DB (user override).
+2026-10-26 22:53:52,799 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=387   batch=157  avg=2.46 termin=7
+2026-10-26 22:53:52,801 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'ULUJAMI' MASIH over-segmented: rows=89 batch=49 avg=1.82
+2026-10-26 22:53:52,802 [INFO] fix_rebatch_all_agen:   PAK OVRAL                      SEBELUM rows=997   batch=25   avg=39.88
+2026-10-26 22:53:52,832 [INFO] src.services.derive_worker: derive_agen(PAK OVRAL): memakai termin 30 hari dari DB (user override).
+2026-10-26 22:53:53,043 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=997   batch=25   avg=39.88 termin=30
+2026-10-26 22:53:53,045 [INFO] fix_rebatch_all_agen:   PETAMBURAN 2                   SEBELUM rows=31    batch=2    avg=15.50
+2026-10-26 22:53:53,051 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN 2): memakai termin 30 hari dari DB (user override).
+2026-10-26 22:53:53,075 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=31    batch=2    avg=15.50 termin=30
+2026-10-26 22:53:53,077 [INFO] fix_rebatch_all_agen:   Petamburan 2 murni             SEBELUM rows=213   batch=27   avg=7.89
+2026-10-26 22:53:53,090 [INFO] src.services.derive_worker: derive_agen(Petamburan 2 murni): memakai termin 15 hari dari DB (user override).
+2026-10-26 22:53:53,198 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=213   batch=27   avg=7.89 termin=15
+2026-10-26 22:53:53,200 [INFO] fix_rebatch_all_agen:   PETAMBURAN 2 SEJUK             SEBELUM rows=74    batch=5    avg=14.80
+2026-10-26 22:53:53,208 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN 2 SEJUK): memakai termin 30 hari dari DB (user override).
+2026-10-26 22:53:53,250 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=74    batch=5    avg=14.80 termin=30
+2026-10-26 22:53:53,252 [INFO] fix_rebatch_all_agen:   PETAMBURAN 3                   SEBELUM rows=31    batch=2    avg=15.50
+2026-10-26 22:53:53,259 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN 3): memakai termin 30 hari dari DB (user override).
+2026-10-26 22:53:53,284 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=31    batch=2    avg=15.50 termin=30
+2026-10-26 22:53:53,286 [INFO] fix_rebatch_all_agen:   PETAMBURAN 3 SEJUK             SEBELUM rows=307   batch=51   avg=6.02
+2026-10-26 22:53:53,301 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN 3 SEJUK): memakai termin 30 hari dari DB (user override).
+2026-10-26 22:53:53,460 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=307   batch=51   avg=6.02 termin=30
+2026-10-26 22:53:53,463 [INFO] fix_rebatch_all_agen:   PETAMBURAN A                   SEBELUM rows=647   batch=54   avg=11.98
+2026-10-26 22:53:53,488 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN A): memakai termin 14 hari dari DB (user override).
+2026-10-26 22:53:53,709 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=647   batch=54   avg=11.98 termin=14
+2026-10-26 22:53:53,712 [INFO] fix_rebatch_all_agen:   PETAMBURAN B                   SEBELUM rows=305   batch=47   avg=6.49
+2026-10-26 22:53:53,726 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN B): memakai termin 7 hari dari DB (user override).
+2026-10-26 22:53:53,875 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=305   batch=47   avg=6.49 termin=7
+2026-10-26 22:53:53,877 [INFO] fix_rebatch_all_agen:   Ps baru                        SEBELUM rows=194   batch=154  avg=1.26
+2026-10-26 22:53:53,878 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'PS BARU': rows=194 batch=154 avg=1.26 (indikasi over-segmentation)
+2026-10-26 22:53:53,888 [INFO] src.services.derive_worker: derive_agen(Ps baru): memakai termin 90 hari dari DB (user override).
+2026-10-26 22:53:54,090 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=194   batch=154  avg=1.26 termin=90
+2026-10-26 22:53:54,092 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'PS BARU' MASIH over-segmented: rows=194 batch=154 avg=1.26
+2026-10-26 22:53:54,093 [INFO] fix_rebatch_all_agen:   Puspitex                       SEBELUM rows=293   batch=20   avg=14.65
+2026-10-26 22:53:54,108 [INFO] src.services.derive_worker: derive_agen(Puspitex): memakai termin 14 hari dari DB (user override).
+2026-10-26 22:53:54,223 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=293   batch=20   avg=14.65 termin=14
+2026-10-26 22:53:54,226 [INFO] fix_rebatch_all_agen:   RAWA BOKOR                     SEBELUM rows=365   batch=290  avg=1.26
+2026-10-26 22:53:54,228 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KEMANGGISAN 3': rows=120 batch=96 avg=1.25 (indikasi over-segmentation)
+2026-10-26 22:53:54,228 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'MENCENG 4': rows=120 batch=96 avg=1.25 (indikasi over-segmentation)
+2026-10-26 22:53:54,228 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'RAWA BOKOR': rows=120 batch=96 avg=1.25 (indikasi over-segmentation)
+2026-10-26 22:53:54,241 [INFO] src.services.derive_worker: derive_agen(RAWA BOKOR): memakai termin 30 hari dari DB (user override).
+2026-10-26 22:53:54,537 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=365   batch=290  avg=1.26 termin=30
+2026-10-26 22:53:54,539 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KEMANGGISAN 3' MASIH over-segmented: rows=120 batch=96 avg=1.25
+2026-10-26 22:53:54,539 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'MENCENG 4' MASIH over-segmented: rows=120 batch=96 avg=1.25
+2026-10-26 22:53:54,539 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'RAWA BOKOR' MASIH over-segmented: rows=120 batch=96 avg=1.25
+2026-10-26 22:53:54,540 [INFO] fix_rebatch_all_agen:   RAWA BOKOR                     SEBELUM rows=1228  batch=0    avg=0.00
+2026-10-26 22:53:54,554 [INFO] src.services.derive_worker: derive_agen(RAWA BOKOR): memakai termin 30 hari dari DB (user override).
+2026-10-26 22:53:54,877 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=1228  batch=0    avg=0.00 termin=30
+2026-10-26 22:53:54,883 [INFO] fix_rebatch_all_agen:   RS MITRA                       SEBELUM rows=354   batch=67   avg=5.28
+2026-10-26 22:53:54,925 [INFO] src.services.derive_worker: derive_agen(RS MITRA): memakai termin 30 hari dari DB (user override).
+2026-10-26 22:53:55,084 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=354   batch=67   avg=5.28 termin=30
+2026-10-26 22:53:55,086 [INFO] fix_rebatch_all_agen:   SENO                           SEBELUM rows=355   batch=20   avg=17.75
+2026-10-26 22:53:55,117 [INFO] src.services.derive_worker: derive_agen(SENO): memakai termin 15 hari dari DB (user override).
+2026-10-26 22:53:55,237 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=355   batch=20   avg=17.75 termin=15
+2026-10-26 22:53:55,239 [INFO] fix_rebatch_all_agen:   SETIABUDI                      SEBELUM rows=349   batch=230  avg=1.52
+2026-10-26 22:53:55,241 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'SETIABUDI': rows=348 batch=230 avg=1.51 (indikasi over-segmentation)
+2026-10-26 22:53:55,256 [INFO] src.services.derive_worker: derive_agen(SETIABUDI): memakai termin 30 hari dari DB (user override).
+2026-10-26 22:53:55,517 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=349   batch=230  avg=1.52 termin=30
+2026-10-26 22:53:55,519 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'SETIABUDI' MASIH over-segmented: rows=348 batch=230 avg=1.51
+2026-10-26 22:53:55,520 [INFO] fix_rebatch_all_agen:   SEWAN                          SEBELUM rows=319   batch=80   avg=3.99
+2026-10-26 22:53:55,533 [INFO] src.services.derive_worker: derive_agen(SEWAN): memakai termin 7 hari dari DB (user override).
+2026-10-26 22:53:55,683 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=319   batch=80   avg=3.99 termin=7
+2026-10-26 22:53:55,687 [INFO] fix_rebatch_all_agen:   SLIPI BARU                     SEBELUM rows=1171  batch=361  avg=3.24
+2026-10-26 22:53:55,722 [INFO] src.services.derive_worker: derive_agen(SLIPI BARU): memakai termin 7 hari dari DB (user override).
+2026-10-26 22:53:56,240 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=1171  batch=361  avg=3.24 termin=7
+2026-10-26 22:53:56,244 [INFO] fix_rebatch_all_agen:   Sollmarina                     SEBELUM rows=190   batch=9    avg=21.11
+2026-10-26 22:53:56,254 [INFO] src.services.derive_worker: derive_agen(Sollmarina): memakai termin 30 hari dari DB (user override).
+2026-10-26 22:53:56,325 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=190   batch=9    avg=21.11 termin=30
+2026-10-26 22:53:56,327 [INFO] fix_rebatch_all_agen:   SRENGSENG 2                    SEBELUM rows=302   batch=50   avg=6.04
+2026-10-26 22:53:56,341 [INFO] src.services.derive_worker: derive_agen(SRENGSENG 2): memakai termin 30 hari dari DB (user override).
+2026-10-26 22:53:56,476 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=302   batch=50   avg=6.04 termin=30
+2026-10-26 22:53:56,480 [INFO] fix_rebatch_all_agen:   TAMBORA                        SEBELUM rows=1175  batch=307  avg=3.83
+2026-10-26 22:53:56,483 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'PORIS BARU': rows=61 batch=41 avg=1.49 (indikasi over-segmentation)
+2026-10-26 22:53:56,518 [INFO] src.services.derive_worker: derive_agen(TAMBORA): memakai termin 7 hari dari DB (user override).
+2026-10-26 22:53:57,017 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=1175  batch=307  avg=3.83 termin=7
+2026-10-26 22:53:57,020 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'PORIS BARU' MASIH over-segmented: rows=61 batch=41 avg=1.49
+2026-10-26 22:53:57,021 [INFO] fix_rebatch_all_agen:   TEBET                          SEBELUM rows=1125  batch=0    avg=0.00
+2026-10-26 22:53:57,046 [INFO] src.services.derive_worker: derive_agen(TEBET): memakai termin 7 hari dari DB (user override).
+2026-10-26 22:53:57,074 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=1125  batch=0    avg=0.00 termin=7
+2026-10-26 22:53:57,076 [INFO] fix_rebatch_all_agen:   THAMRINE CITY                  SEBELUM rows=227   batch=14   avg=16.21
+2026-10-26 22:53:57,088 [INFO] src.services.derive_worker: derive_agen(THAMRINE CITY): memakai termin 15 hari dari DB (user override).
+2026-10-26 22:53:57,191 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=227   batch=14   avg=16.21 termin=15
+2026-10-26 22:53:57,194 [INFO] fix_rebatch_all_agen:   THAMRINE DEPAN                 SEBELUM rows=365   batch=21   avg=17.38
+2026-10-26 22:53:57,208 [INFO] src.services.derive_worker: derive_agen(THAMRINE DEPAN): memakai termin 30 hari dari DB (user override).
+2026-10-26 22:53:57,338 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=365   batch=21   avg=17.38 termin=30
+2026-10-26 22:53:57,347 [INFO] fix_rebatch_all_agen:   THOMAS                         SEBELUM rows=279   batch=56   avg=4.98
+2026-10-26 22:53:57,377 [INFO] src.services.derive_worker: derive_agen(THOMAS): memakai termin 30 hari dari DB (user override).
+2026-10-26 22:53:57,513 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=279   batch=56   avg=4.98 termin=30
+2026-10-26 22:53:57,514 [INFO] fix_rebatch_all_agen: ============================================================
+2026-10-26 22:53:57,514 [INFO] fix_rebatch_all_agen: SELESAI: 75 agen ok, 0 agen gagal.
+2026-10-26 22:53:57,514 [INFO] fix_rebatch_all_agen:   Suspicious per-customer sebelum: 27, sesudah: 27
+2026-10-26 22:53:57,514 [INFO] fix_rebatch_all_agen: ============================================================
+2026-10-26 22:53:57,514 [INFO] fix_rebatch_all_agen: Langkah berikutnya: jalankan verifikasi.
+2026-10-26 22:53:57,514 [INFO] fix_rebatch_all_agen:   python -m scripts.verify_batching_staging_master "<AGEN>"
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ 
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.verify_fifo_balance
+[FAIL-INV2] total_inv=10620153450.00 total_pay=9495769850.00 total_out=1499485100.00 selisih=-375101500.00
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.verify_request01_fixes
+[OK  A] Label 'Invoice Terbit' terpasang, 'Tanggal Terbit Invoice' bersih.
+[OK  B] `tanggal_terbit_invoice` = __tanggal_akhir (fallback raw).
+[OK  C] Formula Jatuh Tempo = tanggal_selesai + duedate (fallback termin).
+[FAIL D] Tidak ada marker PRE-PASS di _settle_batches_fifo.
+[INFO B] sample batch tanggal_selesai tersedia: 5
+[OK  DB] Semua sample konsisten dengan formula baru.
+
+[SELESAI] Ada verifikasi GAGAL — periksa output di atas.
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ 
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.show_invoice_unpaid "ACONG GROUP"
+# Sheet     : ACONG GROUP
+# Batch      : 5 BELUM LUNAS dari 119 total
+# Outstanding: Rp13.722.000
+
+==============================================================================
+BATCH  41   no_inv=INV/ACONG KIRIM/041   sub_agen=ACONG KIRIM
+Periode : 15-09-2026 s/d 21-09-2026
+Jatuh   : 28-09-2026   Status : PERINGATAN_3_HARI   Outstanding : Rp7.500
+------------------------------------------------------------------------------
+TANGGAL     NAMA                    KRISTAL  SERUT      HARGA         JUMLAH
+------------------------------------------------------------------------------
+15-09-2026  ACONG KIRIM                 100      0     10.000      1.000.000
+16-09-2026                              100      0     10.000      1.000.000
+17-09-2026                              100      0     10.000      1.000.000
+18-09-2026                              100      0     10.000      1.000.000
+19-09-2026                              100      0     10.000      1.000.000
+20-09-2026                              100      0     10.000      1.000.000
+21-09-2026                               92      0     10.000        920.000
+------------------------------------------------------------------------------
+TOTAL                                   692                        6.920.000
+TOTAL                                                              6.920.000
+------------------------------------------------------------------------------
+Note : Pembayaran Harap Transfer ke BANK BCA 287 2922777 A/N DINGIN ES BERSAMA CV
+==============================================================================
+
+==============================================================================
+BATCH  45   no_inv=INV/ACONG KIRIM/045   sub_agen=ACONG KIRIM
+Periode : 15-10-2026 s/d 21-10-2026
+Jatuh   : 28-10-2026   Status : LANCAR   Outstanding : Rp7.320.000
+------------------------------------------------------------------------------
+TANGGAL     NAMA                    KRISTAL  SERUT      HARGA         JUMLAH
+------------------------------------------------------------------------------
+15-10-2026  ACONG KIRIM                 108      0     10.000      1.080.000
+16-10-2026                              114      0     10.000      1.140.000
+17-10-2026                              100      0     10.000      1.000.000
+18-10-2026                               97      0     10.000        970.000
+19-10-2026                              100      0     10.000      1.000.000
+20-10-2026                              103      0     10.000      1.030.000
+21-10-2026                              110      0     10.000      1.100.000
+------------------------------------------------------------------------------
+TOTAL                                   732                        7.320.000
+TOTAL                                                              7.320.000
+------------------------------------------------------------------------------
+Note : Pembayaran Harap Transfer ke BANK BCA 287 2922777 A/N DINGIN ES BERSAMA CV
+==============================================================================
+
+==============================================================================
+BATCH  46   no_inv=INV/ACONG AMBIL/046   sub_agen=ACONG AMBIL
+Periode : 15-10-2026 s/d 21-10-2026
+Jatuh   : 28-10-2026   Status : LANCAR   Outstanding : Rp771.000
+------------------------------------------------------------------------------
+TANGGAL     NAMA                    KRISTAL  SERUT      HARGA         JUMLAH
+------------------------------------------------------------------------------
+15-10-2026  ACONG AMBIL                   0      3     11.000         34.500
+16-10-2026                                8      3     11.000        122.500
+17-10-2026                                9      0     11.000         99.000
+18-10-2026                               10      9     11.000        213.500
+19-10-2026                                8      0     11.000         88.000
+20-10-2026                                6      0     11.000         66.000
+21-10-2026                               12      2     11.000        155.000
+------------------------------------------------------------------------------
+TOTAL                                    53                          778.500
+TOTAL                                                                778.500
+------------------------------------------------------------------------------
+Note : Pembayaran Harap Transfer ke BANK BCA 287 2922777 A/N DINGIN ES BERSAMA CV
+==============================================================================
+
+==============================================================================
+BATCH  46   no_inv=INV/ACONG KIRIM/046   sub_agen=ACONG KIRIM
+Periode : 22-10-2026 s/d 31-10-2026
+Jatuh   : 07-11-2026   Status : LANCAR   Outstanding : Rp5.500.000
+------------------------------------------------------------------------------
+TANGGAL     NAMA                    KRISTAL  SERUT      HARGA         JUMLAH
+------------------------------------------------------------------------------
+22-10-2026  ACONG KIRIM                 110      0     10.000      1.100.000
+23-10-2026                              100      0     10.000      1.000.000
+24-10-2026                              120      0     10.000      1.200.000
+25-10-2026                              110      0     10.000      1.100.000
+26-10-2026                              110      0     10.000      1.100.000
+27-10-2026                                0      0     10.000              0
+28-10-2026                                0      0     10.000              0
+29-10-2026                                0      0     10.000              0
+30-10-2026                                0      0     10.000              0
+31-10-2026                                0      0     10.000              0
+------------------------------------------------------------------------------
+TOTAL                                   550                        5.500.000
+TOTAL                                                              5.500.000
+------------------------------------------------------------------------------
+Note : Pembayaran Harap Transfer ke BANK BCA 287 2922777 A/N DINGIN ES BERSAMA CV
+==============================================================================
+
+==============================================================================
+BATCH  48   no_inv=INV/ACONG AMBIL/048   sub_agen=ACONG AMBIL
+Periode : 23-10-2026 s/d 31-10-2026
+Jatuh   : 07-11-2026   Status : LANCAR   Outstanding : Rp123.500
+------------------------------------------------------------------------------
+TANGGAL     NAMA                    KRISTAL  SERUT      HARGA         JUMLAH
+------------------------------------------------------------------------------
+23-10-2026  ACONG AMBIL                   6      5     11.000        123.500
+24-10-2026                                0      0     11.000              0
+25-10-2026                                0      0     11.000              0
+26-10-2026                                0      0     11.000              0
+27-10-2026                                0      0     11.000              0
+28-10-2026                                0      0     11.000              0
+29-10-2026                                0      0     11.000              0
+30-10-2026                                0      0     11.000              0
+31-10-2026                                0      0     11.000              0
+------------------------------------------------------------------------------
+TOTAL                                     6                          123.500
+TOTAL                                                                123.500
+------------------------------------------------------------------------------
+Note : Pembayaran Harap Transfer ke BANK BCA 287 2922777 A/N DINGIN ES BERSAMA CV
+==============================================================================
+
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.show_invoice_unpaid "GRAHA"
+# Sheet     : GRAHA
+# Batch      : 3 BELUM LUNAS dari 29 total
+# Outstanding: Rp16.094.000
+
+==============================================================================
+BATCH  27   no_inv=INV/GRAHA/027   sub_agen=GRAHA
+Periode : 01-10-2026 s/d 10-10-2026
+Jatuh   : 17-10-2026   Status : PERINGATAN_3_HARI   Outstanding : Rp870.000
+------------------------------------------------------------------------------
+TANGGAL     NAMA                    KRISTAL  SERUT      HARGA         JUMLAH
+------------------------------------------------------------------------------
+01-10-2026  GRAHA                        50      9     11.000        649.000
+02-10-2026                               75     10     11.000        935.000
+03-10-2026                               75     10     11.000        935.000
+04-10-2026                               65     10     11.000        825.000
+05-10-2026                               65      9     11.000        814.000
+06-10-2026                               65     10     11.000        825.000
+07-10-2026                               50     10     11.000        660.000
+08-10-2026                               60     10     11.000        770.000
+09-10-2026                               80     10     11.000        990.000
+10-10-2026                               80     10     11.000        990.000
+------------------------------------------------------------------------------
+TOTAL                                   665                        8.393.000
+TOTAL                                                              8.393.000
+------------------------------------------------------------------------------
+Note : Pembayaran Harap Transfer ke BANK BCA 287 2922777 A/N DINGIN ES BERSAMA CV
+==============================================================================
+
+==============================================================================
+BATCH  28   no_inv=INV/GRAHA/028   sub_agen=GRAHA
+Periode : 11-10-2026 s/d 20-10-2026
+Jatuh   : 27-10-2026   Status : LANCAR   Outstanding : Rp9.251.000
+------------------------------------------------------------------------------
+TANGGAL     NAMA                    KRISTAL  SERUT      HARGA         JUMLAH
+------------------------------------------------------------------------------
+11-10-2026  GRAHA                        65      6     11.000        781.000
+12-10-2026                               65     10     11.000        825.000
+13-10-2026                               40     10     11.000        550.000
+14-10-2026                               70     12     11.000        902.000
+15-10-2026                               80     12     11.000      1.012.000
+16-10-2026                               80     12     11.000      1.012.000
+17-10-2026                               90     12     11.000      1.122.000
+18-10-2026                               90     12     11.000      1.122.000
+19-10-2026                               70     10     11.000        880.000
+20-10-2026                               85     10     11.000      1.045.000
+------------------------------------------------------------------------------
+TOTAL                                   735                        9.251.000
+TOTAL                                                              9.251.000
+------------------------------------------------------------------------------
+Note : Pembayaran Harap Transfer ke BANK BCA 287 2922777 A/N DINGIN ES BERSAMA CV
+==============================================================================
+
+==============================================================================
+BATCH  29   no_inv=INV/GRAHA/029   sub_agen=GRAHA
+Periode : 21-10-2026 s/d 31-10-2026
+Jatuh   : 07-11-2026   Status : LANCAR   Outstanding : Rp5.973.000
+------------------------------------------------------------------------------
+TANGGAL     NAMA                    KRISTAL  SERUT      HARGA         JUMLAH
+------------------------------------------------------------------------------
+21-10-2026  GRAHA                        60     10     11.000        770.000
+22-10-2026                               80     12     11.000      1.012.000
+23-10-2026                               95     10     11.000      1.155.000
+24-10-2026                              100     10     11.000      1.210.000
+25-10-2026                               80     11     11.000      1.001.000
+26-10-2026                               65     10     11.000        825.000
+27-10-2026                                0      0     11.000              0
+28-10-2026                                0      0     11.000              0
+29-10-2026                                0      0     11.000              0
+30-10-2026                                0      0     11.000              0
+31-10-2026                                0      0     11.000              0
+------------------------------------------------------------------------------
+TOTAL                                   480                        5.973.000
+TOTAL                                                              5.973.000
+------------------------------------------------------------------------------
+Note : Pembayaran Harap Transfer ke BANK BCA 287 2922777 A/N DINGIN ES BERSAMA CV
+==============================================================================
+
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ 
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.verify_request01_fixes
+[OK  A] Label 'Invoice Terbit' terpasang, 'Tanggal Terbit Invoice' bersih.
+[OK  B] `tanggal_terbit_invoice` = __tanggal_akhir (fallback raw).
+[OK  C] Formula Jatuh Tempo = tanggal_selesai + duedate (fallback termin).
+[FAIL D] Tidak ada marker PRE-PASS di _settle_batches_fifo.
+[INFO B] sample batch tanggal_selesai tersedia: 5
+[OK  DB] Semua sample konsisten dengan formula baru.
+
+[SELESAI] Ada verifikasi GAGAL — periksa output di atas.
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.debug_batch_payment "ACONG GROUP" 41 --sub-agen "ACONG KIRIM"
+==============================================================================
+BATCH            : ACONG GROUP-1188
+no_inv           : INV/ACONG KIRIM/041
+sub_agen         : ACONG KIRIM
+nama_agen        : ACONG GROUP
+batch_index      : 41  (posisi FIFO per sub_agen)
+periode          : 2026-09-15 s/d 2026-09-21
+termin_hari      : 7
+duedate (agen)   : 7  (None ⇒ fallback termin_hari)
+overdue (agen)   : 0
+jatuh_tempo      : 2026-09-28
+------------------------------------------------------------------------------
+total_invoice    : Rp6.920.000
+total_pembayaran : Rp6.912.500  ← RAW
+amount_paid      : Rp6.912.500   ← FIFO
+outstanding      : Rp7.500  ← FIFO
+running_balance  : Rp7.500
+is_unpaid        : True
+is_overpaid      : False
+fifo_source      : FIFO
+------------------------------------------------------------------------------
+VERDICT          : SHORTFALL  (raw_pay < inv by Rp7.500)
+                   → outstanding SEHARUSNYA POSITIF (+Rp7.500)
+------------------------------------------------------------------------------
+RAWA BARIS dalam batch ACONG GROUP-1188:
+   master_id  tanggal              jumlah     pembayaran  catatan
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/nitesane98/Documents/Sistadim-ERP/scripts/debug_batch_payment.py", line 168, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/home/nitesane98/Documents/Sistadim-ERP/scripts/debug_batch_payment.py", line 152, in main
+    jml = float(r.jumlah or 0) if str(r.jumlah or "").strip() not in {"", "-"} else 0.0
+          ~~~~~^^^^^^^^^^^^^^^
+ValueError: could not convert string to float: 'Rp1,000,000'
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.fix_rebatch_all_agen --commit
+2026-10-26 23:28:20,766 [INFO] fix_rebatch_all_agen: Agen akan diproses: 75
+2026-10-26 23:28:20,768 [INFO] fix_rebatch_all_agen:   ACONG GROUP                    SEBELUM rows=702   batch=119  avg=5.90
+2026-10-26 23:28:20,796 [INFO] src.services.derive_worker: derive_agen(ACONG GROUP): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:28:21,057 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=702   batch=119  avg=5.90 termin=7
+2026-10-26 23:28:21,061 [INFO] fix_rebatch_all_agen:   AHO                            SEBELUM rows=249   batch=71   avg=3.51
+2026-10-26 23:28:21,072 [INFO] src.services.derive_worker: derive_agen(AHO): memakai termin 15 hari dari DB (user override).
+2026-10-26 23:28:21,218 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=249   batch=71   avg=3.51 termin=15
+2026-10-26 23:28:21,221 [INFO] fix_rebatch_all_agen:   ALAZOM                         SEBELUM rows=251   batch=49   avg=5.12
+2026-10-26 23:28:21,233 [INFO] src.services.derive_worker: derive_agen(ALAZOM): memakai termin 15 hari dari DB (user override).
+2026-10-26 23:28:21,358 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=251   batch=49   avg=5.12 termin=15
+2026-10-26 23:28:21,360 [INFO] fix_rebatch_all_agen:   Balkot 1                       SEBELUM rows=164   batch=119  avg=1.38
+2026-10-26 23:28:21,361 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'BALE KOTA 1': rows=103 batch=77 avg=1.34 (indikasi over-segmentation)
+2026-10-26 23:28:21,361 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'BALE KOTA 2': rows=61 batch=42 avg=1.45 (indikasi over-segmentation)
+2026-10-26 23:28:21,369 [INFO] src.services.derive_worker: derive_agen(Balkot 1): memakai termin 60 hari dari DB (user override).
+2026-10-26 23:28:21,510 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=164   batch=119  avg=1.38 termin=60
+2026-10-26 23:28:21,512 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'BALE KOTA 1' MASIH over-segmented: rows=103 batch=77 avg=1.34
+2026-10-26 23:28:21,512 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'BALE KOTA 2' MASIH over-segmented: rows=61 batch=42 avg=1.45
+2026-10-26 23:28:21,515 [INFO] fix_rebatch_all_agen:   BETAWI ( RUKO )                SEBELUM rows=794   batch=194  avg=4.09
+2026-10-26 23:28:21,518 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'TAMAN ROYAL / GONDRONG 2': rows=61 batch=34 avg=1.79 (indikasi over-segmentation)
+2026-10-26 23:28:21,552 [INFO] src.services.derive_worker: derive_agen(BETAWI ( RUKO )): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:28:21,959 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=794   batch=194  avg=4.09 termin=7
+2026-10-26 23:28:21,961 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'TAMAN ROYAL / GONDRONG 2' MASIH over-segmented: rows=61 batch=34 avg=1.79
+2026-10-26 23:28:21,963 [INFO] fix_rebatch_all_agen:   BILYARD                        SEBELUM rows=207   batch=143  avg=1.45
+2026-10-26 23:28:21,964 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'BILYARD': rows=207 batch=143 avg=1.45 (indikasi over-segmentation)
+2026-10-26 23:28:21,973 [INFO] src.services.derive_worker: derive_agen(BILYARD): memakai termin 60 hari dari DB (user override).
+2026-10-26 23:28:22,136 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=207   batch=143  avg=1.45 termin=60
+2026-10-26 23:28:22,137 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'BILYARD' MASIH over-segmented: rows=207 batch=143 avg=1.45
+2026-10-26 23:28:22,138 [INFO] fix_rebatch_all_agen:   BLOK M                         SEBELUM rows=365   batch=31   avg=11.77
+2026-10-26 23:28:22,155 [INFO] src.services.derive_worker: derive_agen(BLOK M): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:28:22,284 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=365   batch=31   avg=11.77 termin=30
+2026-10-26 23:28:22,286 [INFO] fix_rebatch_all_agen:   CENGKARENG 1                   SEBELUM rows=295   batch=207  avg=1.43
+2026-10-26 23:28:22,288 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'CENGKARENG 1': rows=295 batch=207 avg=1.43 (indikasi over-segmentation)
+2026-10-26 23:28:22,299 [INFO] src.services.derive_worker: derive_agen(CENGKARENG 1): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:28:22,531 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=295   batch=207  avg=1.43 termin=7
+2026-10-26 23:28:22,533 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'CENGKARENG 1' MASIH over-segmented: rows=295 batch=207 avg=1.43
+2026-10-26 23:28:22,534 [INFO] fix_rebatch_all_agen:   CENGKARENG 2                   SEBELUM rows=249   batch=48   avg=5.19
+2026-10-26 23:28:22,547 [INFO] src.services.derive_worker: derive_agen(CENGKARENG 2): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:28:22,674 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=249   batch=48   avg=5.19 termin=7
+2026-10-26 23:28:22,677 [INFO] fix_rebatch_all_agen:   CENGKARENG 3                   SEBELUM rows=329   batch=271  avg=1.21
+2026-10-26 23:28:22,679 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'CENGKARENG 3': rows=285 batch=227 avg=1.26 (indikasi over-segmentation)
+2026-10-26 23:28:22,680 [WARNING] fix_rebatch_all_agen:     ⚠ customer '': rows=44 batch=44 avg=1.00 (indikasi over-segmentation)
+2026-10-26 23:28:22,693 [INFO] src.services.derive_worker: derive_agen(CENGKARENG 3): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:28:23,049 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=329   batch=271  avg=1.21 termin=7
+2026-10-26 23:28:23,051 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'CENGKARENG 3' MASIH over-segmented: rows=285 batch=227 avg=1.26
+2026-10-26 23:28:23,051 [WARNING] fix_rebatch_all_agen:     ⚠ customer '' MASIH over-segmented: rows=44 batch=44 avg=1.00
+2026-10-26 23:28:23,052 [INFO] fix_rebatch_all_agen:   CHARLES                        SEBELUM rows=360   batch=49   avg=7.35
+2026-10-26 23:28:23,067 [INFO] src.services.derive_worker: derive_agen(CHARLES): memakai termin 10 hari dari DB (user override).
+2026-10-26 23:28:23,222 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=360   batch=49   avg=7.35 termin=10
+2026-10-26 23:28:23,226 [INFO] fix_rebatch_all_agen:   CIPONDOH GROUP                 SEBELUM rows=1712  batch=119  avg=14.39
+2026-10-26 23:28:23,279 [INFO] src.services.derive_worker: derive_agen(CIPONDOH GROUP): memakai termin 15 hari dari DB (user override).
+2026-10-26 23:28:23,849 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=1712  batch=119  avg=14.39 termin=15
+2026-10-26 23:28:23,854 [INFO] fix_rebatch_all_agen:   CITRA                          SEBELUM rows=316   batch=70   avg=4.51
+2026-10-26 23:28:23,870 [INFO] src.services.derive_worker: derive_agen(CITRA): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:28:24,047 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=316   batch=70   avg=4.51 termin=7
+2026-10-26 23:28:24,050 [INFO] fix_rebatch_all_agen:   DADAP                          SEBELUM rows=305   batch=42   avg=7.26
+2026-10-26 23:28:24,065 [INFO] src.services.derive_worker: derive_agen(DADAP): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:28:24,199 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=305   batch=42   avg=7.26 termin=7
+2026-10-26 23:28:24,202 [INFO] fix_rebatch_all_agen:   DIRA                           SEBELUM rows=244   batch=207  avg=1.18
+2026-10-26 23:28:24,204 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'DIRA': rows=241 batch=207 avg=1.16 (indikasi over-segmentation)
+2026-10-26 23:28:24,215 [INFO] src.services.derive_worker: derive_agen(DIRA): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:28:24,400 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=244   batch=207  avg=1.18 termin=7
+2026-10-26 23:28:24,401 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'DIRA' MASIH over-segmented: rows=241 batch=207 avg=1.16
+2026-10-26 23:28:24,402 [INFO] fix_rebatch_all_agen:   DLL                            SEBELUM rows=362   batch=3    avg=120.67
+2026-10-26 23:28:24,411 [INFO] src.services.derive_worker: derive_agen(DLL): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:28:24,431 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=362   batch=3    avg=120.67 termin=7
+2026-10-26 23:28:24,433 [INFO] fix_rebatch_all_agen:   DUMPIT                         SEBELUM rows=210   batch=60   avg=3.50
+2026-10-26 23:28:24,443 [INFO] src.services.derive_worker: derive_agen(DUMPIT): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:28:24,563 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=210   batch=60   avg=3.50 termin=30
+2026-10-26 23:28:24,566 [INFO] fix_rebatch_all_agen:   DURI KOSAMBI                   SEBELUM rows=244   batch=62   avg=3.94
+2026-10-26 23:28:24,578 [INFO] src.services.derive_worker: derive_agen(DURI KOSAMBI): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:28:24,708 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=244   batch=62   avg=3.94 termin=7
+2026-10-26 23:28:24,711 [INFO] fix_rebatch_all_agen:   GRAHA                          SEBELUM rows=305   batch=29   avg=10.52
+2026-10-26 23:28:24,726 [INFO] src.services.derive_worker: derive_agen(GRAHA): memakai termin 10 hari dari DB (user override).
+2026-10-26 23:28:24,857 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=305   batch=29   avg=10.52 termin=10
+2026-10-26 23:28:24,860 [INFO] fix_rebatch_all_agen:   Group Maksum                   SEBELUM rows=832   batch=56   avg=14.86
+2026-10-26 23:28:24,889 [INFO] src.services.derive_worker: derive_agen(Group Maksum): memakai termin 15 hari dari DB (user override).
+2026-10-26 23:28:25,140 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=832   batch=56   avg=14.86 termin=15
+2026-10-26 23:28:25,145 [INFO] fix_rebatch_all_agen:   HAUS                           SEBELUM rows=2828  batch=232  avg=12.19
+2026-10-26 23:28:25,223 [INFO] src.services.derive_worker: derive_agen(HAUS): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:28:26,099 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=2828  batch=232  avg=12.19 termin=30
+2026-10-26 23:28:26,104 [INFO] fix_rebatch_all_agen:   Haus Mecca                     SEBELUM rows=366   batch=116  avg=3.16
+2026-10-26 23:28:26,105 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'HAUS TC MERUYA': rows=90 batch=57 avg=1.58 (indikasi over-segmentation)
+2026-10-26 23:28:26,119 [INFO] src.services.derive_worker: derive_agen(Haus Mecca): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:28:26,361 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=366   batch=116  avg=3.16 termin=30
+2026-10-26 23:28:26,363 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'HAUS TC MERUYA' MASIH over-segmented: rows=90 batch=57 avg=1.58
+2026-10-26 23:28:26,365 [INFO] fix_rebatch_all_agen:   Helen Night                    SEBELUM rows=195   batch=157  avg=1.24
+2026-10-26 23:28:26,366 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'HELEN NIGHT': rows=195 batch=157 avg=1.24 (indikasi over-segmentation)
+2026-10-26 23:28:26,377 [INFO] src.services.derive_worker: derive_agen(Helen Night): memakai termin 90 hari dari DB (user override).
+2026-10-26 23:28:26,570 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=195   batch=157  avg=1.24 termin=90
+2026-10-26 23:28:26,572 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'HELEN NIGHT' MASIH over-segmented: rows=195 batch=157 avg=1.24
+2026-10-26 23:28:26,573 [INFO] fix_rebatch_all_agen:   Janji Jiwa Areopolis           SEBELUM rows=250   batch=116  avg=2.16
+2026-10-26 23:28:26,585 [INFO] src.services.derive_worker: derive_agen(Janji Jiwa Areopolis): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:28:26,762 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=250   batch=116  avg=2.16 termin=30
+2026-10-26 23:28:26,765 [INFO] fix_rebatch_all_agen:   Janji Jiwa Garuda              SEBELUM rows=210   batch=112  avg=1.88
+2026-10-26 23:28:26,766 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'JANJI JIWA GARUDA': rows=210 batch=112 avg=1.88 (indikasi over-segmentation)
+2026-10-26 23:28:26,775 [INFO] src.services.derive_worker: derive_agen(Janji Jiwa Garuda): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:28:26,904 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=210   batch=112  avg=1.88 termin=30
+2026-10-26 23:28:26,906 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'JANJI JIWA GARUDA' MASIH over-segmented: rows=210 batch=112 avg=1.88
+2026-10-26 23:28:26,906 [INFO] fix_rebatch_all_agen:   JOGLO                          SEBELUM rows=331   batch=62   avg=5.34
+2026-10-26 23:28:26,920 [INFO] src.services.derive_worker: derive_agen(JOGLO): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:28:27,055 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=331   batch=62   avg=5.34 termin=7
+2026-10-26 23:28:27,057 [INFO] fix_rebatch_all_agen:   JUS ANTARA                     SEBELUM rows=644   batch=20   avg=32.20
+2026-10-26 23:28:27,078 [INFO] src.services.derive_worker: derive_agen(JUS ANTARA): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:28:27,262 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=644   batch=20   avg=32.20 termin=30
+2026-10-26 23:28:27,264 [INFO] fix_rebatch_all_agen:   KAMAL                          SEBELUM rows=305   batch=45   avg=6.78
+2026-10-26 23:28:27,280 [INFO] src.services.derive_worker: derive_agen(KAMAL): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:28:27,409 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=305   batch=45   avg=6.78 termin=7
+2026-10-26 23:28:27,420 [INFO] fix_rebatch_all_agen:   KAMLAY                         SEBELUM rows=303   batch=110  avg=2.75
+2026-10-26 23:28:27,464 [INFO] src.services.derive_worker: derive_agen(KAMLAY): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:28:27,633 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=303   batch=110  avg=2.75 termin=7
+2026-10-26 23:28:27,637 [INFO] fix_rebatch_all_agen:   KAPUK                          SEBELUM rows=658   batch=87   avg=7.56
+2026-10-26 23:28:27,638 [WARNING] fix_rebatch_all_agen:     ⚠ customer '': rows=50 batch=38 avg=1.32 (indikasi over-segmentation)
+2026-10-26 23:28:27,661 [INFO] src.services.derive_worker: derive_agen(KAPUK): memakai termin 15 hari dari DB (user override).
+2026-10-26 23:28:27,909 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=658   batch=87   avg=7.56 termin=15
+2026-10-26 23:28:27,911 [WARNING] fix_rebatch_all_agen:     ⚠ customer '' MASIH over-segmented: rows=50 batch=38 avg=1.32
+2026-10-26 23:28:27,913 [INFO] fix_rebatch_all_agen:   KEBAYORAN LAMA                 SEBELUM rows=946   batch=55   avg=17.20
+2026-10-26 23:28:27,941 [INFO] src.services.derive_worker: derive_agen(KEBAYORAN LAMA): memakai termin 45 hari dari DB (user override).
+2026-10-26 23:28:28,241 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=946   batch=55   avg=17.20 termin=45
+2026-10-26 23:28:28,244 [INFO] fix_rebatch_all_agen:   KEBON JERUK                    SEBELUM rows=455   batch=78   avg=5.83
+2026-10-26 23:28:28,259 [INFO] src.services.derive_worker: derive_agen(KEBON JERUK): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:28:28,402 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=455   batch=78   avg=5.83 termin=7
+2026-10-26 23:28:28,406 [INFO] fix_rebatch_all_agen:   KEMANGGISAN BARU               SEBELUM rows=330   batch=26   avg=12.69
+2026-10-26 23:28:28,423 [INFO] src.services.derive_worker: derive_agen(KEMANGGISAN BARU): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:28:28,565 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=330   batch=26   avg=12.69 termin=30
+2026-10-26 23:28:28,568 [INFO] fix_rebatch_all_agen:   KEMANGGISAN LAMA               SEBELUM rows=273   batch=230  avg=1.19
+2026-10-26 23:28:28,571 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KEMANGGISAN LAMA': rows=273 batch=230 avg=1.19 (indikasi over-segmentation)
+2026-10-26 23:28:28,584 [INFO] src.services.derive_worker: derive_agen(KEMANGGISAN LAMA): memakai termin 3 hari dari DB (user override).
+2026-10-26 23:28:28,844 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=273   batch=230  avg=1.19 termin=3
+2026-10-26 23:28:28,851 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KEMANGGISAN LAMA' MASIH over-segmented: rows=273 batch=230 avg=1.19
+2026-10-26 23:28:28,854 [INFO] fix_rebatch_all_agen:   KEMBANGAN BARU 1               SEBELUM rows=310   batch=52   avg=5.96
+2026-10-26 23:28:28,889 [INFO] src.services.derive_worker: derive_agen(KEMBANGAN BARU 1): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:28:29,028 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=310   batch=52   avg=5.96 termin=7
+2026-10-26 23:28:29,031 [INFO] fix_rebatch_all_agen:   KEMBANGAN BARU HAMBALI         SEBELUM rows=482   batch=94   avg=5.13
+2026-10-26 23:28:29,049 [INFO] src.services.derive_worker: derive_agen(KEMBANGAN BARU HAMBALI): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:28:29,287 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=482   batch=94   avg=5.13 termin=7
+2026-10-26 23:28:29,292 [INFO] fix_rebatch_all_agen:   KEMBANGAN LAMA                 SEBELUM rows=311   batch=207  avg=1.50
+2026-10-26 23:28:29,294 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KEMBANGAN LAMA': rows=304 batch=207 avg=1.47 (indikasi over-segmentation)
+2026-10-26 23:28:29,309 [INFO] src.services.derive_worker: derive_agen(KEMBANGAN LAMA): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:28:29,555 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=311   batch=207  avg=1.50 termin=7
+2026-10-26 23:28:29,557 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KEMBANGAN LAMA' MASIH over-segmented: rows=304 batch=207 avg=1.47
+2026-10-26 23:28:29,559 [INFO] fix_rebatch_all_agen:   KOMPLEK GARUDA ALI             SEBELUM rows=304   batch=41   avg=7.41
+2026-10-26 23:28:29,573 [INFO] src.services.derive_worker: derive_agen(KOMPLEK GARUDA ALI): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:28:29,722 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=304   batch=41   avg=7.41 termin=7
+2026-10-26 23:28:29,725 [INFO] fix_rebatch_all_agen:   KOMPLEK GARUDA ALI 2           SEBELUM rows=304   batch=277  avg=1.10
+2026-10-26 23:28:29,728 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KOMPLEK GARUDA ALI 2': rows=304 batch=277 avg=1.10 (indikasi over-segmentation)
+2026-10-26 23:28:29,740 [INFO] src.services.derive_worker: derive_agen(KOMPLEK GARUDA ALI 2): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:28:30,030 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=304   batch=277  avg=1.10 termin=7
+2026-10-26 23:28:30,032 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KOMPLEK GARUDA ALI 2' MASIH over-segmented: rows=304 batch=277 avg=1.10
+2026-10-26 23:28:30,034 [INFO] fix_rebatch_all_agen:   Kopi Pilano                    SEBELUM rows=203   batch=158  avg=1.28
+2026-10-26 23:28:30,035 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KOPI PILANO': rows=203 batch=158 avg=1.28 (indikasi over-segmentation)
+2026-10-26 23:28:30,044 [INFO] src.services.derive_worker: derive_agen(Kopi Pilano): memakai termin 90 hari dari DB (user override).
+2026-10-26 23:28:30,202 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=203   batch=158  avg=1.28 termin=90
+2026-10-26 23:28:30,204 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KOPI PILANO' MASIH over-segmented: rows=203 batch=158 avg=1.28
+2026-10-26 23:28:30,204 [INFO] fix_rebatch_all_agen:   M1                             SEBELUM rows=244   batch=87   avg=2.80
+2026-10-26 23:28:30,206 [WARNING] fix_rebatch_all_agen:     ⚠ customer '': rows=76 batch=43 avg=1.77 (indikasi over-segmentation)
+2026-10-26 23:28:30,219 [INFO] src.services.derive_worker: derive_agen(M1): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:28:30,365 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=244   batch=87   avg=2.80 termin=7
+2026-10-26 23:28:30,367 [WARNING] fix_rebatch_all_agen:     ⚠ customer '' MASIH over-segmented: rows=76 batch=43 avg=1.77
+2026-10-26 23:28:30,368 [INFO] fix_rebatch_all_agen:   MAMPANG                        SEBELUM rows=343   batch=45   avg=7.62
+2026-10-26 23:28:30,385 [INFO] src.services.derive_worker: derive_agen(MAMPANG): memakai termin 15 hari dari DB (user override).
+2026-10-26 23:28:30,508 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=343   batch=45   avg=7.62 termin=15
+2026-10-26 23:28:30,511 [INFO] fix_rebatch_all_agen:   Menceng 1                      SEBELUM rows=304   batch=276  avg=1.10
+2026-10-26 23:28:30,512 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'MENCENG 1': rows=304 batch=276 avg=1.10 (indikasi over-segmentation)
+2026-10-26 23:28:30,525 [INFO] src.services.derive_worker: derive_agen(Menceng 1): memakai termin 15 hari dari DB (user override).
+2026-10-26 23:28:30,767 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=304   batch=276  avg=1.10 termin=15
+2026-10-26 23:28:30,769 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'MENCENG 1' MASIH over-segmented: rows=304 batch=276 avg=1.10
+2026-10-26 23:28:30,770 [INFO] fix_rebatch_all_agen:   MENCENG 3                      SEBELUM rows=325   batch=41   avg=7.93
+2026-10-26 23:28:30,793 [INFO] src.services.derive_worker: derive_agen(MENCENG 3): memakai termin 14 hari dari DB (user override).
+2026-10-26 23:28:30,921 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=325   batch=41   avg=7.93 termin=14
+2026-10-26 23:28:30,924 [INFO] fix_rebatch_all_agen:   MENCENG 5                      SEBELUM rows=325   batch=26   avg=12.50
+2026-10-26 23:28:30,937 [INFO] src.services.derive_worker: derive_agen(MENCENG 5): memakai termin 14 hari dari DB (user override).
+2026-10-26 23:28:31,048 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=325   batch=26   avg=12.50 termin=14
+2026-10-26 23:28:31,050 [INFO] fix_rebatch_all_agen:   MIE GACOAN KAMLAY              SEBELUM rows=310   batch=16   avg=19.38
+2026-10-26 23:28:31,063 [INFO] src.services.derive_worker: derive_agen(MIE GACOAN KAMLAY): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:28:31,174 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=310   batch=16   avg=19.38 termin=30
+2026-10-26 23:28:31,181 [INFO] fix_rebatch_all_agen:   NAWI                           SEBELUM rows=352   batch=32   avg=11.00
+2026-10-26 23:28:31,213 [INFO] src.services.derive_worker: derive_agen(NAWI): memakai termin 15 hari dari DB (user override).
+2026-10-26 23:28:31,355 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=352   batch=32   avg=11.00 termin=15
+2026-10-26 23:28:31,358 [INFO] fix_rebatch_all_agen:   OIP                            SEBELUM rows=736   batch=307  avg=2.40
+2026-10-26 23:28:31,360 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'VILLA': rows=90 batch=80 avg=1.12 (indikasi over-segmentation)
+2026-10-26 23:28:31,383 [INFO] src.services.derive_worker: derive_agen(OIP): memakai termin 3 hari dari DB (user override).
+2026-10-26 23:28:31,775 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=736   batch=307  avg=2.40 termin=3
+2026-10-26 23:28:31,778 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'VILLA' MASIH over-segmented: rows=90 batch=80 avg=1.12
+2026-10-26 23:28:31,779 [INFO] fix_rebatch_all_agen:   OIP AMBIL                      SEBELUM rows=317   batch=144  avg=2.20
+2026-10-26 23:28:31,826 [INFO] src.services.derive_worker: derive_agen(OIP AMBIL): memakai termin 3 hari dari DB (user override).
+2026-10-26 23:28:32,050 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=317   batch=144  avg=2.20 termin=3
+2026-10-26 23:28:32,053 [INFO] fix_rebatch_all_agen:   Otista                         SEBELUM rows=351   batch=231  avg=1.52
+2026-10-26 23:28:32,055 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'OTISTA': rows=351 batch=231 avg=1.52 (indikasi over-segmentation)
+2026-10-26 23:28:32,069 [INFO] src.services.derive_worker: derive_agen(Otista): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:28:32,300 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=351   batch=231  avg=1.52 termin=30
+2026-10-26 23:28:32,301 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'OTISTA' MASIH over-segmented: rows=351 batch=231 avg=1.52
+2026-10-26 23:28:32,303 [INFO] fix_rebatch_all_agen:   PAK MAKSUM                     SEBELUM rows=387   batch=157  avg=2.46
+2026-10-26 23:28:32,304 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'ULUJAMI': rows=89 batch=49 avg=1.82 (indikasi over-segmentation)
+2026-10-26 23:28:32,318 [INFO] src.services.derive_worker: derive_agen(PAK MAKSUM): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:28:32,557 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=387   batch=157  avg=2.46 termin=7
+2026-10-26 23:28:32,563 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'ULUJAMI' MASIH over-segmented: rows=89 batch=49 avg=1.82
+2026-10-26 23:28:32,567 [INFO] fix_rebatch_all_agen:   PAK OVRAL                      SEBELUM rows=997   batch=25   avg=39.88
+2026-10-26 23:28:32,610 [INFO] src.services.derive_worker: derive_agen(PAK OVRAL): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:28:32,845 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=997   batch=25   avg=39.88 termin=30
+2026-10-26 23:28:32,848 [INFO] fix_rebatch_all_agen:   PETAMBURAN 2                   SEBELUM rows=31    batch=2    avg=15.50
+2026-10-26 23:28:32,855 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN 2): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:28:32,878 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=31    batch=2    avg=15.50 termin=30
+2026-10-26 23:28:32,880 [INFO] fix_rebatch_all_agen:   Petamburan 2 murni             SEBELUM rows=213   batch=27   avg=7.89
+2026-10-26 23:28:32,892 [INFO] src.services.derive_worker: derive_agen(Petamburan 2 murni): memakai termin 15 hari dari DB (user override).
+2026-10-26 23:28:33,001 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=213   batch=27   avg=7.89 termin=15
+2026-10-26 23:28:33,004 [INFO] fix_rebatch_all_agen:   PETAMBURAN 2 SEJUK             SEBELUM rows=74    batch=5    avg=14.80
+2026-10-26 23:28:33,011 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN 2 SEJUK): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:28:33,052 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=74    batch=5    avg=14.80 termin=30
+2026-10-26 23:28:33,054 [INFO] fix_rebatch_all_agen:   PETAMBURAN 3                   SEBELUM rows=31    batch=2    avg=15.50
+2026-10-26 23:28:33,060 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN 3): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:28:33,086 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=31    batch=2    avg=15.50 termin=30
+2026-10-26 23:28:33,088 [INFO] fix_rebatch_all_agen:   PETAMBURAN 3 SEJUK             SEBELUM rows=307   batch=51   avg=6.02
+2026-10-26 23:28:33,102 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN 3 SEJUK): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:28:33,232 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=307   batch=51   avg=6.02 termin=30
+2026-10-26 23:28:33,235 [INFO] fix_rebatch_all_agen:   PETAMBURAN A                   SEBELUM rows=647   batch=54   avg=11.98
+2026-10-26 23:28:33,258 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN A): memakai termin 14 hari dari DB (user override).
+2026-10-26 23:28:33,537 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=647   batch=54   avg=11.98 termin=14
+2026-10-26 23:28:33,540 [INFO] fix_rebatch_all_agen:   PETAMBURAN B                   SEBELUM rows=305   batch=47   avg=6.49
+2026-10-26 23:28:33,557 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN B): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:28:33,716 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=305   batch=47   avg=6.49 termin=7
+2026-10-26 23:28:33,718 [INFO] fix_rebatch_all_agen:   Ps baru                        SEBELUM rows=194   batch=154  avg=1.26
+2026-10-26 23:28:33,720 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'PS BARU': rows=194 batch=154 avg=1.26 (indikasi over-segmentation)
+2026-10-26 23:28:33,729 [INFO] src.services.derive_worker: derive_agen(Ps baru): memakai termin 90 hari dari DB (user override).
+2026-10-26 23:28:33,881 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=194   batch=154  avg=1.26 termin=90
+2026-10-26 23:28:33,885 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'PS BARU' MASIH over-segmented: rows=194 batch=154 avg=1.26
+2026-10-26 23:28:33,889 [INFO] fix_rebatch_all_agen:   Puspitex                       SEBELUM rows=293   batch=20   avg=14.65
+2026-10-26 23:28:33,917 [INFO] src.services.derive_worker: derive_agen(Puspitex): memakai termin 14 hari dari DB (user override).
+2026-10-26 23:28:34,043 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=293   batch=20   avg=14.65 termin=14
+2026-10-26 23:28:34,047 [INFO] fix_rebatch_all_agen:   RAWA BOKOR                     SEBELUM rows=365   batch=290  avg=1.26
+2026-10-26 23:28:34,049 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KEMANGGISAN 3': rows=120 batch=96 avg=1.25 (indikasi over-segmentation)
+2026-10-26 23:28:34,049 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'MENCENG 4': rows=120 batch=96 avg=1.25 (indikasi over-segmentation)
+2026-10-26 23:28:34,049 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'RAWA BOKOR': rows=120 batch=96 avg=1.25 (indikasi over-segmentation)
+2026-10-26 23:28:34,084 [INFO] src.services.derive_worker: derive_agen(RAWA BOKOR): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:28:34,498 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=365   batch=290  avg=1.26 termin=30
+2026-10-26 23:28:34,500 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KEMANGGISAN 3' MASIH over-segmented: rows=120 batch=96 avg=1.25
+2026-10-26 23:28:34,500 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'MENCENG 4' MASIH over-segmented: rows=120 batch=96 avg=1.25
+2026-10-26 23:28:34,500 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'RAWA BOKOR' MASIH over-segmented: rows=120 batch=96 avg=1.25
+2026-10-26 23:28:34,501 [INFO] fix_rebatch_all_agen:   RAWA BOKOR                     SEBELUM rows=1228  batch=0    avg=0.00
+2026-10-26 23:28:34,521 [INFO] src.services.derive_worker: derive_agen(RAWA BOKOR): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:28:34,874 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=1228  batch=0    avg=0.00 termin=30
+2026-10-26 23:28:34,877 [INFO] fix_rebatch_all_agen:   RS MITRA                       SEBELUM rows=354   batch=67   avg=5.28
+2026-10-26 23:28:34,891 [INFO] src.services.derive_worker: derive_agen(RS MITRA): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:28:35,045 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=354   batch=67   avg=5.28 termin=30
+2026-10-26 23:28:35,047 [INFO] fix_rebatch_all_agen:   SENO                           SEBELUM rows=355   batch=20   avg=17.75
+2026-10-26 23:28:35,062 [INFO] src.services.derive_worker: derive_agen(SENO): memakai termin 15 hari dari DB (user override).
+2026-10-26 23:28:35,183 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=355   batch=20   avg=17.75 termin=15
+2026-10-26 23:28:35,186 [INFO] fix_rebatch_all_agen:   SETIABUDI                      SEBELUM rows=349   batch=230  avg=1.52
+2026-10-26 23:28:35,188 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'SETIABUDI': rows=348 batch=230 avg=1.51 (indikasi over-segmentation)
+2026-10-26 23:28:35,202 [INFO] src.services.derive_worker: derive_agen(SETIABUDI): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:28:35,486 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=349   batch=230  avg=1.52 termin=30
+2026-10-26 23:28:35,488 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'SETIABUDI' MASIH over-segmented: rows=348 batch=230 avg=1.51
+2026-10-26 23:28:35,489 [INFO] fix_rebatch_all_agen:   SEWAN                          SEBELUM rows=319   batch=80   avg=3.99
+2026-10-26 23:28:35,526 [INFO] src.services.derive_worker: derive_agen(SEWAN): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:28:35,711 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=319   batch=80   avg=3.99 termin=7
+2026-10-26 23:28:35,715 [INFO] fix_rebatch_all_agen:   SLIPI BARU                     SEBELUM rows=1171  batch=361  avg=3.24
+2026-10-26 23:28:35,755 [INFO] src.services.derive_worker: derive_agen(SLIPI BARU): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:28:36,360 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=1171  batch=361  avg=3.24 termin=7
+2026-10-26 23:28:36,364 [INFO] fix_rebatch_all_agen:   Sollmarina                     SEBELUM rows=190   batch=9    avg=21.11
+2026-10-26 23:28:36,375 [INFO] src.services.derive_worker: derive_agen(Sollmarina): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:28:36,457 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=190   batch=9    avg=21.11 termin=30
+2026-10-26 23:28:36,460 [INFO] fix_rebatch_all_agen:   SRENGSENG 2                    SEBELUM rows=302   batch=50   avg=6.04
+2026-10-26 23:28:36,475 [INFO] src.services.derive_worker: derive_agen(SRENGSENG 2): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:28:36,634 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=302   batch=50   avg=6.04 termin=30
+2026-10-26 23:28:36,638 [INFO] fix_rebatch_all_agen:   TAMBORA                        SEBELUM rows=1175  batch=307  avg=3.83
+2026-10-26 23:28:36,641 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'PORIS BARU': rows=61 batch=41 avg=1.49 (indikasi over-segmentation)
+2026-10-26 23:28:36,678 [INFO] src.services.derive_worker: derive_agen(TAMBORA): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:28:37,242 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=1175  batch=307  avg=3.83 termin=7
+2026-10-26 23:28:37,245 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'PORIS BARU' MASIH over-segmented: rows=61 batch=41 avg=1.49
+2026-10-26 23:28:37,247 [INFO] fix_rebatch_all_agen:   TEBET                          SEBELUM rows=1125  batch=0    avg=0.00
+2026-10-26 23:28:37,274 [INFO] src.services.derive_worker: derive_agen(TEBET): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:28:37,301 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=1125  batch=0    avg=0.00 termin=7
+2026-10-26 23:28:37,303 [INFO] fix_rebatch_all_agen:   THAMRINE CITY                  SEBELUM rows=227   batch=14   avg=16.21
+2026-10-26 23:28:37,316 [INFO] src.services.derive_worker: derive_agen(THAMRINE CITY): memakai termin 15 hari dari DB (user override).
+2026-10-26 23:28:37,409 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=227   batch=14   avg=16.21 termin=15
+2026-10-26 23:28:37,412 [INFO] fix_rebatch_all_agen:   THAMRINE DEPAN                 SEBELUM rows=365   batch=21   avg=17.38
+2026-10-26 23:28:37,428 [INFO] src.services.derive_worker: derive_agen(THAMRINE DEPAN): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:28:37,556 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=365   batch=21   avg=17.38 termin=30
+2026-10-26 23:28:37,559 [INFO] fix_rebatch_all_agen:   THOMAS                         SEBELUM rows=279   batch=56   avg=4.98
+2026-10-26 23:28:37,572 [INFO] src.services.derive_worker: derive_agen(THOMAS): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:28:37,688 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=279   batch=56   avg=4.98 termin=30
+2026-10-26 23:28:37,689 [INFO] fix_rebatch_all_agen: ============================================================
+2026-10-26 23:28:37,689 [INFO] fix_rebatch_all_agen: SELESAI: 75 agen ok, 0 agen gagal.
+2026-10-26 23:28:37,689 [INFO] fix_rebatch_all_agen:   Suspicious per-customer sebelum: 27, sesudah: 27
+2026-10-26 23:28:37,689 [INFO] fix_rebatch_all_agen: ============================================================
+2026-10-26 23:28:37,689 [INFO] fix_rebatch_all_agen: Langkah berikutnya: jalankan verifikasi.
+2026-10-26 23:28:37,689 [INFO] fix_rebatch_all_agen:   python -m scripts.verify_batching_staging_master "<AGEN>"
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ 
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.verify_fifo_balance
+[FAIL-INV2] total_inv=10620153450.00 total_pay=9495769850.00 total_out=1499485100.00 selisih=-375101500.00
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.verify_request01_fixes
+[OK  A] Label 'Invoice Terbit' terpasang, 'Tanggal Terbit Invoice' bersih.
+[OK  B] `tanggal_terbit_invoice` = __tanggal_akhir (fallback raw).
+[OK  C] Formula Jatuh Tempo = tanggal_selesai + duedate (fallback termin).
+[FAIL D] Tidak ada marker PRE-PASS di _settle_batches_fifo.
+[INFO B] sample batch tanggal_selesai tersedia: 5
+[OK  DB] Semua sample konsisten dengan formula baru.
+
+[SELESAI] Ada verifikasi GAGAL — periksa output di atas.
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.show_invoice_unpaid "ACONG GROUP"
+# Sheet     : ACONG GROUP
+# Batch      : 5 BELUM LUNAS dari 119 total
+# Outstanding: Rp13.722.000
+
+==============================================================================
+BATCH  41   no_inv=INV/ACONG KIRIM/041   sub_agen=ACONG KIRIM
+Periode : 15-09-2026 s/d 21-09-2026
+Jatuh   : 28-09-2026   Status : PERINGATAN_3_HARI   Outstanding : Rp7.500
+------------------------------------------------------------------------------
+TANGGAL     NAMA                    KRISTAL  SERUT      HARGA         JUMLAH
+------------------------------------------------------------------------------
+15-09-2026  ACONG KIRIM                 100      0     10.000      1.000.000
+16-09-2026                              100      0     10.000      1.000.000
+17-09-2026                              100      0     10.000      1.000.000
+18-09-2026                              100      0     10.000      1.000.000
+19-09-2026                              100      0     10.000      1.000.000
+20-09-2026                              100      0     10.000      1.000.000
+21-09-2026                               92      0     10.000        920.000
+------------------------------------------------------------------------------
+TOTAL                                   692                        6.920.000
+TOTAL                                                              6.920.000
+------------------------------------------------------------------------------
+Note : Pembayaran Harap Transfer ke BANK BCA 287 2922777 A/N DINGIN ES BERSAMA CV
+==============================================================================
+
+==============================================================================
+BATCH  45   no_inv=INV/ACONG KIRIM/045   sub_agen=ACONG KIRIM
+Periode : 15-10-2026 s/d 21-10-2026
+Jatuh   : 28-10-2026   Status : LANCAR   Outstanding : Rp7.320.000
+------------------------------------------------------------------------------
+TANGGAL     NAMA                    KRISTAL  SERUT      HARGA         JUMLAH
+------------------------------------------------------------------------------
+15-10-2026  ACONG KIRIM                 108      0     10.000      1.080.000
+16-10-2026                              114      0     10.000      1.140.000
+17-10-2026                              100      0     10.000      1.000.000
+18-10-2026                               97      0     10.000        970.000
+19-10-2026                              100      0     10.000      1.000.000
+20-10-2026                              103      0     10.000      1.030.000
+21-10-2026                              110      0     10.000      1.100.000
+------------------------------------------------------------------------------
+TOTAL                                   732                        7.320.000
+TOTAL                                                              7.320.000
+------------------------------------------------------------------------------
+Note : Pembayaran Harap Transfer ke BANK BCA 287 2922777 A/N DINGIN ES BERSAMA CV
+==============================================================================
+
+==============================================================================
+BATCH  46   no_inv=INV/ACONG AMBIL/046   sub_agen=ACONG AMBIL
+Periode : 15-10-2026 s/d 21-10-2026
+Jatuh   : 28-10-2026   Status : LANCAR   Outstanding : Rp771.000
+------------------------------------------------------------------------------
+TANGGAL     NAMA                    KRISTAL  SERUT      HARGA         JUMLAH
+------------------------------------------------------------------------------
+15-10-2026  ACONG AMBIL                   0      3     11.000         34.500
+16-10-2026                                8      3     11.000        122.500
+17-10-2026                                9      0     11.000         99.000
+18-10-2026                               10      9     11.000        213.500
+19-10-2026                                8      0     11.000         88.000
+20-10-2026                                6      0     11.000         66.000
+21-10-2026                               12      2     11.000        155.000
+------------------------------------------------------------------------------
+TOTAL                                    53                          778.500
+TOTAL                                                                778.500
+------------------------------------------------------------------------------
+Note : Pembayaran Harap Transfer ke BANK BCA 287 2922777 A/N DINGIN ES BERSAMA CV
+==============================================================================
+
+==============================================================================
+BATCH  46   no_inv=INV/ACONG KIRIM/046   sub_agen=ACONG KIRIM
+Periode : 22-10-2026 s/d 31-10-2026
+Jatuh   : 07-11-2026   Status : LANCAR   Outstanding : Rp5.500.000
+------------------------------------------------------------------------------
+TANGGAL     NAMA                    KRISTAL  SERUT      HARGA         JUMLAH
+------------------------------------------------------------------------------
+22-10-2026  ACONG KIRIM                 110      0     10.000      1.100.000
+23-10-2026                              100      0     10.000      1.000.000
+24-10-2026                              120      0     10.000      1.200.000
+25-10-2026                              110      0     10.000      1.100.000
+26-10-2026                              110      0     10.000      1.100.000
+27-10-2026                                0      0     10.000              0
+28-10-2026                                0      0     10.000              0
+29-10-2026                                0      0     10.000              0
+30-10-2026                                0      0     10.000              0
+31-10-2026                                0      0     10.000              0
+------------------------------------------------------------------------------
+TOTAL                                   550                        5.500.000
+TOTAL                                                              5.500.000
+------------------------------------------------------------------------------
+Note : Pembayaran Harap Transfer ke BANK BCA 287 2922777 A/N DINGIN ES BERSAMA CV
+==============================================================================
+
+==============================================================================
+BATCH  48   no_inv=INV/ACONG AMBIL/048   sub_agen=ACONG AMBIL
+Periode : 23-10-2026 s/d 31-10-2026
+Jatuh   : 07-11-2026   Status : LANCAR   Outstanding : Rp123.500
+------------------------------------------------------------------------------
+TANGGAL     NAMA                    KRISTAL  SERUT      HARGA         JUMLAH
+------------------------------------------------------------------------------
+23-10-2026  ACONG AMBIL                   6      5     11.000        123.500
+24-10-2026                                0      0     11.000              0
+25-10-2026                                0      0     11.000              0
+26-10-2026                                0      0     11.000              0
+27-10-2026                                0      0     11.000              0
+28-10-2026                                0      0     11.000              0
+29-10-2026                                0      0     11.000              0
+30-10-2026                                0      0     11.000              0
+31-10-2026                                0      0     11.000              0
+------------------------------------------------------------------------------
+TOTAL                                     6                          123.500
+TOTAL                                                                123.500
+------------------------------------------------------------------------------
+Note : Pembayaran Harap Transfer ke BANK BCA 287 2922777 A/N DINGIN ES BERSAMA CV
+==============================================================================
+
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.show_invoice_unpaid "GRAHA"
+# Sheet     : GRAHA
+# Batch      : 3 BELUM LUNAS dari 29 total
+# Outstanding: Rp16.094.000
+
+==============================================================================
+BATCH  27   no_inv=INV/GRAHA/027   sub_agen=GRAHA
+Periode : 01-10-2026 s/d 10-10-2026
+Jatuh   : 17-10-2026   Status : PERINGATAN_3_HARI   Outstanding : Rp870.000
+------------------------------------------------------------------------------
+TANGGAL     NAMA                    KRISTAL  SERUT      HARGA         JUMLAH
+------------------------------------------------------------------------------
+01-10-2026  GRAHA                        50      9     11.000        649.000
+02-10-2026                               75     10     11.000        935.000
+03-10-2026                               75     10     11.000        935.000
+04-10-2026                               65     10     11.000        825.000
+05-10-2026                               65      9     11.000        814.000
+06-10-2026                               65     10     11.000        825.000
+07-10-2026                               50     10     11.000        660.000
+08-10-2026                               60     10     11.000        770.000
+09-10-2026                               80     10     11.000        990.000
+10-10-2026                               80     10     11.000        990.000
+------------------------------------------------------------------------------
+TOTAL                                   665                        8.393.000
+TOTAL                                                              8.393.000
+------------------------------------------------------------------------------
+Note : Pembayaran Harap Transfer ke BANK BCA 287 2922777 A/N DINGIN ES BERSAMA CV
+==============================================================================
+
+==============================================================================
+BATCH  28   no_inv=INV/GRAHA/028   sub_agen=GRAHA
+Periode : 11-10-2026 s/d 20-10-2026
+Jatuh   : 27-10-2026   Status : LANCAR   Outstanding : Rp9.251.000
+------------------------------------------------------------------------------
+TANGGAL     NAMA                    KRISTAL  SERUT      HARGA         JUMLAH
+------------------------------------------------------------------------------
+11-10-2026  GRAHA                        65      6     11.000        781.000
+12-10-2026                               65     10     11.000        825.000
+13-10-2026                               40     10     11.000        550.000
+14-10-2026                               70     12     11.000        902.000
+15-10-2026                               80     12     11.000      1.012.000
+16-10-2026                               80     12     11.000      1.012.000
+17-10-2026                               90     12     11.000      1.122.000
+18-10-2026                               90     12     11.000      1.122.000
+19-10-2026                               70     10     11.000        880.000
+20-10-2026                               85     10     11.000      1.045.000
+------------------------------------------------------------------------------
+TOTAL                                   735                        9.251.000
+TOTAL                                                              9.251.000
+------------------------------------------------------------------------------
+Note : Pembayaran Harap Transfer ke BANK BCA 287 2922777 A/N DINGIN ES BERSAMA CV
+==============================================================================
+
+==============================================================================
+BATCH  29   no_inv=INV/GRAHA/029   sub_agen=GRAHA
+Periode : 21-10-2026 s/d 31-10-2026
+Jatuh   : 07-11-2026   Status : LANCAR   Outstanding : Rp5.973.000
+------------------------------------------------------------------------------
+TANGGAL     NAMA                    KRISTAL  SERUT      HARGA         JUMLAH
+------------------------------------------------------------------------------
+21-10-2026  GRAHA                        60     10     11.000        770.000
+22-10-2026                               80     12     11.000      1.012.000
+23-10-2026                               95     10     11.000      1.155.000
+24-10-2026                              100     10     11.000      1.210.000
+25-10-2026                               80     11     11.000      1.001.000
+26-10-2026                               65     10     11.000        825.000
+27-10-2026                                0      0     11.000              0
+28-10-2026                                0      0     11.000              0
+29-10-2026                                0      0     11.000              0
+30-10-2026                                0      0     11.000              0
+31-10-2026                                0      0     11.000              0
+------------------------------------------------------------------------------
+TOTAL                                   480                        5.973.000
+TOTAL                                                              5.973.000
+------------------------------------------------------------------------------
+Note : Pembayaran Harap Transfer ke BANK BCA 287 2922777 A/N DINGIN ES BERSAMA CV
+==============================================================================
+
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ 
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.verify_request01_fixes
+[OK  A] Label 'Invoice Terbit' terpasang, 'Tanggal Terbit Invoice' bersih.
+[OK  B] `tanggal_terbit_invoice` = __tanggal_akhir (fallback raw).
+[OK  C] Formula Jatuh Tempo = tanggal_selesai + duedate (fallback termin).
+[FAIL D] Tidak ada marker PRE-PASS di _settle_batches_fifo.
+[INFO B] sample batch tanggal_selesai tersedia: 5
+[OK  DB] Semua sample konsisten dengan formula baru.
+
+[SELESAI] Ada verifikasi GAGAL — periksa output di atas.
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.fix_rebatch_all_agen --commit
+2026-10-26 23:37:05,354 [INFO] fix_rebatch_all_agen: Agen akan diproses: 75
+2026-10-26 23:37:05,357 [INFO] fix_rebatch_all_agen:   ACONG GROUP                    SEBELUM rows=702   batch=119  avg=5.90
+2026-10-26 23:37:05,408 [INFO] src.services.derive_worker: derive_agen(ACONG GROUP): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:37:05,709 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=702   batch=119  avg=5.90 termin=7
+2026-10-26 23:37:05,714 [INFO] fix_rebatch_all_agen:   AHO                            SEBELUM rows=249   batch=71   avg=3.51
+2026-10-26 23:37:05,727 [INFO] src.services.derive_worker: derive_agen(AHO): memakai termin 15 hari dari DB (user override).
+2026-10-26 23:37:05,866 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=249   batch=71   avg=3.51 termin=15
+2026-10-26 23:37:05,868 [INFO] fix_rebatch_all_agen:   ALAZOM                         SEBELUM rows=251   batch=49   avg=5.12
+2026-10-26 23:37:05,880 [INFO] src.services.derive_worker: derive_agen(ALAZOM): memakai termin 15 hari dari DB (user override).
+2026-10-26 23:37:06,012 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=251   batch=49   avg=5.12 termin=15
+2026-10-26 23:37:06,014 [INFO] fix_rebatch_all_agen:   Balkot 1                       SEBELUM rows=164   batch=119  avg=1.38
+2026-10-26 23:37:06,015 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'BALE KOTA 1': rows=103 batch=77 avg=1.34 (indikasi over-segmentation)
+2026-10-26 23:37:06,015 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'BALE KOTA 2': rows=61 batch=42 avg=1.45 (indikasi over-segmentation)
+2026-10-26 23:37:06,024 [INFO] src.services.derive_worker: derive_agen(Balkot 1): memakai termin 60 hari dari DB (user override).
+2026-10-26 23:37:06,181 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=164   batch=119  avg=1.38 termin=60
+2026-10-26 23:37:06,182 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'BALE KOTA 1' MASIH over-segmented: rows=103 batch=77 avg=1.34
+2026-10-26 23:37:06,182 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'BALE KOTA 2' MASIH over-segmented: rows=61 batch=42 avg=1.45
+2026-10-26 23:37:06,184 [INFO] fix_rebatch_all_agen:   BETAWI ( RUKO )                SEBELUM rows=794   batch=194  avg=4.09
+2026-10-26 23:37:06,186 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'TAMAN ROYAL / GONDRONG 2': rows=61 batch=34 avg=1.79 (indikasi over-segmentation)
+2026-10-26 23:37:06,213 [INFO] src.services.derive_worker: derive_agen(BETAWI ( RUKO )): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:37:06,656 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=794   batch=194  avg=4.09 termin=7
+2026-10-26 23:37:06,660 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'TAMAN ROYAL / GONDRONG 2' MASIH over-segmented: rows=61 batch=34 avg=1.79
+2026-10-26 23:37:06,662 [INFO] fix_rebatch_all_agen:   BILYARD                        SEBELUM rows=207   batch=143  avg=1.45
+2026-10-26 23:37:06,665 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'BILYARD': rows=207 batch=143 avg=1.45 (indikasi over-segmentation)
+2026-10-26 23:37:06,679 [INFO] src.services.derive_worker: derive_agen(BILYARD): memakai termin 60 hari dari DB (user override).
+2026-10-26 23:37:06,848 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=207   batch=143  avg=1.45 termin=60
+2026-10-26 23:37:06,849 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'BILYARD' MASIH over-segmented: rows=207 batch=143 avg=1.45
+2026-10-26 23:37:06,850 [INFO] fix_rebatch_all_agen:   BLOK M                         SEBELUM rows=365   batch=31   avg=11.77
+2026-10-26 23:37:06,866 [INFO] src.services.derive_worker: derive_agen(BLOK M): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:37:06,989 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=365   batch=31   avg=11.77 termin=30
+2026-10-26 23:37:06,991 [INFO] fix_rebatch_all_agen:   CENGKARENG 1                   SEBELUM rows=295   batch=207  avg=1.43
+2026-10-26 23:37:06,993 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'CENGKARENG 1': rows=295 batch=207 avg=1.43 (indikasi over-segmentation)
+2026-10-26 23:37:07,004 [INFO] src.services.derive_worker: derive_agen(CENGKARENG 1): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:37:07,245 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=295   batch=207  avg=1.43 termin=7
+2026-10-26 23:37:07,250 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'CENGKARENG 1' MASIH over-segmented: rows=295 batch=207 avg=1.43
+2026-10-26 23:37:07,253 [INFO] fix_rebatch_all_agen:   CENGKARENG 2                   SEBELUM rows=249   batch=48   avg=5.19
+2026-10-26 23:37:07,275 [INFO] src.services.derive_worker: derive_agen(CENGKARENG 2): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:37:07,385 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=249   batch=48   avg=5.19 termin=7
+2026-10-26 23:37:07,388 [INFO] fix_rebatch_all_agen:   CENGKARENG 3                   SEBELUM rows=329   batch=271  avg=1.21
+2026-10-26 23:37:07,390 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'CENGKARENG 3': rows=285 batch=227 avg=1.26 (indikasi over-segmentation)
+2026-10-26 23:37:07,390 [WARNING] fix_rebatch_all_agen:     ⚠ customer '': rows=44 batch=44 avg=1.00 (indikasi over-segmentation)
+2026-10-26 23:37:07,402 [INFO] src.services.derive_worker: derive_agen(CENGKARENG 3): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:37:07,665 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=329   batch=271  avg=1.21 termin=7
+2026-10-26 23:37:07,667 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'CENGKARENG 3' MASIH over-segmented: rows=285 batch=227 avg=1.26
+2026-10-26 23:37:07,667 [WARNING] fix_rebatch_all_agen:     ⚠ customer '' MASIH over-segmented: rows=44 batch=44 avg=1.00
+2026-10-26 23:37:07,668 [INFO] fix_rebatch_all_agen:   CHARLES                        SEBELUM rows=360   batch=49   avg=7.35
+2026-10-26 23:37:07,682 [INFO] src.services.derive_worker: derive_agen(CHARLES): memakai termin 10 hari dari DB (user override).
+2026-10-26 23:37:07,825 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=360   batch=49   avg=7.35 termin=10
+2026-10-26 23:37:07,830 [INFO] fix_rebatch_all_agen:   CIPONDOH GROUP                 SEBELUM rows=1712  batch=119  avg=14.39
+2026-10-26 23:37:07,890 [INFO] src.services.derive_worker: derive_agen(CIPONDOH GROUP): memakai termin 15 hari dari DB (user override).
+2026-10-26 23:37:08,402 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=1712  batch=119  avg=14.39 termin=15
+2026-10-26 23:37:08,416 [INFO] fix_rebatch_all_agen:   CITRA                          SEBELUM rows=316   batch=70   avg=4.51
+2026-10-26 23:37:08,448 [INFO] src.services.derive_worker: derive_agen(CITRA): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:37:08,605 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=316   batch=70   avg=4.51 termin=7
+2026-10-26 23:37:08,613 [INFO] fix_rebatch_all_agen:   DADAP                          SEBELUM rows=305   batch=42   avg=7.26
+2026-10-26 23:37:08,651 [INFO] src.services.derive_worker: derive_agen(DADAP): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:37:08,800 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=305   batch=42   avg=7.26 termin=7
+2026-10-26 23:37:08,803 [INFO] fix_rebatch_all_agen:   DIRA                           SEBELUM rows=244   batch=207  avg=1.18
+2026-10-26 23:37:08,804 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'DIRA': rows=241 batch=207 avg=1.16 (indikasi over-segmentation)
+2026-10-26 23:37:08,816 [INFO] src.services.derive_worker: derive_agen(DIRA): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:37:09,082 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=244   batch=207  avg=1.18 termin=7
+2026-10-26 23:37:09,084 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'DIRA' MASIH over-segmented: rows=241 batch=207 avg=1.16
+2026-10-26 23:37:09,085 [INFO] fix_rebatch_all_agen:   DLL                            SEBELUM rows=362   batch=3    avg=120.67
+2026-10-26 23:37:09,100 [INFO] src.services.derive_worker: derive_agen(DLL): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:37:09,127 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=362   batch=3    avg=120.67 termin=7
+2026-10-26 23:37:09,130 [INFO] fix_rebatch_all_agen:   DUMPIT                         SEBELUM rows=210   batch=60   avg=3.50
+2026-10-26 23:37:09,148 [INFO] src.services.derive_worker: derive_agen(DUMPIT): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:37:09,288 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=210   batch=60   avg=3.50 termin=30
+2026-10-26 23:37:09,290 [INFO] fix_rebatch_all_agen:   DURI KOSAMBI                   SEBELUM rows=244   batch=62   avg=3.94
+2026-10-26 23:37:09,300 [INFO] src.services.derive_worker: derive_agen(DURI KOSAMBI): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:37:09,431 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=244   batch=62   avg=3.94 termin=7
+2026-10-26 23:37:09,433 [INFO] fix_rebatch_all_agen:   GRAHA                          SEBELUM rows=305   batch=29   avg=10.52
+2026-10-26 23:37:09,445 [INFO] src.services.derive_worker: derive_agen(GRAHA): memakai termin 10 hari dari DB (user override).
+2026-10-26 23:37:09,571 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=305   batch=29   avg=10.52 termin=10
+2026-10-26 23:37:09,574 [INFO] fix_rebatch_all_agen:   Group Maksum                   SEBELUM rows=832   batch=56   avg=14.86
+2026-10-26 23:37:09,602 [INFO] src.services.derive_worker: derive_agen(Group Maksum): memakai termin 15 hari dari DB (user override).
+2026-10-26 23:37:09,850 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=832   batch=56   avg=14.86 termin=15
+2026-10-26 23:37:09,854 [INFO] fix_rebatch_all_agen:   HAUS                           SEBELUM rows=2828  batch=232  avg=12.19
+2026-10-26 23:37:09,931 [INFO] src.services.derive_worker: derive_agen(HAUS): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:37:10,794 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=2828  batch=232  avg=12.19 termin=30
+2026-10-26 23:37:10,798 [INFO] fix_rebatch_all_agen:   Haus Mecca                     SEBELUM rows=366   batch=116  avg=3.16
+2026-10-26 23:37:10,799 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'HAUS TC MERUYA': rows=90 batch=57 avg=1.58 (indikasi over-segmentation)
+2026-10-26 23:37:10,812 [INFO] src.services.derive_worker: derive_agen(Haus Mecca): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:37:10,996 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=366   batch=116  avg=3.16 termin=30
+2026-10-26 23:37:10,997 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'HAUS TC MERUYA' MASIH over-segmented: rows=90 batch=57 avg=1.58
+2026-10-26 23:37:10,998 [INFO] fix_rebatch_all_agen:   Helen Night                    SEBELUM rows=195   batch=157  avg=1.24
+2026-10-26 23:37:11,000 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'HELEN NIGHT': rows=195 batch=157 avg=1.24 (indikasi over-segmentation)
+2026-10-26 23:37:11,008 [INFO] src.services.derive_worker: derive_agen(Helen Night): memakai termin 90 hari dari DB (user override).
+2026-10-26 23:37:11,164 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=195   batch=157  avg=1.24 termin=90
+2026-10-26 23:37:11,165 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'HELEN NIGHT' MASIH over-segmented: rows=195 batch=157 avg=1.24
+2026-10-26 23:37:11,166 [INFO] fix_rebatch_all_agen:   Janji Jiwa Areopolis           SEBELUM rows=250   batch=116  avg=2.16
+2026-10-26 23:37:11,187 [INFO] src.services.derive_worker: derive_agen(Janji Jiwa Areopolis): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:37:11,331 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=250   batch=116  avg=2.16 termin=30
+2026-10-26 23:37:11,334 [INFO] fix_rebatch_all_agen:   Janji Jiwa Garuda              SEBELUM rows=210   batch=112  avg=1.88
+2026-10-26 23:37:11,335 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'JANJI JIWA GARUDA': rows=210 batch=112 avg=1.88 (indikasi over-segmentation)
+2026-10-26 23:37:11,347 [INFO] src.services.derive_worker: derive_agen(Janji Jiwa Garuda): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:37:11,496 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=210   batch=112  avg=1.88 termin=30
+2026-10-26 23:37:11,497 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'JANJI JIWA GARUDA' MASIH over-segmented: rows=210 batch=112 avg=1.88
+2026-10-26 23:37:11,498 [INFO] fix_rebatch_all_agen:   JOGLO                          SEBELUM rows=331   batch=62   avg=5.34
+2026-10-26 23:37:11,512 [INFO] src.services.derive_worker: derive_agen(JOGLO): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:37:11,661 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=331   batch=62   avg=5.34 termin=7
+2026-10-26 23:37:11,663 [INFO] fix_rebatch_all_agen:   JUS ANTARA                     SEBELUM rows=644   batch=20   avg=32.20
+2026-10-26 23:37:11,685 [INFO] src.services.derive_worker: derive_agen(JUS ANTARA): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:37:11,886 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=644   batch=20   avg=32.20 termin=30
+2026-10-26 23:37:11,889 [INFO] fix_rebatch_all_agen:   KAMAL                          SEBELUM rows=305   batch=45   avg=6.78
+2026-10-26 23:37:11,902 [INFO] src.services.derive_worker: derive_agen(KAMAL): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:37:12,042 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=305   batch=45   avg=6.78 termin=7
+2026-10-26 23:37:12,045 [INFO] fix_rebatch_all_agen:   KAMLAY                         SEBELUM rows=303   batch=110  avg=2.75
+2026-10-26 23:37:12,059 [INFO] src.services.derive_worker: derive_agen(KAMLAY): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:37:12,244 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=303   batch=110  avg=2.75 termin=7
+2026-10-26 23:37:12,247 [INFO] fix_rebatch_all_agen:   KAPUK                          SEBELUM rows=658   batch=87   avg=7.56
+2026-10-26 23:37:12,248 [WARNING] fix_rebatch_all_agen:     ⚠ customer '': rows=50 batch=38 avg=1.32 (indikasi over-segmentation)
+2026-10-26 23:37:12,271 [INFO] src.services.derive_worker: derive_agen(KAPUK): memakai termin 15 hari dari DB (user override).
+2026-10-26 23:37:12,503 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=658   batch=87   avg=7.56 termin=15
+2026-10-26 23:37:12,505 [WARNING] fix_rebatch_all_agen:     ⚠ customer '' MASIH over-segmented: rows=50 batch=38 avg=1.32
+2026-10-26 23:37:12,506 [INFO] fix_rebatch_all_agen:   KEBAYORAN LAMA                 SEBELUM rows=946   batch=55   avg=17.20
+2026-10-26 23:37:12,537 [INFO] src.services.derive_worker: derive_agen(KEBAYORAN LAMA): memakai termin 45 hari dari DB (user override).
+2026-10-26 23:37:12,851 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=946   batch=55   avg=17.20 termin=45
+2026-10-26 23:37:12,854 [INFO] fix_rebatch_all_agen:   KEBON JERUK                    SEBELUM rows=455   batch=78   avg=5.83
+2026-10-26 23:37:12,871 [INFO] src.services.derive_worker: derive_agen(KEBON JERUK): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:37:13,017 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=455   batch=78   avg=5.83 termin=7
+2026-10-26 23:37:13,019 [INFO] fix_rebatch_all_agen:   KEMANGGISAN BARU               SEBELUM rows=330   batch=26   avg=12.69
+2026-10-26 23:37:13,031 [INFO] src.services.derive_worker: derive_agen(KEMANGGISAN BARU): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:37:13,161 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=330   batch=26   avg=12.69 termin=30
+2026-10-26 23:37:13,168 [INFO] fix_rebatch_all_agen:   KEMANGGISAN LAMA               SEBELUM rows=273   batch=230  avg=1.19
+2026-10-26 23:37:13,173 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KEMANGGISAN LAMA': rows=273 batch=230 avg=1.19 (indikasi over-segmentation)
+2026-10-26 23:37:13,195 [INFO] src.services.derive_worker: derive_agen(KEMANGGISAN LAMA): memakai termin 3 hari dari DB (user override).
+2026-10-26 23:37:13,435 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=273   batch=230  avg=1.19 termin=3
+2026-10-26 23:37:13,436 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KEMANGGISAN LAMA' MASIH over-segmented: rows=273 batch=230 avg=1.19
+2026-10-26 23:37:13,437 [INFO] fix_rebatch_all_agen:   KEMBANGAN BARU 1               SEBELUM rows=310   batch=52   avg=5.96
+2026-10-26 23:37:13,450 [INFO] src.services.derive_worker: derive_agen(KEMBANGAN BARU 1): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:37:13,582 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=310   batch=52   avg=5.96 termin=7
+2026-10-26 23:37:13,585 [INFO] fix_rebatch_all_agen:   KEMBANGAN BARU HAMBALI         SEBELUM rows=482   batch=94   avg=5.13
+2026-10-26 23:37:13,604 [INFO] src.services.derive_worker: derive_agen(KEMBANGAN BARU HAMBALI): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:37:13,792 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=482   batch=94   avg=5.13 termin=7
+2026-10-26 23:37:13,795 [INFO] fix_rebatch_all_agen:   KEMBANGAN LAMA                 SEBELUM rows=311   batch=207  avg=1.50
+2026-10-26 23:37:13,797 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KEMBANGAN LAMA': rows=304 batch=207 avg=1.47 (indikasi over-segmentation)
+2026-10-26 23:37:13,809 [INFO] src.services.derive_worker: derive_agen(KEMBANGAN LAMA): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:37:14,034 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=311   batch=207  avg=1.50 termin=7
+2026-10-26 23:37:14,036 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KEMBANGAN LAMA' MASIH over-segmented: rows=304 batch=207 avg=1.47
+2026-10-26 23:37:14,037 [INFO] fix_rebatch_all_agen:   KOMPLEK GARUDA ALI             SEBELUM rows=304   batch=41   avg=7.41
+2026-10-26 23:37:14,049 [INFO] src.services.derive_worker: derive_agen(KOMPLEK GARUDA ALI): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:37:14,166 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=304   batch=41   avg=7.41 termin=7
+2026-10-26 23:37:14,169 [INFO] fix_rebatch_all_agen:   KOMPLEK GARUDA ALI 2           SEBELUM rows=304   batch=277  avg=1.10
+2026-10-26 23:37:14,172 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KOMPLEK GARUDA ALI 2': rows=304 batch=277 avg=1.10 (indikasi over-segmentation)
+2026-10-26 23:37:14,183 [INFO] src.services.derive_worker: derive_agen(KOMPLEK GARUDA ALI 2): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:37:14,468 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=304   batch=277  avg=1.10 termin=7
+2026-10-26 23:37:14,470 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KOMPLEK GARUDA ALI 2' MASIH over-segmented: rows=304 batch=277 avg=1.10
+2026-10-26 23:37:14,471 [INFO] fix_rebatch_all_agen:   Kopi Pilano                    SEBELUM rows=203   batch=158  avg=1.28
+2026-10-26 23:37:14,473 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KOPI PILANO': rows=203 batch=158 avg=1.28 (indikasi over-segmentation)
+2026-10-26 23:37:14,481 [INFO] src.services.derive_worker: derive_agen(Kopi Pilano): memakai termin 90 hari dari DB (user override).
+2026-10-26 23:37:14,643 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=203   batch=158  avg=1.28 termin=90
+2026-10-26 23:37:14,645 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KOPI PILANO' MASIH over-segmented: rows=203 batch=158 avg=1.28
+2026-10-26 23:37:14,646 [INFO] fix_rebatch_all_agen:   M1                             SEBELUM rows=244   batch=87   avg=2.80
+2026-10-26 23:37:14,647 [WARNING] fix_rebatch_all_agen:     ⚠ customer '': rows=76 batch=43 avg=1.77 (indikasi over-segmentation)
+2026-10-26 23:37:14,656 [INFO] src.services.derive_worker: derive_agen(M1): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:37:14,784 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=244   batch=87   avg=2.80 termin=7
+2026-10-26 23:37:14,785 [WARNING] fix_rebatch_all_agen:     ⚠ customer '' MASIH over-segmented: rows=76 batch=43 avg=1.77
+2026-10-26 23:37:14,786 [INFO] fix_rebatch_all_agen:   MAMPANG                        SEBELUM rows=343   batch=45   avg=7.62
+2026-10-26 23:37:14,800 [INFO] src.services.derive_worker: derive_agen(MAMPANG): memakai termin 15 hari dari DB (user override).
+2026-10-26 23:37:14,948 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=343   batch=45   avg=7.62 termin=15
+2026-10-26 23:37:14,951 [INFO] fix_rebatch_all_agen:   Menceng 1                      SEBELUM rows=304   batch=276  avg=1.10
+2026-10-26 23:37:14,952 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'MENCENG 1': rows=304 batch=276 avg=1.10 (indikasi over-segmentation)
+2026-10-26 23:37:14,965 [INFO] src.services.derive_worker: derive_agen(Menceng 1): memakai termin 15 hari dari DB (user override).
+2026-10-26 23:37:15,211 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=304   batch=276  avg=1.10 termin=15
+2026-10-26 23:37:15,212 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'MENCENG 1' MASIH over-segmented: rows=304 batch=276 avg=1.10
+2026-10-26 23:37:15,213 [INFO] fix_rebatch_all_agen:   MENCENG 3                      SEBELUM rows=325   batch=41   avg=7.93
+2026-10-26 23:37:15,226 [INFO] src.services.derive_worker: derive_agen(MENCENG 3): memakai termin 14 hari dari DB (user override).
+2026-10-26 23:37:15,340 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=325   batch=41   avg=7.93 termin=14
+2026-10-26 23:37:15,342 [INFO] fix_rebatch_all_agen:   MENCENG 5                      SEBELUM rows=325   batch=26   avg=12.50
+2026-10-26 23:37:15,355 [INFO] src.services.derive_worker: derive_agen(MENCENG 5): memakai termin 14 hari dari DB (user override).
+2026-10-26 23:37:15,476 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=325   batch=26   avg=12.50 termin=14
+2026-10-26 23:37:15,479 [INFO] fix_rebatch_all_agen:   MIE GACOAN KAMLAY              SEBELUM rows=310   batch=16   avg=19.38
+2026-10-26 23:37:15,493 [INFO] src.services.derive_worker: derive_agen(MIE GACOAN KAMLAY): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:37:15,616 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=310   batch=16   avg=19.38 termin=30
+2026-10-26 23:37:15,618 [INFO] fix_rebatch_all_agen:   NAWI                           SEBELUM rows=352   batch=32   avg=11.00
+2026-10-26 23:37:15,634 [INFO] src.services.derive_worker: derive_agen(NAWI): memakai termin 15 hari dari DB (user override).
+2026-10-26 23:37:15,770 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=352   batch=32   avg=11.00 termin=15
+2026-10-26 23:37:15,773 [INFO] fix_rebatch_all_agen:   OIP                            SEBELUM rows=736   batch=307  avg=2.40
+2026-10-26 23:37:15,775 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'VILLA': rows=90 batch=80 avg=1.12 (indikasi over-segmentation)
+2026-10-26 23:37:15,802 [INFO] src.services.derive_worker: derive_agen(OIP): memakai termin 3 hari dari DB (user override).
+2026-10-26 23:37:16,164 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=736   batch=307  avg=2.40 termin=3
+2026-10-26 23:37:16,166 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'VILLA' MASIH over-segmented: rows=90 batch=80 avg=1.12
+2026-10-26 23:37:16,168 [INFO] fix_rebatch_all_agen:   OIP AMBIL                      SEBELUM rows=317   batch=144  avg=2.20
+2026-10-26 23:37:16,212 [INFO] src.services.derive_worker: derive_agen(OIP AMBIL): memakai termin 3 hari dari DB (user override).
+2026-10-26 23:37:16,400 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=317   batch=144  avg=2.20 termin=3
+2026-10-26 23:37:16,403 [INFO] fix_rebatch_all_agen:   Otista                         SEBELUM rows=351   batch=231  avg=1.52
+2026-10-26 23:37:16,405 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'OTISTA': rows=351 batch=231 avg=1.52 (indikasi over-segmentation)
+2026-10-26 23:37:16,417 [INFO] src.services.derive_worker: derive_agen(Otista): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:37:16,680 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=351   batch=231  avg=1.52 termin=30
+2026-10-26 23:37:16,681 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'OTISTA' MASIH over-segmented: rows=351 batch=231 avg=1.52
+2026-10-26 23:37:16,683 [INFO] fix_rebatch_all_agen:   PAK MAKSUM                     SEBELUM rows=387   batch=157  avg=2.46
+2026-10-26 23:37:16,684 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'ULUJAMI': rows=89 batch=49 avg=1.82 (indikasi over-segmentation)
+2026-10-26 23:37:16,700 [INFO] src.services.derive_worker: derive_agen(PAK MAKSUM): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:37:16,916 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=387   batch=157  avg=2.46 termin=7
+2026-10-26 23:37:16,917 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'ULUJAMI' MASIH over-segmented: rows=89 batch=49 avg=1.82
+2026-10-26 23:37:16,919 [INFO] fix_rebatch_all_agen:   PAK OVRAL                      SEBELUM rows=997   batch=25   avg=39.88
+2026-10-26 23:37:16,952 [INFO] src.services.derive_worker: derive_agen(PAK OVRAL): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:37:17,173 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=997   batch=25   avg=39.88 termin=30
+2026-10-26 23:37:17,176 [INFO] fix_rebatch_all_agen:   PETAMBURAN 2                   SEBELUM rows=31    batch=2    avg=15.50
+2026-10-26 23:37:17,182 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN 2): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:37:17,207 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=31    batch=2    avg=15.50 termin=30
+2026-10-26 23:37:17,209 [INFO] fix_rebatch_all_agen:   Petamburan 2 murni             SEBELUM rows=213   batch=27   avg=7.89
+2026-10-26 23:37:17,221 [INFO] src.services.derive_worker: derive_agen(Petamburan 2 murni): memakai termin 15 hari dari DB (user override).
+2026-10-26 23:37:17,330 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=213   batch=27   avg=7.89 termin=15
+2026-10-26 23:37:17,332 [INFO] fix_rebatch_all_agen:   PETAMBURAN 2 SEJUK             SEBELUM rows=74    batch=5    avg=14.80
+2026-10-26 23:37:17,340 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN 2 SEJUK): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:37:17,378 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=74    batch=5    avg=14.80 termin=30
+2026-10-26 23:37:17,380 [INFO] fix_rebatch_all_agen:   PETAMBURAN 3                   SEBELUM rows=31    batch=2    avg=15.50
+2026-10-26 23:37:17,387 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN 3): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:37:17,411 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=31    batch=2    avg=15.50 termin=30
+2026-10-26 23:37:17,414 [INFO] fix_rebatch_all_agen:   PETAMBURAN 3 SEJUK             SEBELUM rows=307   batch=51   avg=6.02
+2026-10-26 23:37:17,433 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN 3 SEJUK): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:37:17,587 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=307   batch=51   avg=6.02 termin=30
+2026-10-26 23:37:17,589 [INFO] fix_rebatch_all_agen:   PETAMBURAN A                   SEBELUM rows=647   batch=54   avg=11.98
+2026-10-26 23:37:17,615 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN A): memakai termin 14 hari dari DB (user override).
+2026-10-26 23:37:17,851 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=647   batch=54   avg=11.98 termin=14
+2026-10-26 23:37:17,854 [INFO] fix_rebatch_all_agen:   PETAMBURAN B                   SEBELUM rows=305   batch=47   avg=6.49
+2026-10-26 23:37:17,870 [INFO] src.services.derive_worker: derive_agen(PETAMBURAN B): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:37:18,049 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=305   batch=47   avg=6.49 termin=7
+2026-10-26 23:37:18,052 [INFO] fix_rebatch_all_agen:   Ps baru                        SEBELUM rows=194   batch=154  avg=1.26
+2026-10-26 23:37:18,054 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'PS BARU': rows=194 batch=154 avg=1.26 (indikasi over-segmentation)
+2026-10-26 23:37:18,064 [INFO] src.services.derive_worker: derive_agen(Ps baru): memakai termin 90 hari dari DB (user override).
+2026-10-26 23:37:18,223 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=194   batch=154  avg=1.26 termin=90
+2026-10-26 23:37:18,224 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'PS BARU' MASIH over-segmented: rows=194 batch=154 avg=1.26
+2026-10-26 23:37:18,225 [INFO] fix_rebatch_all_agen:   Puspitex                       SEBELUM rows=293   batch=20   avg=14.65
+2026-10-26 23:37:18,237 [INFO] src.services.derive_worker: derive_agen(Puspitex): memakai termin 14 hari dari DB (user override).
+2026-10-26 23:37:18,336 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=293   batch=20   avg=14.65 termin=14
+2026-10-26 23:37:18,339 [INFO] fix_rebatch_all_agen:   RAWA BOKOR                     SEBELUM rows=365   batch=290  avg=1.26
+2026-10-26 23:37:18,340 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KEMANGGISAN 3': rows=120 batch=96 avg=1.25 (indikasi over-segmentation)
+2026-10-26 23:37:18,340 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'MENCENG 4': rows=120 batch=96 avg=1.25 (indikasi over-segmentation)
+2026-10-26 23:37:18,340 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'RAWA BOKOR': rows=120 batch=96 avg=1.25 (indikasi over-segmentation)
+2026-10-26 23:37:18,353 [INFO] src.services.derive_worker: derive_agen(RAWA BOKOR): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:37:18,668 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=365   batch=290  avg=1.26 termin=30
+2026-10-26 23:37:18,670 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'KEMANGGISAN 3' MASIH over-segmented: rows=120 batch=96 avg=1.25
+2026-10-26 23:37:18,670 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'MENCENG 4' MASIH over-segmented: rows=120 batch=96 avg=1.25
+2026-10-26 23:37:18,670 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'RAWA BOKOR' MASIH over-segmented: rows=120 batch=96 avg=1.25
+2026-10-26 23:37:18,671 [INFO] fix_rebatch_all_agen:   RAWA BOKOR                     SEBELUM rows=1228  batch=0    avg=0.00
+2026-10-26 23:37:18,686 [INFO] src.services.derive_worker: derive_agen(RAWA BOKOR): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:37:18,967 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=1228  batch=0    avg=0.00 termin=30
+2026-10-26 23:37:18,969 [INFO] fix_rebatch_all_agen:   RS MITRA                       SEBELUM rows=354   batch=67   avg=5.28
+2026-10-26 23:37:18,983 [INFO] src.services.derive_worker: derive_agen(RS MITRA): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:37:19,124 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=354   batch=67   avg=5.28 termin=30
+2026-10-26 23:37:19,126 [INFO] fix_rebatch_all_agen:   SENO                           SEBELUM rows=355   batch=20   avg=17.75
+2026-10-26 23:37:19,139 [INFO] src.services.derive_worker: derive_agen(SENO): memakai termin 15 hari dari DB (user override).
+2026-10-26 23:37:19,243 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=355   batch=20   avg=17.75 termin=15
+2026-10-26 23:37:19,246 [INFO] fix_rebatch_all_agen:   SETIABUDI                      SEBELUM rows=349   batch=230  avg=1.52
+2026-10-26 23:37:19,247 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'SETIABUDI': rows=348 batch=230 avg=1.51 (indikasi over-segmentation)
+2026-10-26 23:37:19,260 [INFO] src.services.derive_worker: derive_agen(SETIABUDI): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:37:19,517 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=349   batch=230  avg=1.52 termin=30
+2026-10-26 23:37:19,519 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'SETIABUDI' MASIH over-segmented: rows=348 batch=230 avg=1.51
+2026-10-26 23:37:19,520 [INFO] fix_rebatch_all_agen:   SEWAN                          SEBELUM rows=319   batch=80   avg=3.99
+2026-10-26 23:37:19,538 [INFO] src.services.derive_worker: derive_agen(SEWAN): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:37:19,699 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=319   batch=80   avg=3.99 termin=7
+2026-10-26 23:37:19,702 [INFO] fix_rebatch_all_agen:   SLIPI BARU                     SEBELUM rows=1171  batch=361  avg=3.24
+2026-10-26 23:37:19,738 [INFO] src.services.derive_worker: derive_agen(SLIPI BARU): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:37:20,318 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=1171  batch=361  avg=3.24 termin=7
+2026-10-26 23:37:20,322 [INFO] fix_rebatch_all_agen:   Sollmarina                     SEBELUM rows=190   batch=9    avg=21.11
+2026-10-26 23:37:20,333 [INFO] src.services.derive_worker: derive_agen(Sollmarina): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:37:20,412 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=190   batch=9    avg=21.11 termin=30
+2026-10-26 23:37:20,415 [INFO] fix_rebatch_all_agen:   SRENGSENG 2                    SEBELUM rows=302   batch=50   avg=6.04
+2026-10-26 23:37:20,434 [INFO] src.services.derive_worker: derive_agen(SRENGSENG 2): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:37:20,556 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=302   batch=50   avg=6.04 termin=30
+2026-10-26 23:37:20,560 [INFO] fix_rebatch_all_agen:   TAMBORA                        SEBELUM rows=1175  batch=307  avg=3.83
+2026-10-26 23:37:20,562 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'PORIS BARU': rows=61 batch=41 avg=1.49 (indikasi over-segmentation)
+2026-10-26 23:37:20,598 [INFO] src.services.derive_worker: derive_agen(TAMBORA): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:37:21,084 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=1175  batch=307  avg=3.83 termin=7
+2026-10-26 23:37:21,087 [WARNING] fix_rebatch_all_agen:     ⚠ customer 'PORIS BARU' MASIH over-segmented: rows=61 batch=41 avg=1.49
+2026-10-26 23:37:21,088 [INFO] fix_rebatch_all_agen:   TEBET                          SEBELUM rows=1125  batch=0    avg=0.00
+2026-10-26 23:37:21,115 [INFO] src.services.derive_worker: derive_agen(TEBET): memakai termin 7 hari dari DB (user override).
+2026-10-26 23:37:21,142 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=1125  batch=0    avg=0.00 termin=7
+2026-10-26 23:37:21,145 [INFO] fix_rebatch_all_agen:   THAMRINE CITY                  SEBELUM rows=227   batch=14   avg=16.21
+2026-10-26 23:37:21,157 [INFO] src.services.derive_worker: derive_agen(THAMRINE CITY): memakai termin 15 hari dari DB (user override).
+2026-10-26 23:37:21,253 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=227   batch=14   avg=16.21 termin=15
+2026-10-26 23:37:21,256 [INFO] fix_rebatch_all_agen:   THAMRINE DEPAN                 SEBELUM rows=365   batch=21   avg=17.38
+2026-10-26 23:37:21,275 [INFO] src.services.derive_worker: derive_agen(THAMRINE DEPAN): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:37:21,395 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=365   batch=21   avg=17.38 termin=30
+2026-10-26 23:37:21,397 [INFO] fix_rebatch_all_agen:   THOMAS                         SEBELUM rows=279   batch=56   avg=4.98
+2026-10-26 23:37:21,410 [INFO] src.services.derive_worker: derive_agen(THOMAS): memakai termin 30 hari dari DB (user override).
+2026-10-26 23:37:21,530 [INFO] fix_rebatch_all_agen:     → SESUDAH rows=279   batch=56   avg=4.98 termin=30
+2026-10-26 23:37:21,531 [INFO] fix_rebatch_all_agen: ============================================================
+2026-10-26 23:37:21,531 [INFO] fix_rebatch_all_agen: SELESAI: 75 agen ok, 0 agen gagal.
+2026-10-26 23:37:21,531 [INFO] fix_rebatch_all_agen:   Suspicious per-customer sebelum: 27, sesudah: 27
+2026-10-26 23:37:21,531 [INFO] fix_rebatch_all_agen: ============================================================
+2026-10-26 23:37:21,531 [INFO] fix_rebatch_all_agen: Langkah berikutnya: jalankan verifikasi.
+2026-10-26 23:37:21,531 [INFO] fix_rebatch_all_agen:   python -m scripts.verify_batching_staging_master "<AGEN>"
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.verify_fifo_balance
+[FAIL-INV2] total_inv=10620153450.00 total_pay=9495769850.00 total_out=1499485100.00 selisih=-375101500.00
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.verify_request01_fixes
+[OK  A] Label 'Invoice Terbit' terpasang, 'Tanggal Terbit Invoice' bersih.
+[OK  B] `tanggal_terbit_invoice` = __tanggal_akhir (fallback raw).
+[OK  C] Formula Jatuh Tempo = tanggal_selesai + duedate (fallback termin).
+[FAIL D] Tidak ada marker PRE-PASS di _settle_batches_fifo.
+[INFO B] sample batch tanggal_selesai tersedia: 5
+[OK  DB] Semua sample konsisten dengan formula baru.
+
+[SELESAI] Ada verifikasi GAGAL — periksa output di atas.
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ 

@@ -1,0 +1,209 @@
+=====================================================================
+PANDUAN SERVER FEDORA 44 ONLINE 24/7
+Tanpa hibernasi/suspend + pemulihan otomatis + opsi high availability
+=====================================================================
+
+Catatan:
+- Jalankan sebagai user dengan akses sudo.
+- Uji setiap langkah sebelum diterapkan di server produksi.
+- Beberapa langkah bersifat opsional tergantung kebutuhan.
+
+---------------------------------------------------------------------
+BAGIAN 1. NONAKTIFKAN HIBERNASI / SUSPEND / SLEEP
+---------------------------------------------------------------------
+
+1.1 Mask target systemd
+
+sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target
+
+1.2 Buat konfigurasi systemd-sleep
+
+sudo mkdir -p /etc/systemd/sleep.conf.d/
+sudo nano /etc/systemd/sleep.conf.d/00-disable-sleep.conf
+
+Isi file:
+
+[Sleep]
+AllowSuspend=no
+AllowHibernation=no
+AllowSuspendThenHibernate=no
+AllowHybridSleep=no
+
+Lalu jalankan:
+
+sudo systemctl daemon-reload
+
+1.3 Konfigurasi logind agar abaikan tombol dan idle
+
+sudo mkdir -p /etc/systemd/logind.conf.d/
+sudo nano /etc/systemd/logind.conf.d/00-no-idle-suspend.conf
+
+Isi file:
+
+[Login]
+IdleAction=ignore
+HandleLidSwitch=ignore
+HandleLidSwitchExternalPower=ignore
+HandleLidSwitchDocked=ignore
+HandleSuspendKey=ignore
+HandleHibernateKey=ignore
+
+Lalu jalankan:
+
+sudo systemctl restart systemd-logind
+
+1.4 Jika memakai GNOME/GDM, nonaktifkan sleep di level desktop
+
+sudo -u gdm dbus-run-session gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-type 'nothing'
+sudo -u gdm dbus-run-session gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-timeout 0
+
+gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-type 'nothing'
+gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-timeout 0
+
+1.5 Opsional: nonaktifkan hibernasi di level kernel
+
+sudo nano /etc/default/grub
+
+Tambahkan parameter nohibernate pada GRUB_CMDLINE_LINUX.
+Contoh:
+
+GRUB_CMDLINE_LINUX="... nohibernate"
+
+Bangun ulang konfigurasi GRUB. Untuk BIOS umumnya:
+
+sudo grub2-mkconfig -o /boot/grub2/grub.cfg
+
+Untuk UEFI, cek path yang benar dengan:
+
+findmnt /boot/efi
+
+Lalu sesuaikan path grub.cfg, misalnya:
+
+sudo grub2-mkconfig -o /boot/efi/EFI/fedora/grub.cfg
+
+Reboot agar berlaku.
+
+---------------------------------------------------------------------
+BAGIAN 2. WATCHDOG AGAR SERVER REBOOT OTOMATIS SAAT CRASH
+---------------------------------------------------------------------
+
+2.1 Aktifkan softdog
+
+sudo modprobe softdog
+
+2.2 Muat otomatis saat boot
+
+echo "softdog" | sudo tee /etc/modules-load.d/softdog.conf
+
+Catatan:
+- softdog membantu reboot otomatis jika sistem membeku.
+- Untuk server kritis, pertimbangkan hardware watchdog.
+
+---------------------------------------------------------------------
+BAGIAN 3. LAYANAN SELALU RESTART DENGAN SYSTEMD
+---------------------------------------------------------------------
+
+Edit file unit layanan, misalnya:
+
+sudo systemctl edit nama-layanan.service
+
+Tambahkan:
+
+[Service]
+Restart=on-failure
+RestartSec=5s
+
+Lalu:
+
+sudo systemctl daemon-reload
+sudo systemctl restart nama-layanan.service
+
+Gunakan Restart=always hanya jika layanan memang harus selalu restart
+dalam kondisi apa pun.
+
+---------------------------------------------------------------------
+BAGIAN 4. OPSIONAL: HIGH AVAILABILITY DENGAN PACEMAKER/COROSYNC
+---------------------------------------------------------------------
+
+Gunakan jika Anda memiliki lebih dari satu server dan butuh failover.
+
+4.1 Instal di semua node
+
+sudo dnf install -y pacemaker corosync pcs
+sudo systemctl enable --now pcsd
+
+4.2 Autentikasi dan buat cluster dari salah satu node
+
+sudo pcs host auth node1 node2
+sudo pcs cluster setup my-cluster node1 node2
+sudo pcs cluster enable --all
+sudo pcs cluster start --all
+
+4.3 Cek status
+
+sudo pcs status
+
+Penting:
+- Konfigurasikan STONITH untuk mencegah split-brain.
+- Jangan gunakan cluster produksi tanpa STONITH.
+
+---------------------------------------------------------------------
+BAGIAN 5. OPSIONAL: FAILOVER SEDERHANA DENGAN KEEPALIVED
+---------------------------------------------------------------------
+
+Untuk failover IP virtual sederhana antara dua server.
+
+sudo dnf install -y keepalived
+
+Edit:
+
+sudo nano /etc/keepalived/keepalived.conf
+
+Tentukan state MASTER/BACKUP dan priority pada masing-masing server.
+Aktifkan layanan:
+
+sudo systemctl enable --now keepalived
+
+---------------------------------------------------------------------
+BAGIAN 6. VERIFIKASI
+---------------------------------------------------------------------
+
+Cek target sleep sudah ter-mask:
+
+systemctl status sleep.target suspend.target hibernate.target hybrid-sleep.target
+
+Cek logind:
+
+systemctl status systemd-logind
+
+Cek watchdog:
+
+lsmod | grep softdog
+
+Cek layanan:
+
+systemctl status nama-layanan.service
+
+Cek cluster jika memakai Pacemaker:
+
+sudo pcs status
+
+Cek IP virtual jika memakai Keepalived:
+
+ip addr
+
+---------------------------------------------------------------------
+RINGKASAN URUTAN YANG DISARANKAN
+---------------------------------------------------------------------
+
+1. Nonaktifkan hibernasi/suspend: Bagian 1.1, 1.2, 1.3.
+2. Jika ada desktop/GNOME: Bagian 1.4.
+3. Opsional pengaman kernel: Bagian 1.5.
+4. Aktifkan softdog: Bagian 2.
+5. Atur Restart=on-failure pada layanan kritis: Bagian 3.
+6. Jika butuh failover: Bagian 4 atau 5.
+7. Verifikasi: Bagian 6.
+
+=====================================================================
+SELESAI
+=====================================================================

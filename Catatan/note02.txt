@@ -1,0 +1,18 @@
+Kategori B — Tidak seedable (pipeline-level)
+Waktu	Input	Output Aktual	Output Target	Blocker
+[4:05:54] & [4:07:08]	laporan invoice pak ovral	LAPORAN INVOICE / 📅 Semua / Tidak ada invoice	OUTSTANDING INVOICE — pak ovral	Klasifikasi intent: <name> tanpa prefix "agen" tidak memicu invoice_jatuh_tempo, tapi laporan_invoice generic.
+[4:08:52]	Outstanding invoice (kapital O pertama)	Clarification "Apakah maksud Anda?"	OUTSTANDING INVOICE	Conflict intent_synonym: ("outstanding", "laporan piutang", 60) + ("invoice", "invoice jatuh tempo", 50) → trigger ambiguity → klarifikasi.
+[4:11:45]	faktur pak ovral	Clarification "laporan invoice/laporan faktur"	invoice jatuh tempo filter pak ovral	Sama dengan laporan invoice pak ovral — routing pipeline.
+[3:47:04]	lanjut" / "halaman berikutnya	"Tidak menemukan konteks"	Paging	State percakapan (session).
+
+Kesimpulan
+Bug	Status	Alasan
+#1 jatuh tempo hari ini	✅ FIXED	Terbukti di [4:07:29]
+#2 laporan invoice pak ovral	❌ Blocked	Butuh pipeline.py + command_handler.py + query_filter.py
+#3 … yang sudah lunas	❌ Blocked	Butuh invoice_report.py
+#4 … belum dibayar	❌ Blocked	Butuh invoice_report.py
+#5 Outstanding invoice	❌ Blocked	Butuh klarifikasi.py + intent_registry.py
+#6 faktur pak ovral	❌ Blocked	Sama dengan #2
+#7 lanjut / paging	❌ Di luar scope	Butuh session state (bukan seed)
+Semua sisa bug Kategori A & B memerlukan minimal satu file sumber yang belum disertakan. Tanpa file tersebut, setiap perubahan adalah asumsi yang melanggar batasan C.2 dan berisiko merusak perilaku yang sudah benar (mis. laporan invoice agen pak ovral yang tidak boleh tersentuh).
+

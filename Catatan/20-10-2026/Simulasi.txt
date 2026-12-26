@@ -1,0 +1,195 @@
+================================================================================
+TRACE RONDE 1 — INPUT AWAL
+Input  : "saya mau laporan invoice hari?"
+Output : KLARIFIKASI (3 opsi)
+Tanggal dibuat : 2026-10-18
+Sumber analisis : codebase_python.txt (snapshot) + verifikasi kode aktual
+================================================================================
+
+
+A. RINGKASAN EKSEKUSI
+--------------------------------------------------------------------------------
+Hasil yang dikembalikan ke user BUKAN laporan, melainkan pesan klarifikasi:
+
+    ❓ *Apakah maksud Anda?*
+
+    1. laporan invoice
+    2. laporan faktur
+    3. input invoice
+
+    Balas nomor 1-3
+    Ketik *0* untuk kembali ke menu utama
+    Ketik *BATAL* untuk membatalkan klarifikasi
+
+Alasan singkat (3 guard di klarifikasi.py):
+  - Guard 1 (prefix)  : "saya mau ..." tidak diawali "laporan"/"input"/dst.
+  - Guard 2 (context) : "hari?" bukan "hari ini"/"jatuh tempo"/dsb.
+  - Guard 3 (trigger) : kata "invoice" ada di KLARIFIKASI_TRIGGERS.
+  => klarifikasi terpicu, return SEBELUM NLU pipeline dipanggil.
+
+Claude AI TIDAK terlibat pada ronde ini.
+
+
+B. ALUR EKSEKUSI (URUTAN PEMANGGILAN)
+--------------------------------------------------------------------------------
+ 1. WhatsApp -> POST /whatsapp/webhook
+ 2. whatsapp_live._run_webhook_job  (background worker)
+ 3. webhook.parse(payload)          -> WhatsAppEvent
+ 4. resolve_identity_phone(...)     -> nomor identitas terverifikasi
+ 5. onboarding.auto_login_registered_user
+    -> auth_service.login_by_whatsapp
+    -> authentication.authenticate_by_whatsapp
+    -> session_manager.get_by_sender / create
+ 6. request_log.enqueue_request_received / processing
+ 7. command_handler.handle(command)
+ 8. [di dalam handle()]
+      a. hook payment   : cek "pembayaran"/"bayar"            -> skip
+      b. hook invoice   : invoice_report.try_handle_chat(raw) -> return None
+      c. hook komisi    : cek "komisi"                        -> skip
+      d. hook penagihan : cek "penagihan"/"tagihan"           -> skip
+      e. greeting fast-path                                   -> skip
+      f. wizard/submenu context                               -> skip
+      g. KLARIFIKASI    : detect_klarifikasi_labels -> label != []
+         -> context_manager.set(...)
+         -> return {"status":"CLARIFICATION","message": format_menu(labels)}
+ 9. request_log.enqueue_request_final (SUCCESS, response = menu klarifikasi)
+
+
+C. DAFTAR FILE YANG TERLIBAT (13 FILE)
+--------------------------------------------------------------------------------
+  #   File                                                    Peran
+  --  ------------------------------------------------------  ---------------------------------------
+  1   api/routes/whatsapp_live.py                             Entry webhook FastAPI + worker background
+  2   src/whatsapp/webhook.py                                 parse() -> WhatsAppEvent
+  3   src/core/phone.py                                       normalize_whatsapp_phone, resolve_identity_phone
+  4   src/whatsapp/onboarding.py                              auto_login_registered_user
+  5   src/auth/auth_service.py                                login_by_whatsapp
+  6   src/auth/authentication.py                             authenticate_by_whatsapp
+  7   src/auth/session.py                                     get_by_sender / create
+  8   src/whatsapp/request_log.py                             enqueue_request_received/processing/final
+  9   src/whatsapp/command_handler.py                         handle() — dispatcher utama
+ 10   src/whatsapp/klarifikasi.py                             detect_klarifikasi_labels, format_menu
+ 11   src/whatsapp/natural_language/intent_parser.py          IntentParser.parse (dipanggil _command_name)
+ 12   src/services/query_filter.py                            find_parameter (dipanggil intent_parser)
+ 13   src/reports/invoice_report.py                           try_handle_chat — dipanggil tapi return None
+
+
+D. FILE YANG TIDAK DIEKSEKUSI PADA RONDE 1
+--------------------------------------------------------------------------------
+  File                                            Alasan
+  ----------------------------------------------  ----------------------------------------------
+  src/ai/nlu/pipeline.py                          Klarifikasi return SEBELUM nlu.resolve()
+  src/ai/claude_client.py                         Tidak dipanggil
+  src/services/invoice_service.py                 Belum sampai _dispatch_report_command
+  src/adapters/spreadsheet_b/transaksi.py         Belum ada query DB
+  src/database/connection.py                      Tidak ada akses DB pada ronde 1
+  src/ui/response_format.py                       Hanya dipakai saat render laporan (ronde 2)
+
+
+E. BUKTI / VERIFIKASI DI KODE
+--------------------------------------------------------------------------------
+E.1 Guard 1 — prefix (klarifikasi.py)
+    _DISAMBIGUATING_PREFIXES = re.compile(
+        r"^(?:laporan|report|lapor|input|catat|...|ringkasan|summary|...)\b",
+        re.IGNORECASE,
+    )
+    _DISAMBIGUATING_PREFIXES.match("saya mau laporan invoice hari?")
+    -> None  (tidak match; "saya" bukan prefix)
+
+E.2 Guard 2 — context indicator (klarifikasi.py)
+    _CONTEXT_INDICATORS = re.compile(
+        r"\b(?:jatuh\s*tempo|tempo|tenggang|due"
+        r"|hari\s*ini|today|kemarin|kemaren|yesterday|sekarang|saat\s*ini"
+        r"|bulan|tahun|tanggal|tgl"
+        r"|audit|validasi|verifikasi|cair|cairkan|pencairan"
+        r"|belum\s+bayar|belum\s+lunas|sudah\s+bayar|sudah\s+lunas)\b",
+        re.IGNORECASE,
+    )
+    _CONTEXT_INDICATORS.search("saya mau laporan invoice hari?")
+    -> None  ("hari?" != "hari ini")
+
+E.3 Guard 3 — trigger (klarifikasi.py)
+    KLARIFIKASI_TRIGGERS = (
+        ("faktur",  ("laporan invoice", "laporan faktur")),
+        ("invoice", ("laporan invoice", "laporan faktur", "input invoice")),
+        ...
+    )
+    "invoice" in "saya mau laporan invoice hari?" -> True
+    => return ["laporan invoice", "laporan faktur", "input invoice"]
+
+E.4 try_handle_chat (invoice_report.py) — TIDAK match
+    Semua regex dicoba berurutan, semuanya gagal:
+      - _CHAT_REMINDER_RE
+      - _CHAT_DUE_SUMMARY_RE
+      - _CHAT_SUMMARY_RE
+      - _CHAT_COMPARE_RE
+      - _CHAT_OUTSTANDING_AGENT_RE
+      - _CHAT_DUE_MONTH_RE
+      - _CHAT_DUE_WEEK_RE
+      - _CHAT_DUE_DETAIL_RE
+      - _CHAT_TOP_RE
+      - _CHAT_OVERDUE_RE
+      - _CHAT_NO_DUE_RE
+      - _CHAT_WITH_NOTE_RE
+      - _CHAT_UNPAID_NOPAY_RE
+      - _CHAT_PAID_RE
+      - _CHAT_BY_STATUS_RE
+      - _CHAT_BY_BATCH_RE
+      - _CHAT_LATEST_RE
+      - _CHAT_INV_SLASH_RE             (butuh INV/...)
+      - _CHAT_SPECIFIC_INVOICE_RE      (butuh "invoice <nama> <angka>")
+      - catch-all: "invoice" in low AND "jatuh tempo" in low  -> TIDAK, karena
+        "jatuh tempo" tidak ada di input
+    => return None
+
+
+F. OUTPUT EKSAK YANG DIKEMBALIKAN KE USER
+--------------------------------------------------------------------------------
+Dari klarifikasi.format_menu(labels):
+
+    ❓ *Apakah maksud Anda?*
+
+    1. laporan invoice
+    2. laporan faktur
+    3. input invoice
+
+    Balas nomor 1-3
+    Ketik *0* untuk kembali ke menu utama
+    Ketik *BATAL* untuk membatalkan klarifikasi
+
+Status handler : "CLARIFICATION"
+Context state  : {"action": "report_klarifikasi", "user_id": ..., "labels": [...],
+                  "raw": "saya mau laporan invoice hari?", "attempts": 0}
+
+
+G. EDGE CASE — HANYA 1 KATA BERBEDA
+--------------------------------------------------------------------------------
+| Input                                            | Guard 2 | Hasil               |
+|--------------------------------------------------|---------|---------------------|
+| "saya mau laporan invoice hari?"                 |  tidak  | KLARIFIKASI (3 opsi)|
+| "saya mau laporan invoice hari ini"              |  cocok  | Laporan invoice     |
+| "laporan invoice"                                |  -      | Laporan invoice     |
+| "laporan invoice jatuh tempo"                    |  cocok  | Laporan invoice due |
+| "laporan invoice jatuh tempo minggu ini"         |  cocok  | Laporan due_soon(7) |
+
+Kata "hari?" tidak memicu context indicator; kata "hari ini" memicu.
+Perilaku ini adalah DESAIN EXISTING (bukan bug), dicatat di sini untuk
+referensi jika trigger klarifikasi diubah di masa depan.
+
+
+H. CATATAN CAKUPAN
+--------------------------------------------------------------------------------
+- Tidak ada perubahan kode pada analisis ini; ini murni trace perilaku
+  existing di codebase.
+- Claude AI tidak terlibat di ronde 1 karena klarifikasi return lebih awal.
+- Semua klaim diverifikasi terhadap file sumber:
+    src/whatsapp/klarifikasi.py
+    src/whatsapp/command_handler.py
+    src/reports/invoice_report.py
+    src/whatsapp/natural_language/intent_parser.py
+    src/services/query_filter.py
+
+
+================================================================================
+END OF FILE
+================================================================================

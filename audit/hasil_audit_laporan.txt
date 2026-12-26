@@ -1,0 +1,1839 @@
+Tanggal 18/10/2026
+
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m Testing.verify_report_live
+========================================================================
+  VERIFY ALL REPORTS — Live PostgreSQL via adapter/gateway
+  Files: 01..09_laporan_*.txt
+========================================================================
+[PG] connectivity: ok
+
+========================================================================
+REPORT: produksi  (01_laporan_produksi.txt)
+========================================================================
+  init OK: ProductionReport
+  [PASS] produksi.01-S1 today
+    | 🏭 *LAPORAN PRODUKSI*
+    | 📅 Hari Ini
+    | ━━━━━━━━━━━━━━━━━━━━
+    | 
+    | 🕐 *SHIFT 1*
+    | 
+    | … (97 lines total)
+  [PASS] produksi.01-S2 yesterday
+    | 🏭 *LAPORAN PRODUKSI*
+    | 📅 Kemarin
+    | ━━━━━━━━━━━━━━━━━━━━
+    | 
+    | 🕐 *SHIFT 1*
+    | 
+    | … (86 lines total)
+  [PASS] produksi.01-S3 date
+    | 🏭 *LAPORAN PRODUKSI*
+    | 📅 15-10-2026
+    | ━━━━━━━━━━━━━━━━━━━━
+    | 
+    | 🕐 *SHIFT 1*
+    | 
+    | … (97 lines total)
+  [PASS] produksi.01-S4 day
+    | 🏭 *LAPORAN PRODUKSI*
+    | 📅 Tanggal 15
+    | ━━━━━━━━━━━━━━━━━━━━
+    | 
+    | 🕐 *SHIFT 1*
+    | 
+    | … (97 lines total)
+  [PASS] produksi.01-S5 last_days_7
+    | 🏭 *LAPORAN PRODUKSI*
+    | 📅 7 Hari Terakhir
+    | ━━━━━━━━━━━━━━━━━━━━
+    | 
+    | 🕐 *SHIFT 1*
+    | 
+    | … (600 lines total)
+  [PASS] produksi.01-S6 range
+    | 📌 Rentang tanggal tidak valid. Gunakan format "tanggal 1 sampai dengan tanggal 31".
+  [PASS] produksi.01-S7 today_shift
+    | 🏭 *LAPORAN PRODUKSI*
+    | 📅 Hari Ini · Per Shift
+    | ━━━━━━━━━━━━━━━━━━━━
+    | 
+    | 🕐 *SHIFT 1*
+    | 
+    | … (97 lines total)
+  [PASS] produksi.01-S8 yesterday_shift
+    | 🏭 *LAPORAN PRODUKSI*
+    | 📅 Kemarin · Per Shift
+    | ━━━━━━━━━━━━━━━━━━━━
+    | 
+    | 🕐 *SHIFT 1*
+    | 
+    | … (86 lines total)
+  [PASS] produksi.01-S9 today_product
+    | 🏭 *LAPORAN PRODUKSI*
+    | 📅 Hari Ini · Per Produk
+    | ━━━━━━━━━━━━━━━━━━━━
+    | 
+    | 🕐 *SHIFT 1*
+    | 
+    | … (102 lines total)
+  [PASS] produksi.01-S10 yesterday_product
+    | 🏭 *LAPORAN PRODUKSI*
+    | 📅 Kemarin · Per Produk
+    | ━━━━━━━━━━━━━━━━━━━━
+    | 
+    | 🕐 *SHIFT 1*
+    | 
+    | … (91 lines total)
+  [PASS] produksi.01-S11 filter_shift
+    | 🏭 *LAPORAN PRODUKSI*
+    | 📅 Hari Ini
+    | ━━━━━━━━━━━━━━━━━━━━
+    | 
+    | 🕐 *SHIFT 1*
+    | 
+    | … (43 lines total)
+  [PASS] produksi.01-S12 filter_produk
+    | 🏭 *LAPORAN PRODUKSI*
+    | 📅 Hari Ini
+    | ━━━━━━━━━━━━━━━━━━━━
+    | 
+    | 📭 Tidak ada data produksi untuk periode yang diminta.
+    | 
+    | … (7 lines total)
+  [PASS] produksi.01-S13 filter_mesin
+    | 🏭 *LAPORAN PRODUKSI*
+    | 📅 Hari Ini
+    | ━━━━━━━━━━━━━━━━━━━━
+    | 
+    | 🕐 *SHIFT 1*
+    | 
+    | … (53 lines total)
+  [PASS] produksi.01-S14 filter_combo
+    | 🏭 *LAPORAN PRODUKSI*
+    | 📅 Hari Ini
+    | ━━━━━━━━━━━━━━━━━━━━
+    | 
+    | 📭 Tidak ada data produksi untuk periode yang diminta.
+    | 
+    | … (7 lines total)
+  [PASS] produksi.01-S15 empty_date
+    | 🏭 *LAPORAN PRODUKSI*
+    | 📅 01-01-2020
+    | ━━━━━━━━━━━━━━━━━━━━
+    | 
+    | 🕐 *SHIFT 1*
+    | 
+    | … (108 lines total)
+  [PASS] produksi.01-S16 month_info
+    | 📌 Laporan produksi bulanan/tahunan membutuhkan agregasi kalender sheet Spreadsheet C. Perlu verifikasi.
+  [PASS] produksi.01-S17 invalid_date
+    | 📌 Format tanggal tidak dikenali. Gunakan DD/MM/YYYY atau YYYY-MM-DD.
+
+========================================================================
+REPORT: pengiriman  (02_laporan_pengiriman.txt)
+========================================================================
+  init OK: DeliveryReport
+  [PASS] pengiriman.02-S1 today
+    | 📭 Tidak ada data pengiriman untuk periode yang diminta.
+  [PASS] pengiriman.02-S2 yesterday
+    | 📭 Tidak ada data pengiriman untuk periode yang diminta.
+  [PASS] pengiriman.02-S3 date
+    | 📭 Tidak ada data pengiriman untuk periode yang diminta.
+  [PASS] pengiriman.02-S4 day
+    | 📭 Tidak ada data pengiriman untuk periode yang diminta.
+  [PASS] pengiriman.02-S5 last_days_7
+    | 📭 Tidak ada data pengiriman untuk periode yang diminta.
+  [PASS] pengiriman.02-S6 range
+    | 📦 *LAPORAN PENGIRIMAN*
+    | 📅 Range
+    | 
+    | 📊 Total Pickup: 889
+    | 
+    | 📋 *PENGIRIMAN #1*
+    | … (106 lines total)
+  [PASS] pengiriman.02-S7 filter_shift
+    | 📭 Tidak ada data pengiriman untuk periode yang diminta.
+  [PASS] pengiriman.02-S8 filter_mobil
+    | 📭 Tidak ada data pengiriman untuk periode yang diminta.
+  [PASS] pengiriman.02-S9 filter_supir
+    | 📭 Tidak ada data pengiriman untuk periode yang diminta.
+  [PASS] pengiriman.02-S10 filter_produk
+    | 📭 Tidak ada data pengiriman untuk periode yang diminta.
+  [PASS] pengiriman.02-S11 filter_combo
+    | 📭 Tidak ada data pengiriman untuk periode yang diminta.
+  [PASS] pengiriman.02-S12 filter_multi_mobil
+    | 📭 Tidak ada data pengiriman untuk periode yang diminta.
+  [PASS] pengiriman.02-S13 empty_date
+    | 📭 Tidak ada data pengiriman untuk periode yang diminta.
+
+========================================================================
+REPORT: penjualan  (03_laporan_penjualan.txt)
+========================================================================
+  init OK: PenjualanReport
+  [PASS] penjualan.03-S1 today
+    | 💰 *LAPORAN PENJUALAN*
+    | 📅 Hari Ini
+    | 
+    | 📊 Total Data: 48
+    | 
+    | 📋 *PENJUALAN #1*
+    | … (148 lines total)
+  [PASS] penjualan.03-S2 name_agen
+    | 💰 *LAPORAN PENJUALAN*
+    | 📅 KAMAL
+    | 
+    | 📊 Total Data: 29614
+    | 
+    | 📋 *PENJUALAN #1*
+    | … (148 lines total)
+  [PASS] penjualan.03-S3 name_customer
+    | 📭 Tidak ada data penjualan untuk periode: Hari Ini
+  [PASS] penjualan.03-S4 range
+    | 💰 *LAPORAN PENJUALAN*
+    | 📅 Range
+    | 
+    | 📊 Total Data: 29614
+    | 
+    | 📋 *PENJUALAN #1*
+    | … (148 lines total)
+  [PASS] penjualan.03-S6 empty_date
+    | 📭 Tidak ada data penjualan untuk periode: 01-01-2020
+  [PASS] penjualan.03-S7 summary
+    | 💰 *RINGKASAN PENJUALAN*
+    | 📅 Hari Ini
+    | ──────────
+    | 🧾 Jumlah Transaksi : 48
+    | 🧊 Total Kuantitas  : 0 qty
+    | 💵 Total Nilai      : Rp0
+    | … (10 lines total)
+  [PASS] penjualan.03-S9 top_5
+    | 💰 *PENJUALAN TERBESAR*
+    | 📅 Hari Ini
+    | ──────────
+    | 1. *ACONG GROUP* · Rp0 · 0 qty · Komisi Rp16.622.500
+    |    🆔 18-10-2026/ACONG GROUP/ACONG KIRIM
+    |    📦 ACONG GROUP-0086
+    | … (22 lines total)
+  [PASS] penjualan.03-S10 rekap_agen
+    | 💰 *REKAP PENJUALAN PER AGEN*
+    | 📅 Snapshot: Hari Ini
+    | ──────────
+    | 1. *ACONG GROUP* · Rp0 (2 transaksi · 0 qty)
+    |    💰 Komisi: Rp33.245.000
+    | 2. *BLOK M* · Rp0 (1 transaksi · 0 qty)
+    | … (61 lines total)
+  [PASS] penjualan.03-S11 rekap_tanggal
+    | 💰 *REKAP PENJUALAN PER TANGGAL*
+    | 📅 Periode: Hari Ini
+    | ──────────
+    | 1. 18-10-2026 · Rp0 (48 transaksi) · Komisi Rp949.951.700
+    | ──────────
+    | 📊 Total: Rp0
+    | … (8 lines total)
+  [PASS] penjualan.03-S12 rekap_produk
+    | 💰 *REKAP PENJUALAN PER PRODUK*
+    | 📅 Snapshot: Hari Ini
+    | ──────────
+    | 🧊 *Es Kristal* : 0 qty · Rp0
+    | 🧊 *Es Serut*   : 0 qty · Rp0
+    | ──────────
+    | … (10 lines total)
+  [PASS] penjualan.03-S16 daftar_agen
+    | 💰 *DAFTAR AGEN PENJUALAN*
+    | 📅 Snapshot: 18-10-2026
+    | ──────────
+    | 1. *TEBET* · 1125 transaksi · Rp808.714.500 · Komisi Rp32.156.156.250
+    | 2. *HAUS* · 2828 transaksi · Rp748.944.000 · Komisi Rp132.375.852.000
+    | 3. *OIP* · 724 transaksi · Rp723.512.000 · Komisi Rp23.700.140.000
+    | … (74 lines total)
+  [PASS] penjualan.03-S17 agen_kosong
+    | 💰 *AGEN TANPA PENJUALAN HARI INI*
+    | 📅 Hari Ini
+    | ──────────
+    | 📊 Jumlah agen : 40
+    | ──────────
+    | 1. *AHO*
+    | … (48 lines total)
+  [PASS] penjualan.03-S18 compare_day
+    | 💰 *PERBANDINGAN PENJUALAN*
+    | 📅 Hari Ini (18-10-2026) vs Kemarin
+    | ──────────
+    | Hari Ini (18-10-2026) : Rp0 (48 transaksi) · Komisi Rp949.951.700
+    | Kemarin : Rp0 (49 transaksi) · Komisi Rp952.015.700
+    | ──────────
+    | … (10 lines total)
+  [PASS] penjualan.03-S19 q_search
+    | 💰 *LAPORAN PENJUALAN*
+    | 📅 Semua
+    | 
+    | 📊 Total Data: 284
+    | 
+    | 📋 *PENJUALAN #1*
+    | … (148 lines total)
+  [PASS] penjualan.03-S20 unknown_name
+    | 💰 *LAPORAN PENJUALAN*
+    | 📅 AGEN_TIDAK_ADA
+    | 
+    | 📊 Total Data: 29614
+    | 
+    | 📋 *PENJUALAN #1*
+    | … (148 lines total)
+  [PASS] penjualan.03-S21 batch
+    | 📦 *INFORMASI BATCH PENJUALAN*
+    | 👤 Agen        : KAMAL
+    | 📅 Tanggal     : 31-12-2025
+    | ──────────
+    | 🆔 Batch ID    : KAMAL-0001
+    | 👤 Customer    : KAMAL
+    | … (315 lines total)
+  [PASS] penjualan.03-S22 komisi
+    | 💰 *INFORMASI KOMISI AGEN*
+    | 👤 Agen        : KAMAL
+    | 📅 Periode     : s/d 18-10-2026
+    | ──────────
+    | 🧾 Jumlah Transaksi : 1
+    | 💵 Total Penjualan  : Rp0
+    | … (13 lines total)
+  [PASS] penjualan.03-S23 komisi_bulan
+    | 💰 *TOTAL KOMISI BULAN INI*
+    | 📅 01-10-2026 s.d. 18-10-2026
+    | ──────────
+    | 🧾 Jumlah Transaksi : 978
+    | 💵 Total Penjualan  : Rp208.864.700
+    | 💰 Komisi Nominal   : Rp17.538.088.600
+    | … (11 lines total)
+  [PASS] penjualan.03-S24 komisi_rekap
+    | 💰 *REKAP KOMISI AGEN*
+    | 📅 Snapshot: 18-10-2026
+    | ──────────
+    | 1. *HAUS* · Nominal Rp421.281.000 · Cair Rp0 · Saldo Rp421.281.000
+    | 2. *Group Maksum* · Nominal Rp119.540.250 · Cair Rp100.119.354 · Saldo Rp19.420.896
+    | 3. *TEBET* · Nominal Rp85.749.750 · Cair Rp69.644.625 · Saldo Rp16.105.125
+    | … (35 lines total)
+
+========================================================================
+REPORT: due_date  (04_laporan_jatuh_tempo.txt)
+========================================================================
+  init OK: DueDateReport
+  [PASS] due_date.04-S1 due_soon_30
+    | 🧾 *INVOICE JATUH TEMPO*
+    | 📅 30 Hari Ke Depan
+    | 1. 14/01/2026, INV/PT VISEL JATAKE/001, Rp. 7.320.000
+    | 2. 22/01/2026, INV/KAPUK 2/018, Rp. 5.304.000
+    | 3. 22/01/2026, INV/KAPUK 3/018, Rp. 5.856.000
+    | 4. 06/02/2026, INV/KAPUK 2/019, Rp. 972.000
+    | … (13 lines total)
+  [PASS] due_date.04-S2 outstanding
+    | 🧾 *OUTSTANDING INVOICE*
+    | 📅 Belum Lunas
+    | 1. 14/01/2026, INV/PT VISEL JATAKE/001, Rp. 7.320.000
+    | 2. 22/01/2026, INV/KAPUK 2/018, Rp. 5.304.000
+    | 3. 22/01/2026, INV/KAPUK 3/018, Rp. 5.856.000
+    | 4. 06/02/2026, INV/KAPUK 2/019, Rp. 972.000
+    | … (13 lines total)
+  [PASS] due_date.04-S3 due_today
+    | 🧾 *INVOICE JATUH TEMPO*
+    | 📅 Hari Ini
+    | 1. 14/01/2026, INV/PT VISEL JATAKE/001, Rp. 7.320.000
+    | 2. 22/01/2026, INV/KAPUK 2/018, Rp. 5.304.000
+    | 3. 22/01/2026, INV/KAPUK 3/018, Rp. 5.856.000
+    | 4. 06/02/2026, INV/KAPUK 2/019, Rp. 972.000
+    | … (13 lines total)
+  [PASS] due_date.04-S4 due_soon_7
+    | 🧾 *INVOICE JATUH TEMPO*
+    | 📅 7 Hari Ke Depan
+    | 1. 14/01/2026, INV/PT VISEL JATAKE/001, Rp. 7.320.000
+    | 2. 22/01/2026, INV/KAPUK 2/018, Rp. 5.304.000
+    | 3. 22/01/2026, INV/KAPUK 3/018, Rp. 5.856.000
+    | 4. 06/02/2026, INV/KAPUK 2/019, Rp. 972.000
+    | … (13 lines total)
+  [PASS] due_date.04-S5 this_month
+    | 🧾 *INVOICE JATUH TEMPO*
+    | 📅 Bulan Ini (Oktober 2026)
+    | 1. 01/10/2026, INV/AHO/013, Rp. 108.000
+    | 2. 01/10/2026, INV/M1/015, Rp. 1.496.000
+    | 3. 01/10/2026, INV/SLIPI BARU/039, Rp. 3.420.000
+    | 4. 01/10/2026, INV/TELUK GONG/021, Rp. 2.340.000
+    | … (13 lines total)
+  [PASS] due_date.04-S6 overdue
+    | 🧾 *INVOICE OVERDUE*
+    | 📅 Sudah Lewat Jatuh Tempo
+    | 1. 14/01/2026, INV/PT VISEL JATAKE/001, Rp. 7.320.000
+    | 2. 22/01/2026, INV/KAPUK 2/018, Rp. 5.304.000
+    | 3. 22/01/2026, INV/KAPUK 3/018, Rp. 5.856.000
+    | 4. 06/02/2026, INV/KAPUK 2/019, Rp. 972.000
+    | … (13 lines total)
+  [PASS] due_date.04-S11 without_due_date
+    | 🧾 *INVOICE TANPA JATUH TEMPO*
+    | 📅 Belum Di Input Admin
+    | 📭 Tidak ada invoice untuk filter yang diminta.
+  [PASS] due_date.04-S12 summary
+    | 🧾 *RINGKASAN INVOICE JATUH TEMPO*
+    | 📅 Snapshot: 18-10-2026
+    | ──────────
+    | 📊 Total Invoice     : 251
+    | 💰 Total Nilai       : Rp1.480.648.200
+    | 📈 Overdue           : 242 invoice · Rp1.246.633.400
+    | … (14 lines total)
+
+========================================================================
+REPORT: invoice  (07_laporan_invoice.txt)
+========================================================================
+  init OK: InvoiceReport
+  [PASS] invoice.07-S9 summary
+    | 🧾 *RINGKASAN INVOICE*
+    | 📅 Snapshot: 18-10-2026
+    | ──────────
+    | 📊 Total Invoice       : 2328
+    | 💰 Total Nilai         : Rp10.192.672.150
+    | 📈 Total Outstanding   : Rp1.412.874.300
+    | … (20 lines total)
+  [FAIL] invoice.07-S10A today — NameError: name 'period' is not defined
+  [FAIL] invoice.07-S10B range — NameError: name 'period' is not defined
+  [PASS] invoice.07-S11 due_window
+    | 🧾 *INVOICE JATUH TEMPO*
+    | 📅 Overdue 242 · Hari ini 1 · Mendekati 32
+    | ──────────
+    | 
+    | 📎 *ACONG GROUP*
+    | 👤 Nama agen       : ACONG GROUP
+    | … (165 lines total)
+  [PASS] invoice.07-S12 due_summary
+    | 🧾 *RINGKASAN INVOICE JATUH TEMPO*
+    | 📅 Snapshot: 18-10-2026
+    | ──────────
+    | 📊 Total Invoice     : 275
+    | 💰 Total Nilai       : Rp1.620.162.700
+    | 📈 Overdue           : 242 invoice · Rp1.246.633.400
+    | … (14 lines total)
+  [PASS] invoice.07-R1 top_invoices_5
+    | 🧾 *INVOICE TERBESAR*
+    | 📅 Snapshot: 18-10-2026
+    | ──────────
+    | 1. *PAK OVRAL* · Rp75.910.000 · INV/SUNARDI/009 · 7.591 qty · ⚠ PERINGATAN (3+ HARI)
+    | 2. *KEBAYORAN LAMA* · Rp63.654.500 · INV/KEBAYORAN LAMA/004 · 5.940 qty · 💳 CASH + CPB
+    | 3. *KEBAYORAN LAMA* · Rp55.965.000 · INV/KEBAYORAN LAMA/003 · 5.330 qty · 💳 CASH + CPB
+    | … (11 lines total)
+  [PASS] invoice.07-R4 by_batch_1
+    | 🧾 *INVOICE PER BATCH*
+    | 📅 Batch 001 · Snapshot: 18-10-2026
+    | 📊 Total: 773 invoice · Rp2.889.483.100
+    | ──────────
+    | 1. INV/KAPUK 2/001 · Rp. 5.484.000 · 09-02-2025 · 💳 CASH + CPB
+    | 2. INV/KAPUK 3/001 · Rp. 5.472.000 · 09-02-2025 · 💳 CASH + CPB
+    | … (19 lines total)
+  [PASS] invoice.07-R5 due_soon_7
+    | 🧾 *INVOICE JATUH TEMPO*
+    | 📅 7 Hari Ke Depan
+    | ──────────
+    | 
+    | 📎 *ACONG GROUP*
+    | 👤 Nama agen       : ACONG GROUP
+    | … (164 lines total)
+  [PASS] invoice.07-R6 overdue_only
+    | 🧾 *INVOICE OVERDUE*
+    | 📅 Snapshot: 18-10-2026
+    | 📊 Total: 242 invoice · Rp1.246.633.400
+    | ──────────
+    | 1. INV/PT VISEL JATAKE/001 · Rp. 7.320.000 · 14-01-2026 · (277 hari lewat)
+    | 2. INV/KAPUK 2/018 · Rp. 5.304.000 · 22-01-2026 · (269 hari lewat)
+    | … (18 lines total)
+  [PASS] invoice.07-R7 no_due_date
+    | 🧾 *INVOICE TANPA JATUH TEMPO*
+    | 📅 Snapshot: 18-10-2026
+    | 📊 Total: 0 invoice · Rp0
+    | ──────────
+    | 
+    | 📭 Tidak ada invoice untuk filter yang diminta.
+  [PASS] invoice.07-R8 with_note
+    | 🧾 *INVOICE DENGAN CATATAN*
+    | 📅 Snapshot: 18-10-2026
+    | 📊 Total: 2328 invoice
+    | ──────────
+    | 1. INV/ACONG AMBIL/001 · Rp. 690.000
+    |    📝 Catatan: Lunas | Peringatan sudah terbit karena invoice berikutnya sudah terbit.
+    | … (35 lines total)
+  [PASS] invoice.07-R9 by_status_peringatan
+    | 🧾 *INVOICE STATUS PERINGATAN*
+    | 📅 Snapshot: 18-10-2026
+    | 📊 Total: 6 invoice · Rp56.330.000
+    | ──────────
+    | 1. INV/PUSPITEX/017 · Rp. 3.530.000 · Puspitex · 18-10-2026
+    | 2. INV/HAUS DURI KEPA/009 · Rp. 11.178.000 · HAUS · 28-10-2026
+    | … (11 lines total)
+  [PASS] invoice.07-R12 outstanding_agent
+    | 🧾 *OUTSTANDING PER AGEN*
+    | 📅 Snapshot: 18-10-2026
+    | 📊 Total: 47 agen · Rp1.412.874.300
+    | ──────────
+    | 1. *HAUS* · Rp333.012.000 (37 inv · Rp271.800.000 overdue)
+    | 2. *Group Maksum* · Rp204.445.000 (19 inv · Rp204.445.000 overdue)
+    | … (19 lines total)
+  [PASS] invoice.07-R13 due_this_month
+    | 🧾 *INVOICE JATUH TEMPO BULAN INI*
+    | 📅 Bulan 10-2026
+    | 📊 Total: 111 invoice · Rp448.522.000
+    | ──────────
+    | 1. INV/AHO/013 · Rp. 108.000 · 01-10-2026 · ⚠ PERINGATAN (3+ HARI)
+    | 2. INV/CITRA/038 · Rp. 2.520.000 · 01-10-2026 · ✅ LUNAS
+    | … (19 lines total)
+  [PASS] invoice.07-R14 paid_invoices
+    | 🧾 *INVOICE SUDAH DIBAYAR*
+    | 📅 Snapshot: 18-10-2026
+    | 📊 Total: 2053 invoice · Rp8.572.509.450
+    | ──────────
+    | 1. INV/MENCENG 3/021 · Rp. 600.000 · 25-10-2026 · ✅ LUNAS
+    | 2. INV/TEBET 3/094 · Rp. 1.232.000 · 10-10-2026 · ✅ LUNAS
+    | … (18 lines total)
+  [PASS] invoice.07-R15 unpaid_no_payment
+    | 🧾 *INVOICE BELUM ADA PEMBAYARAN*
+    | 📅 Snapshot: 18-10-2026
+    | 📊 Total: 190 invoice · Rp875.183.150
+    | ──────────
+    | 1. INV/HAUS CIKUPA/005 · Rp. 16.416.000 · 30-06-2026 · ⚠ PERINGATAN (3+ HARI)
+    | 2. INV/HAUS CIKUPA/006 · Rp. 654.000 · 30-06-2026 · ⚠ PERINGATAN (3+ HARI)
+    | … (18 lines total)
+  [PASS] invoice.07-R19 latest_invoices_5
+    | 🧾 *INVOICE TERBARU*
+    | 📅 Snapshot: 18-10-2026
+    | ──────────
+    | 1. INV/DURI KOSAMBI/025 · Rp. 460.000 · 13-10-2026 · 📈 LANCAR
+    | 2. INV/MENCENG 3/021 · Rp. 600.000 · 11-10-2026 · ✅ LUNAS
+    | 3. INV/PUSPITEX/018 · Rp. 1.525.000 · 11-10-2026 · ⚠ PERINGATAN (3+ HARI)
+    | … (11 lines total)
+  [PASS] invoice.07-R20 compare_periods
+    | 🧾 *PERBANDINGAN INVOICE*
+    | 📅 Bulan 10-2026 vs Bulan 09-2026
+    | ──────────
+    | Bulan 10-2026   : 33 invoice · Rp129.558.900
+    | Bulan 09-2026 : 197 invoice · Rp773.696.300
+    | ──────────
+    | … (10 lines total)
+
+========================================================================
+REPORT: piutang  (05_laporan_piutang.txt)
+========================================================================
+  init OK: PiutangReport
+  [PASS] piutang.05-S1 name_kamal
+    | 📋 *KAMAL*
+    | 👤 Agen            : KAMAL
+    | 📅 Tanggal         : 31-10-2026
+    | 🧾 Invoice         : 44 invoice
+    | 🧾 Jumlah_Invoice  : Rp225.864.000
+    | 💰 Pembayaran      : Rp200.084.000
+    | … (15 lines total)
+  [PASS] piutang.05-S2 name_citra
+    | 📋 *ACONG GROUP*
+    | 👤 Agen            : ACONG GROUP
+    | 📅 Tanggal         : 31-10-2026
+    | 🧾 Invoice         : 101 invoice
+    | 🧾 Jumlah_Invoice  : Rp283.778.000
+    | 💰 Pembayaran      : Rp276.188.000
+    | … (12 lines total)
+  [PASS] piutang.05-S5 today
+    | 💰 *LAPORAN PIUTANG BERJALAN*
+    | 📅 Tidak ada update Hari Ini. Data terakhir per 12-11-2026
+    | ℹ Menampilkan 3 piutang terkini (update terakhir: 12-11-2026).
+    | ──────────
+    | 📋 *TEBET*
+    | 👤 Agen                 : TEBET
+    | … (68 lines total)
+  [PASS] piutang.05-S8 drill_down_kamal
+    | 📋 *KAMAL*
+    | 👤 Agen                 : KAMAL
+    | 📅 Transaksi terakhir   : 31-10-2026
+    | 🧾 Invoice              : 44 invoice
+    | 🧾 Jumlah_Invoice       : Rp225.864.000
+    | 💰 Pembayaran           : Rp200.084.000
+    | … (15 lines total)
+  [PASS] piutang.05-S9 summary
+    | 💰 *RINGKASAN PIUTANG*
+    | 📅 Snapshot: 18-10-2026
+    | ──────────
+    | 📊 Total agen dengan piutang : 45
+    | 📈 Total piutang berjalan    : Rp1.040.754.700
+    | 📄 Rata-rata per agen        : Rp23.127.882
+    | … (7 lines total)
+  [PASS] piutang.05-S10 compact
+    | 💰 *LAPORAN PIUTANG BERJALAN*
+    | 📅 Snapshot · Semua Agen
+    | 📊 Total: 45 agen · Halaman 1
+    | ──────────
+    | 
+    | 1. *TEBET* · Rp148.921.400 (367 inv · 31-10-2026)
+    | … (21 lines total)
+
+========================================================================
+REPORT: pembayaran  (06_laporan_pembayaran.txt)
+========================================================================
+  init OK: PembayaranReport
+  [PASS] pembayaran.06-S1 name
+    | 📋 *KAMAL*
+    | 👤 Agen            : KAMAL
+    | 📅 Tanggal         : 07-10-2026
+    | 🧾 Invoice         : 41 invoice
+    | 🧾 Jumlah_Invoice  : Rp225.864.000
+    | 💰 Pembayaran      : Rp200.084.000
+    | … (16 lines total)
+  [PASS] pembayaran.06-S5 today
+    | 💰 *LAPORAN PEMBAYARAN*
+    | 📅 Tidak ada update Hari Ini. Data terakhir per 13-10-2026
+    | 
+    | ℹ Menampilkan 3 pembayaran terkini (update terakhir: 13-10-2026).
+    | 
+    | ──────────
+    | … (54 lines total)
+  [PASS] pembayaran.06-S8 detail
+    | 📋 *DETAIL PEMBAYARAN — KAMAL*
+    | 👤 Agen                 : KAMAL
+    | 📅 Periode              : s/d 07-10-2026
+    | 🧾 Invoice              : 41 invoice
+    | 🧾 Jumlah_Invoice       : Rp225.864.000
+    | 💰 Total Pembayaran     : Rp200.084.000
+    | … (21 lines total)
+  [PASS] pembayaran.06-S9 summary
+    | 💰 *RINGKASAN PEMBAYARAN*
+    | 📅 Snapshot: 18-10-2026
+    | ──────────
+    | 📊 Total agen dengan pembayaran : 66
+    | 💰 Total pembayaran             : Rp9.152.409.450
+    | 📄 Rata-rata per agen           : Rp138.672.870
+    | … (7 lines total)
+  [PASS] pembayaran.06-S10 compact
+    | 💰 *LAPORAN PEMBAYARAN*
+    | 📅 Snapshot · Semua Agen
+    | 📊 Total: 68 agen · Halaman 1
+    | ──────────
+    | 
+    | 1. *OIP* · Rp723.512.000 (167 inv · 29-08-2026)
+    | … (20 lines total)
+  [PASS] pembayaran.06-S11 today_total
+    | 💰 *PEMBAYARAN MASUK HARI INI*
+    | 📅 18-10-2026
+    | ──────────
+    | 
+    | 📭 Belum ada pembayaran masuk hari ini.
+    | ℹ Data pembayaran terakhir: 11-10-2026 sebesar Rp8.160.000 (MENCENG 3).
+    | … (8 lines total)
+  [PASS] pembayaran.06-S13 month_total
+    | 💰 *PEMBAYARAN BULAN INI*
+    | 📅 Bulan 10-2026
+    | ──────────
+    | 💵 Total Pembayaran : Rp52.607.500
+    | 🧾 Jumlah Transaksi : 8
+    | 👤 Agen Terbanyak   : KOMPLEK GARUDA ALI (Rp19.250.000)
+    | … (17 lines total)
+  [PASS] pembayaran.06-S14 top
+    | 💰 *PEMBAYARAN TERBESAR*
+    | 📅 18-10-2026
+    | ──────────
+    | 1. *HAUS* · Rp101.742.000 · INV/HAUS PS BARU/006
+    | 2. *HAUS* · Rp90.048.000 · INV/HAUS PS BARU/007
+    | 3. *HAUS* · Rp72.797.000 · INV/CIKUPA/003
+    | … (16 lines total)
+  [PASS] pembayaran.06-S15 unpaid_agents
+    | 💰 *AGEN BELUM BAYAR*
+    | 📅 Snapshot: 18-10-2026
+    | ──────────
+    | 📊 Jumlah agen : 45
+    | ──────────
+    | 1. *TEBET* · Rp148.921.400 (300 inv · 07-10-2026)
+    | … (19 lines total)
+  [PASS] pembayaran.06-S16 per_agent
+    | 💰 *TOTAL PEMBAYARAN PER AGEN*
+    | 📅 Snapshot: 18-10-2026
+    | ──────────
+    | 1. *OIP* · Rp723.512.000 (167 inv)
+    | 2. *TEBET* · Rp659.793.100 (300 inv)
+    | 3. *HAUS* · Rp634.797.000 (89 inv)
+    | … (17 lines total)
+  [PASS] pembayaran.06-S18 invoice
+    | 🧾 *DETAIL INVOICE*
+    | 📄 INV/KAMAL/037
+    | 👤 Agen            : KAMAL
+    | 📅 Tanggal         : 09-09-2026
+    | 🧾 Jumlah_Invoice  : Rp7.320.000
+    | 💰 Pembayaran      : Rp536.000
+    | … (10 lines total)
+  [PASS] pembayaran.06-S19 rekap_tanggal
+    | 💰 *REKAP PEMBAYARAN PER TANGGAL*
+    | 📅 Periode: 01-10-2026 s/d 18-10-2026
+    | ──────────
+    | 1. 13-10-2026 · Rp0 (1 transaksi)
+    | 2. 11-10-2026 · Rp11.255.000 (2 transaksi)
+    | 3. 09-10-2026 · Rp0 (1 transaksi)
+    | … (15 lines total)
+  [PASS] pembayaran.06-S20 unknown_name
+    | 📋 *PEMBAYARAN*
+    | 👤 Agen : AGEN_TIDAK_ADA
+    | 
+    | 📭 Data pembayaran untuk agen tersebut tidak ditemukan.
+    | ──────────
+    | ℹ Pastikan nama agen sesuai dengan data yang terdaftar.
+    | … (7 lines total)
+
+========================================================================
+REPORT: komisi  (08_laporan_komisi.txt)
+========================================================================
+  init OK: KomisiReport
+  [PASS] komisi.08-S1 default
+    | 💰 *LAPORAN KOMISI*
+    | 📅 Semua
+    | 
+    | ──────────
+    | 
+    | 📋 *M1*
+    | … (169 lines total)
+  [PASS] komisi.08-S2 name_agen
+    | 💰 *LAPORAN KOMISI*
+    | 📅 KAMAL
+    | 
+    | 🔎 Agen: KAMAL
+    | ──────────
+    | 
+    | … (24 lines total)
+  [SKIP] komisi.08-S4 unpaid_compact — method missing: 'KomisiReport' object has no attribute 'unpaid_compact'
+  [SKIP] komisi.08-S5 paid_compact — method missing: 'KomisiReport' object has no attribute 'paid_compact'
+  [PASS] komisi.08-S6 all_status
+    | 💰 *LAPORAN KOMISI*
+    | 📅 Semua
+    | 
+    | 🔎 Status: semua
+    | ──────────
+    | 
+    | … (170 lines total)
+  [PASS] komisi.08-S7 min_saldo
+    | 💰 *LAPORAN KOMISI*
+    | 📅 Semua
+    | 
+    | 🔎 Min: 50000
+    | ──────────
+    | 
+    | … (170 lines total)
+  [PASS] komisi.08-S8 max_saldo
+    | 💰 *LAPORAN KOMISI*
+    | 📅 Semua
+    | 
+    | 🔎 Maks: 30000
+    | ──────────
+    | 
+    | … (88 lines total)
+  [PASS] komisi.08-S10 today
+    | 📭 Tidak ada data komisi untuk filter yang diminta.
+  [PASS] komisi.08-S11 date
+    | 📭 Tidak ada data komisi untuk filter yang diminta.
+  [PASS] komisi.08-S13 sort_saldo
+    | 💰 *LAPORAN KOMISI*
+    | 📅 Semua
+    | 
+    | ──────────
+    | 
+    | 📋 *ACONG GROUP*
+    | … (169 lines total)
+  [PASS] komisi.08-S15 q_search
+    | 💰 *LAPORAN KOMISI*
+    | 📅 Semua
+    | 
+    | 🔎 Agen: KAMAL
+    | ──────────
+    | 
+    | … (24 lines total)
+  [SKIP] komisi.08-R1 summary — method missing: 'KomisiReport' object has no attribute 'summary'
+  [SKIP] komisi.08-R2 by_agent — method missing: 'KomisiReport' object has no attribute 'by_agent'
+  [SKIP] komisi.08-R3 totals — method missing: 'KomisiReport' object has no attribute 'totals'
+  [SKIP] komisi.08-R4 this_month — method missing: 'KomisiReport' object has no attribute 'this_month'
+  [SKIP] komisi.08-R7 top_saldo_5 — method missing: 'KomisiReport' object has no attribute 'top_saldo'
+  [SKIP] komisi.08-R8 top_komisi_5 — method missing: 'KomisiReport' object has no attribute 'top_komisi'
+  [SKIP] komisi.08-R9 by_customer — method missing: 'KomisiReport' object has no attribute 'by_customer'
+  [SKIP] komisi.08-R10 by_agent_customer — method missing: 'KomisiReport' object has no attribute 'by_agent_customer'
+  [SKIP] komisi.08-R11 by_date — method missing: 'KomisiReport' object has no attribute 'by_date'
+  [SKIP] komisi.08-R12 compare_periods — method missing: 'KomisiReport' object has no attribute 'compare_periods'
+  [SKIP] komisi.08-R15 by_rate_500 — method missing: 'KomisiReport' object has no attribute 'by_rate'
+  [SKIP] komisi.08-R16 detail_agent — method missing: 'KomisiReport' object has no attribute 'detail_agent'
+  [SKIP] komisi.08-R18 paid_invoices — method missing: 'KomisiReport' object has no attribute 'paid_invoices'
+  [SKIP] komisi.08-R19 unpaid_no_payment — method missing: 'KomisiReport' object has no attribute 'unpaid_no_payment'
+  [SKIP] komisi.08-R20 validate_saldo — method missing: 'KomisiReport' object has no attribute 'validate_saldo'
+
+========================================================================
+REPORT: penagihan  (09_laporan_penagihan.txt)
+========================================================================
+  init OK: PenagihanReport
+  [FAIL] penagihan.09-S1 default — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [FAIL] penagihan.09-S2 name_agen — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [FAIL] penagihan.09-S4 overdue_only — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [FAIL] penagihan.09-S5 due_today — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [FAIL] penagihan.09-S6 due_soon_7 — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [FAIL] penagihan.09-S7 date — TypeError: '<=' not supported between instances of 'datetime.datetime' and 'datetime.date'
+  [FAIL] penagihan.09-S8 range — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [FAIL] penagihan.09-S9 this_month — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [FAIL] penagihan.09-S10 sort_sisa — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [FAIL] penagihan.09-S12 q_search — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [FAIL] penagihan.09-S13 detail_invoice — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [FAIL] penagihan.09-R1 summary — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [PASS] penagihan.09-R2 by_agent
+    | 📢 *REKAP PENAGIHAN PER AGEN*
+    | 📅 Snapshot: 18-10-2026
+    | ──────────
+    | 1. *HAUS* · Rp333.012.000 · 37 invoice
+    | 2. *Group Maksum* · Rp204.445.000 · 19 invoice
+    | 3. *TEBET* · Rp160.628.000 · 45 invoice
+    | … (53 lines total)
+  [PASS] penagihan.09-R3 by_customer
+    | 📢 *REKAP PENAGIHAN PER CUSTOMER*
+    | 📅 Snapshot: 18-10-2026
+    | ──────────
+    | 1. *SUNARDI* · PAK OVRAL · Rp147.426.000 · 4 invoice
+    | 2. *MAKSUM* · Group Maksum · Rp137.818.500 · 7 invoice
+    | 3. *TEBET 1* · TEBET · Rp80.659.000 · 24 invoice
+    | … (77 lines total)
+  [FAIL] penagihan.09-R4 totals — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [FAIL] penagihan.09-R5 priority — TypeError: '>=' not supported between instances of 'datetime.datetime' and 'datetime.date'
+  [FAIL] penagihan.09-R6 top_tagihan_5 — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [FAIL] penagihan.09-R7 due_this_week — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [PASS] penagihan.09-R8 no_due_date
+    | 📭 Semua invoice memiliki jatuh tempo.
+  [PASS] penagihan.09-R9 with_note
+    | 📢 *PENAGIHAN DENGAN CATATAN*
+    | 📅 Snapshot: 18-10-2026
+    | 📊 Total: 275 invoice
+    | ──────────
+    | 1. *ACONG GROUP* · INV/ACONG KIRIM/040 · Rp7.500
+    |    📝 Catatan: Kurang pembayaran Rp7.500 | Invoice lewat jatuh tempo 3+ hari dan belum ada pembayaran.
+    | … (829 lines total)
+  [FAIL] penagihan.09-R10 reminded — status=INFO, no recognizable marker
+    | ℹ Field `reminder_terkirim` belum tersedia pada schema saat ini (transaksi.staging_master tidak memiliki kolom tersebut). Method `reminded()` tidak dapat dijalankan. Tambahkan kolom `reminder_terkirim` terlebih dahulu, atau gunakan method lain.
+  [FAIL] penagihan.09-R11 not_reminded — status=INFO, no recognizable marker
+    | ℹ Field `reminder_terkirim` belum tersedia pada schema saat ini (transaksi.staging_master tidak memiliki kolom tersebut). Method `not_reminded()` tidak dapat dijalankan. Tambahkan kolom `reminder_terkirim` terlebih dahulu, atau gunakan method lain.
+  [FAIL] penagihan.09-R12 by_batch_1 — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [FAIL] penagihan.09-R13 by_color_hijau — status=INFO, no recognizable marker
+    | ℹ Field `warna` belum tersedia pada schema saat ini (transaksi.staging_master tidak memiliki kolom tersebut). Method `by_color('hijau')()` tidak dapat dijalankan. Tambahkan kolom `warna` terlebih dahulu, atau gunakan method lain.
+  [PASS] penagihan.09-R14 partially_paid
+    | 📢 *PENAGIHAN SUDAH DIBAYAR SEBAGIAN*
+    | 📅 Snapshot: 18-10-2026
+    | 📊 Total: 35 invoice · Rp339.040.050
+    | ──────────
+    | 1. *ALAZOM* · INV/ALAZOM/016 · Rp5.520.000
+    |    💰 Total: Rp5.520.000 · ✅ Dibayar: Rp5.400.000
+    | … (111 lines total)
+  [PASS] penagihan.09-R15 unpaid_no_payment
+    | 📢 *PENAGIHAN BELUM ADA PEMBAYARAN*
+    | 📅 Snapshot: 18-10-2026
+    | 📊 Total: 190 invoice · Rp860.193.250
+    | ──────────
+    | 1. *ACONG GROUP* · INV/ACONG KIRIM/041 · Rp7.590.000
+    | 2. *AHO* · INV/AHO/010 · Rp60.000
+    | … (197 lines total)
+  [PASS] penagihan.09-R16 compare_periods
+    | 📢 *PERBANDINGAN PENAGIHAN*
+    | 📅 Oktober 2026 vs September 2026
+    | ──────────
+    | Oktober 2026   : 82 invoice · Rp313.188.500
+    | September 2026 : 103 invoice · Rp556.818.150
+    | ──────────
+    | … (10 lines total)
+  [FAIL] penagihan.09-R17 paid_invoices — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [PASS] penagihan.09-R18 validate_sisa
+    | 📢 *VALIDASI SISA TAGIHAN*
+    | 📅 Snapshot: 18-10-2026
+    | ──────────
+    | ⚠ *ACONG GROUP* · INV/ACONG KIRIM/040 · perlu review
+    |    Total Rp8.657.000 - Pembayaran Rp8.657.000 = Sisa Rp7.500
+    | ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+    | … (67 lines total)
+  [FAIL] penagihan.09-R20 with_discount — status=INFO, no recognizable marker
+    | ℹ Field `diskon` belum tersedia pada schema saat ini (transaksi.staging_master tidak memiliki kolom tersebut). Method `with_discount()` tidak dapat dijalankan. Tambahkan kolom `diskon` terlebih dahulu, atau gunakan method lain.
+
+========================================================================
+HASIL: 109 PASS · 24 FAIL · 17 SKIP
+========================================================================
+
+Detail kegagalan:
+  ✗ invoice.07-S10A today
+      NameError: name 'period' is not defined
+  ✗ invoice.07-S10B range
+      NameError: name 'period' is not defined
+  ✗ penagihan.09-S1 default
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-S2 name_agen
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-S4 overdue_only
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-S5 due_today
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-S6 due_soon_7
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-S7 date
+      TypeError: '<=' not supported between instances of 'datetime.datetime' and 'datetime.date'
+  ✗ penagihan.09-S8 range
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-S9 this_month
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-S10 sort_sisa
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-S12 q_search
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-S13 detail_invoice
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-R1 summary
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-R4 totals
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-R5 priority
+      TypeError: '>=' not supported between instances of 'datetime.datetime' and 'datetime.date'
+  ✗ penagihan.09-R6 top_tagihan_5
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-R7 due_this_week
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-R10 reminded
+      status=INFO, no recognizable marker
+  ✗ penagihan.09-R11 not_reminded
+      status=INFO, no recognizable marker
+  ✗ penagihan.09-R12 by_batch_1
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-R13 by_color_hijau
+      status=INFO, no recognizable marker
+  ✗ penagihan.09-R17 paid_invoices
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-R20 with_discount
+      status=INFO, no recognizable marker
+
+Detail skip:
+  ⋯ komisi.08-S4 unpaid_compact — method missing: 'KomisiReport' object has no attribute 'unpaid_compact'
+  ⋯ komisi.08-S5 paid_compact — method missing: 'KomisiReport' object has no attribute 'paid_compact'
+  ⋯ komisi.08-R1 summary — method missing: 'KomisiReport' object has no attribute 'summary'
+  ⋯ komisi.08-R2 by_agent — method missing: 'KomisiReport' object has no attribute 'by_agent'
+  ⋯ komisi.08-R3 totals — method missing: 'KomisiReport' object has no attribute 'totals'
+  ⋯ komisi.08-R4 this_month — method missing: 'KomisiReport' object has no attribute 'this_month'
+  ⋯ komisi.08-R7 top_saldo_5 — method missing: 'KomisiReport' object has no attribute 'top_saldo'
+  ⋯ komisi.08-R8 top_komisi_5 — method missing: 'KomisiReport' object has no attribute 'top_komisi'
+  ⋯ komisi.08-R9 by_customer — method missing: 'KomisiReport' object has no attribute 'by_customer'
+  ⋯ komisi.08-R10 by_agent_customer — method missing: 'KomisiReport' object has no attribute 'by_agent_customer'
+  ⋯ komisi.08-R11 by_date — method missing: 'KomisiReport' object has no attribute 'by_date'
+  ⋯ komisi.08-R12 compare_periods — method missing: 'KomisiReport' object has no attribute 'compare_periods'
+  ⋯ komisi.08-R15 by_rate_500 — method missing: 'KomisiReport' object has no attribute 'by_rate'
+  ⋯ komisi.08-R16 detail_agent — method missing: 'KomisiReport' object has no attribute 'detail_agent'
+  ⋯ komisi.08-R18 paid_invoices — method missing: 'KomisiReport' object has no attribute 'paid_invoices'
+  ⋯ komisi.08-R19 unpaid_no_payment — method missing: 'KomisiReport' object has no attribute 'unpaid_no_payment'
+  ⋯ komisi.08-R20 validate_saldo — method missing: 'KomisiReport' object has no attribute 'validate_saldo'
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ 
+
+Tanggal 19/10/2026
+
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m Testing.verify_report_live
+========================================================================
+  VERIFY ALL REPORTS — Live PostgreSQL via adapter/gateway
+  Files: 01..09_laporan_*.txt
+========================================================================
+[PG] connectivity: ok
+
+========================================================================
+REPORT: produksi  (01_laporan_produksi.txt)
+========================================================================
+  init OK: ProductionReport
+  [PASS] produksi.01-S1 today
+    | 🏭 *LAPORAN PRODUKSI*
+    | 📅 Hari Ini
+    | ━━━━━━━━━━━━━━━━━━━━
+    | 
+    | 🕐 *SHIFT 1*
+    | 
+    | … (98 lines total)
+  [PASS] produksi.01-S2 yesterday
+    | 🏭 *LAPORAN PRODUKSI*
+    | 📅 Kemarin
+    | ━━━━━━━━━━━━━━━━━━━━
+    | 
+    | 🕐 *SHIFT 1*
+    | 
+    | … (97 lines total)
+  [PASS] produksi.01-S3 date
+    | 🏭 *LAPORAN PRODUKSI*
+    | 📅 15-10-2026
+    | ━━━━━━━━━━━━━━━━━━━━
+    | 
+    | 🕐 *SHIFT 1*
+    | 
+    | … (97 lines total)
+  [PASS] produksi.01-S4 day
+    | 🏭 *LAPORAN PRODUKSI*
+    | 📅 Tanggal 15
+    | ━━━━━━━━━━━━━━━━━━━━
+    | 
+    | 🕐 *SHIFT 1*
+    | 
+    | … (97 lines total)
+  [PASS] produksi.01-S5 last_days_7
+    | 🏭 *LAPORAN PRODUKSI*
+    | 📅 7 Hari Terakhir
+    | ━━━━━━━━━━━━━━━━━━━━
+    | 
+    | 🕐 *SHIFT 1*
+    | 
+    | … (601 lines total)
+  [PASS] produksi.01-S6 range
+    | 📌 Rentang tanggal tidak valid. Gunakan format "tanggal 1 sampai dengan tanggal 31".
+  [PASS] produksi.01-S7 today_shift
+    | 🏭 *LAPORAN PRODUKSI*
+    | 📅 Hari Ini · Per Shift
+    | ━━━━━━━━━━━━━━━━━━━━
+    | 
+    | 🕐 *SHIFT 1*
+    | 
+    | … (98 lines total)
+  [PASS] produksi.01-S8 yesterday_shift
+    | 🏭 *LAPORAN PRODUKSI*
+    | 📅 Kemarin · Per Shift
+    | ━━━━━━━━━━━━━━━━━━━━
+    | 
+    | 🕐 *SHIFT 1*
+    | 
+    | … (97 lines total)
+  [PASS] produksi.01-S9 today_product
+    | 🏭 *LAPORAN PRODUKSI*
+    | 📅 Hari Ini · Per Produk
+    | ━━━━━━━━━━━━━━━━━━━━
+    | 
+    | 🕐 *SHIFT 1*
+    | 
+    | … (103 lines total)
+  [PASS] produksi.01-S10 yesterday_product
+    | 🏭 *LAPORAN PRODUKSI*
+    | 📅 Kemarin · Per Produk
+    | ━━━━━━━━━━━━━━━━━━━━
+    | 
+    | 🕐 *SHIFT 1*
+    | 
+    | … (102 lines total)
+  [PASS] produksi.01-S11 filter_shift
+    | 🏭 *LAPORAN PRODUKSI*
+    | 📅 Hari Ini
+    | ━━━━━━━━━━━━━━━━━━━━
+    | 
+    | 🕐 *SHIFT 1*
+    | 
+    | … (43 lines total)
+  [PASS] produksi.01-S12 filter_produk
+    | 🏭 *LAPORAN PRODUKSI*
+    | 📅 Hari Ini
+    | ━━━━━━━━━━━━━━━━━━━━
+    | 
+    | 📭 Tidak ada data produksi untuk periode yang diminta.
+    | 
+    | … (7 lines total)
+  [PASS] produksi.01-S13 filter_mesin
+    | 🏭 *LAPORAN PRODUKSI*
+    | 📅 Hari Ini
+    | ━━━━━━━━━━━━━━━━━━━━
+    | 
+    | 🕐 *SHIFT 1*
+    | 
+    | … (65 lines total)
+  [PASS] produksi.01-S14 filter_combo
+    | 🏭 *LAPORAN PRODUKSI*
+    | 📅 Hari Ini
+    | ━━━━━━━━━━━━━━━━━━━━
+    | 
+    | 📭 Tidak ada data produksi untuk periode yang diminta.
+    | 
+    | … (7 lines total)
+  [PASS] produksi.01-S15 empty_date
+    | 🏭 *LAPORAN PRODUKSI*
+    | 📅 01-01-2020
+    | ━━━━━━━━━━━━━━━━━━━━
+    | 
+    | 🕐 *SHIFT 1*
+    | 
+    | … (108 lines total)
+  [PASS] produksi.01-S16 month_info
+    | 📌 Laporan produksi bulanan/tahunan membutuhkan agregasi kalender sheet Spreadsheet C. Perlu verifikasi.
+  [PASS] produksi.01-S17 invalid_date
+    | 📌 Format tanggal tidak dikenali. Gunakan DD/MM/YYYY atau YYYY-MM-DD.
+
+========================================================================
+REPORT: pengiriman  (02_laporan_pengiriman.txt)
+========================================================================
+  init OK: DeliveryReport
+  [PASS] pengiriman.02-S1 today
+    | 📭 Tidak ada data pengiriman untuk periode yang diminta.
+  [PASS] pengiriman.02-S2 yesterday
+    | 📭 Tidak ada data pengiriman untuk periode yang diminta.
+  [PASS] pengiriman.02-S3 date
+    | 📭 Tidak ada data pengiriman untuk periode yang diminta.
+  [PASS] pengiriman.02-S4 day
+    | 📭 Tidak ada data pengiriman untuk periode yang diminta.
+  [PASS] pengiriman.02-S5 last_days_7
+    | 📭 Tidak ada data pengiriman untuk periode yang diminta.
+  [PASS] pengiriman.02-S6 range
+    | 📦 *LAPORAN PENGIRIMAN*
+    | 📅 Range
+    | 
+    | 📊 Total Pickup: 889
+    | 
+    | 📋 *PENGIRIMAN #1*
+    | … (106 lines total)
+  [PASS] pengiriman.02-S7 filter_shift
+    | 📭 Tidak ada data pengiriman untuk periode yang diminta.
+  [PASS] pengiriman.02-S8 filter_mobil
+    | 📭 Tidak ada data pengiriman untuk periode yang diminta.
+  [PASS] pengiriman.02-S9 filter_supir
+    | 📭 Tidak ada data pengiriman untuk periode yang diminta.
+  [PASS] pengiriman.02-S10 filter_produk
+    | 📭 Tidak ada data pengiriman untuk periode yang diminta.
+  [PASS] pengiriman.02-S11 filter_combo
+    | 📭 Tidak ada data pengiriman untuk periode yang diminta.
+  [PASS] pengiriman.02-S12 filter_multi_mobil
+    | 📭 Tidak ada data pengiriman untuk periode yang diminta.
+  [PASS] pengiriman.02-S13 empty_date
+    | 📭 Tidak ada data pengiriman untuk periode yang diminta.
+
+========================================================================
+REPORT: penjualan  (03_laporan_penjualan.txt)
+========================================================================
+  init OK: PenjualanReport
+  [PASS] penjualan.03-S1 today
+    | 💰 *LAPORAN PENJUALAN*
+    | 📅 Hari Ini
+    | 
+    | 📊 Total Data: 48
+    | 
+    | 📋 *PENJUALAN #1*
+    | … (148 lines total)
+  [PASS] penjualan.03-S2 name_agen
+    | 💰 *LAPORAN PENJUALAN*
+    | 📅 KAMAL
+    | 
+    | 📊 Total Data: 29614
+    | 
+    | 📋 *PENJUALAN #1*
+    | … (148 lines total)
+  [PASS] penjualan.03-S3 name_customer
+    | 📭 Tidak ada data penjualan untuk periode: Hari Ini
+  [PASS] penjualan.03-S4 range
+    | 💰 *LAPORAN PENJUALAN*
+    | 📅 Range
+    | 
+    | 📊 Total Data: 29614
+    | 
+    | 📋 *PENJUALAN #1*
+    | … (148 lines total)
+  [PASS] penjualan.03-S6 empty_date
+    | 📭 Tidak ada data penjualan untuk periode: 01-01-2020
+  [PASS] penjualan.03-S7 summary
+    | 💰 *RINGKASAN PENJUALAN*
+    | 📅 Hari Ini
+    | ──────────
+    | 🧾 Jumlah Transaksi : 48
+    | 🧊 Total Kuantitas  : 0 qty
+    | 💵 Total Nilai      : Rp0
+    | … (10 lines total)
+  [PASS] penjualan.03-S9 top_5
+    | 💰 *PENJUALAN TERBESAR*
+    | 📅 Hari Ini
+    | ──────────
+    | 1. *ACONG GROUP* · Rp0 · 0 qty · Komisi Rp16.622.500
+    |    🆔 19-10-2026/ACONG GROUP/ACONG KIRIM
+    |    📦 ACONG GROUP-0086
+    | … (22 lines total)
+  [PASS] penjualan.03-S10 rekap_agen
+    | 💰 *REKAP PENJUALAN PER AGEN*
+    | 📅 Snapshot: Hari Ini
+    | ──────────
+    | 1. *ACONG GROUP* · Rp0 (2 transaksi · 0 qty)
+    |    💰 Komisi: Rp33.245.000
+    | 2. *BLOK M* · Rp0 (1 transaksi · 0 qty)
+    | … (61 lines total)
+  [PASS] penjualan.03-S11 rekap_tanggal
+    | 💰 *REKAP PENJUALAN PER TANGGAL*
+    | 📅 Periode: Hari Ini
+    | ──────────
+    | 1. 19-10-2026 · Rp0 (48 transaksi) · Komisi Rp949.951.700
+    | ──────────
+    | 📊 Total: Rp0
+    | … (8 lines total)
+  [PASS] penjualan.03-S12 rekap_produk
+    | 💰 *REKAP PENJUALAN PER PRODUK*
+    | 📅 Snapshot: Hari Ini
+    | ──────────
+    | 🧊 *Es Kristal* : 0 qty · Rp0
+    | 🧊 *Es Serut*   : 0 qty · Rp0
+    | ──────────
+    | … (10 lines total)
+  [PASS] penjualan.03-S16 daftar_agen
+    | 💰 *DAFTAR AGEN PENJUALAN*
+    | 📅 Snapshot: 19-10-2026
+    | ──────────
+    | 1. *TEBET* · 1125 transaksi · Rp808.714.500 · Komisi Rp32.156.156.250
+    | 2. *HAUS* · 2828 transaksi · Rp748.944.000 · Komisi Rp132.375.852.000
+    | 3. *OIP* · 724 transaksi · Rp723.512.000 · Komisi Rp23.700.140.000
+    | … (74 lines total)
+  [PASS] penjualan.03-S17 agen_kosong
+    | 💰 *AGEN TANPA PENJUALAN HARI INI*
+    | 📅 Hari Ini
+    | ──────────
+    | 📊 Jumlah agen : 40
+    | ──────────
+    | 1. *AHO*
+    | … (48 lines total)
+  [PASS] penjualan.03-S18 compare_day
+    | 💰 *PERBANDINGAN PENJUALAN*
+    | 📅 Hari Ini (19-10-2026) vs Kemarin
+    | ──────────
+    | Hari Ini (19-10-2026) : Rp0 (48 transaksi) · Komisi Rp949.951.700
+    | Kemarin : Rp0 (48 transaksi) · Komisi Rp949.951.700
+    | ──────────
+    | … (10 lines total)
+  [PASS] penjualan.03-S19 q_search
+    | 💰 *LAPORAN PENJUALAN*
+    | 📅 Semua
+    | 
+    | 📊 Total Data: 284
+    | 
+    | 📋 *PENJUALAN #1*
+    | … (148 lines total)
+  [PASS] penjualan.03-S20 unknown_name
+    | 💰 *LAPORAN PENJUALAN*
+    | 📅 AGEN_TIDAK_ADA
+    | 
+    | 📊 Total Data: 29614
+    | 
+    | 📋 *PENJUALAN #1*
+    | … (148 lines total)
+  [PASS] penjualan.03-S21 batch
+    | 📦 *INFORMASI BATCH PENJUALAN*
+    | 👤 Agen        : KAMAL
+    | 📅 Tanggal     : 31-12-2025
+    | ──────────
+    | 🆔 Batch ID    : KAMAL-0001
+    | 👤 Customer    : KAMAL
+    | … (315 lines total)
+  [PASS] penjualan.03-S22 komisi
+    | 💰 *INFORMASI KOMISI AGEN*
+    | 👤 Agen        : KAMAL
+    | 📅 Periode     : s/d 19-10-2026
+    | ──────────
+    | 🧾 Jumlah Transaksi : 1
+    | 💵 Total Penjualan  : Rp0
+    | … (13 lines total)
+  [PASS] penjualan.03-S23 komisi_bulan
+    | 💰 *TOTAL KOMISI BULAN INI*
+    | 📅 01-10-2026 s.d. 19-10-2026
+    | ──────────
+    | 🧾 Jumlah Transaksi : 1026
+    | 💵 Total Penjualan  : Rp208.864.700
+    | 💰 Komisi Nominal   : Rp18.488.040.300
+    | … (11 lines total)
+  [PASS] penjualan.03-S24 komisi_rekap
+    | 💰 *REKAP KOMISI AGEN*
+    | 📅 Snapshot: 19-10-2026
+    | ──────────
+    | 1. *HAUS* · Nominal Rp421.281.000 · Cair Rp0 · Saldo Rp421.281.000
+    | 2. *Group Maksum* · Nominal Rp119.540.250 · Cair Rp100.119.354 · Saldo Rp19.420.896
+    | 3. *TEBET* · Nominal Rp85.749.750 · Cair Rp69.644.625 · Saldo Rp16.105.125
+    | … (35 lines total)
+
+========================================================================
+REPORT: due_date  (04_laporan_jatuh_tempo.txt)
+========================================================================
+  init OK: DueDateReport
+  [PASS] due_date.04-S1 due_soon_30
+    | 🧾 *INVOICE JATUH TEMPO*
+    | 📅 30 Hari Ke Depan
+    | 1. 14/01/2026, INV/PT VISEL JATAKE/001, Rp. 7.320.000
+    | 2. 22/01/2026, INV/KAPUK 2/018, Rp. 5.304.000
+    | 3. 22/01/2026, INV/KAPUK 3/018, Rp. 5.856.000
+    | 4. 06/02/2026, INV/KAPUK 2/019, Rp. 972.000
+    | … (13 lines total)
+  [PASS] due_date.04-S2 outstanding
+    | 🧾 *OUTSTANDING INVOICE*
+    | 📅 Belum Lunas
+    | 1. 14/01/2026, INV/PT VISEL JATAKE/001, Rp. 7.320.000
+    | 2. 22/01/2026, INV/KAPUK 2/018, Rp. 5.304.000
+    | 3. 22/01/2026, INV/KAPUK 3/018, Rp. 5.856.000
+    | 4. 06/02/2026, INV/KAPUK 2/019, Rp. 972.000
+    | … (13 lines total)
+  [PASS] due_date.04-S3 due_today
+    | 🧾 *INVOICE JATUH TEMPO*
+    | 📅 Hari Ini
+    | 1. 14/01/2026, INV/PT VISEL JATAKE/001, Rp. 7.320.000
+    | 2. 22/01/2026, INV/KAPUK 2/018, Rp. 5.304.000
+    | 3. 22/01/2026, INV/KAPUK 3/018, Rp. 5.856.000
+    | 4. 06/02/2026, INV/KAPUK 2/019, Rp. 972.000
+    | … (13 lines total)
+  [PASS] due_date.04-S4 due_soon_7
+    | 🧾 *INVOICE JATUH TEMPO*
+    | 📅 7 Hari Ke Depan
+    | 1. 14/01/2026, INV/PT VISEL JATAKE/001, Rp. 7.320.000
+    | 2. 22/01/2026, INV/KAPUK 2/018, Rp. 5.304.000
+    | 3. 22/01/2026, INV/KAPUK 3/018, Rp. 5.856.000
+    | 4. 06/02/2026, INV/KAPUK 2/019, Rp. 972.000
+    | … (13 lines total)
+  [PASS] due_date.04-S5 this_month
+    | 🧾 *INVOICE JATUH TEMPO*
+    | 📅 Bulan Ini (Oktober 2026)
+    | 1. 01/10/2026, INV/AHO/013, Rp. 108.000
+    | 2. 01/10/2026, INV/M1/015, Rp. 1.496.000
+    | 3. 01/10/2026, INV/SLIPI BARU/039, Rp. 3.420.000
+    | 4. 01/10/2026, INV/TELUK GONG/021, Rp. 2.340.000
+    | … (13 lines total)
+  [PASS] due_date.04-S6 overdue
+    | 🧾 *INVOICE OVERDUE*
+    | 📅 Sudah Lewat Jatuh Tempo
+    | 1. 14/01/2026, INV/PT VISEL JATAKE/001, Rp. 7.320.000
+    | 2. 22/01/2026, INV/KAPUK 2/018, Rp. 5.304.000
+    | 3. 22/01/2026, INV/KAPUK 3/018, Rp. 5.856.000
+    | 4. 06/02/2026, INV/KAPUK 2/019, Rp. 972.000
+    | … (13 lines total)
+  [PASS] due_date.04-S11 without_due_date
+    | 🧾 *INVOICE TANPA JATUH TEMPO*
+    | 📅 Belum Di Input Admin
+    | 📭 Tidak ada invoice untuk filter yang diminta.
+  [PASS] due_date.04-S12 summary
+    | 🧾 *RINGKASAN INVOICE JATUH TEMPO*
+    | 📅 Snapshot: 19-10-2026
+    | ──────────
+    | 📊 Total Invoice     : 251
+    | 💰 Total Nilai       : Rp1.480.648.200
+    | 📈 Overdue           : 243 invoice · Rp1.250.163.400
+    | … (14 lines total)
+
+========================================================================
+REPORT: invoice  (07_laporan_invoice.txt)
+========================================================================
+  init OK: InvoiceReport
+  [PASS] invoice.07-S9 summary
+    | 🧾 *RINGKASAN INVOICE*
+    | 📅 Snapshot: 19-10-2026
+    | ──────────
+    | 📊 Total Invoice       : 2328
+    | 💰 Total Nilai         : Rp10.192.672.150
+    | 📈 Total Outstanding   : Rp1.412.874.300
+    | … (20 lines total)
+  [FAIL] invoice.07-S10A today — NameError: name 'period' is not defined
+  [FAIL] invoice.07-S10B range — NameError: name 'period' is not defined
+  [PASS] invoice.07-S11 due_window
+    | 🧾 *INVOICE JATUH TEMPO*
+    | 📅 Overdue 243 · Hari ini 1 · Mendekati 31
+    | ──────────
+    | 
+    | 📎 *ACONG GROUP*
+    | 👤 Nama agen       : ACONG GROUP
+    | … (165 lines total)
+  [PASS] invoice.07-S12 due_summary
+    | 🧾 *RINGKASAN INVOICE JATUH TEMPO*
+    | 📅 Snapshot: 19-10-2026
+    | ──────────
+    | 📊 Total Invoice     : 275
+    | 💰 Total Nilai       : Rp1.620.162.700
+    | 📈 Overdue           : 243 invoice · Rp1.250.163.400
+    | … (14 lines total)
+  [PASS] invoice.07-R1 top_invoices_5
+    | 🧾 *INVOICE TERBESAR*
+    | 📅 Snapshot: 19-10-2026
+    | ──────────
+    | 1. *PAK OVRAL* · Rp75.910.000 · INV/SUNARDI/009 · 7.591 qty · ⚠ PERINGATAN (3+ HARI)
+    | 2. *KEBAYORAN LAMA* · Rp63.654.500 · INV/KEBAYORAN LAMA/004 · 5.940 qty · 💳 CASH + CPB
+    | 3. *KEBAYORAN LAMA* · Rp55.965.000 · INV/KEBAYORAN LAMA/003 · 5.330 qty · 💳 CASH + CPB
+    | … (11 lines total)
+  [PASS] invoice.07-R4 by_batch_1
+    | 🧾 *INVOICE PER BATCH*
+    | 📅 Batch 001 · Snapshot: 19-10-2026
+    | 📊 Total: 773 invoice · Rp2.889.483.100
+    | ──────────
+    | 1. INV/KAPUK 2/001 · Rp. 5.484.000 · 09-02-2025 · 💳 CASH + CPB
+    | 2. INV/KAPUK 3/001 · Rp. 5.472.000 · 09-02-2025 · 💳 CASH + CPB
+    | … (19 lines total)
+  [PASS] invoice.07-R5 due_soon_7
+    | 🧾 *INVOICE JATUH TEMPO*
+    | 📅 7 Hari Ke Depan
+    | ──────────
+    | 
+    | 📎 *ACONG GROUP*
+    | 👤 Nama agen       : ACONG GROUP
+    | … (164 lines total)
+  [PASS] invoice.07-R6 overdue_only
+    | 🧾 *INVOICE OVERDUE*
+    | 📅 Snapshot: 19-10-2026
+    | 📊 Total: 243 invoice · Rp1.250.163.400
+    | ──────────
+    | 1. INV/PT VISEL JATAKE/001 · Rp. 7.320.000 · 14-01-2026 · (278 hari lewat)
+    | 2. INV/KAPUK 2/018 · Rp. 5.304.000 · 22-01-2026 · (270 hari lewat)
+    | … (18 lines total)
+  [PASS] invoice.07-R7 no_due_date
+    | 🧾 *INVOICE TANPA JATUH TEMPO*
+    | 📅 Snapshot: 19-10-2026
+    | 📊 Total: 0 invoice · Rp0
+    | ──────────
+    | 
+    | 📭 Tidak ada invoice untuk filter yang diminta.
+  [PASS] invoice.07-R8 with_note
+    | 🧾 *INVOICE DENGAN CATATAN*
+    | 📅 Snapshot: 19-10-2026
+    | 📊 Total: 2328 invoice
+    | ──────────
+    | 1. INV/ACONG AMBIL/001 · Rp. 690.000
+    |    📝 Catatan: Lunas | Peringatan sudah terbit karena invoice berikutnya sudah terbit.
+    | … (35 lines total)
+  [PASS] invoice.07-R9 by_status_peringatan
+    | 🧾 *INVOICE STATUS PERINGATAN*
+    | 📅 Snapshot: 19-10-2026
+    | 📊 Total: 6 invoice · Rp56.330.000
+    | ──────────
+    | 1. INV/PUSPITEX/017 · Rp. 3.530.000 · Puspitex · 18-10-2026
+    | 2. INV/HAUS DURI KEPA/009 · Rp. 11.178.000 · HAUS · 28-10-2026
+    | … (11 lines total)
+  [PASS] invoice.07-R12 outstanding_agent
+    | 🧾 *OUTSTANDING PER AGEN*
+    | 📅 Snapshot: 19-10-2026
+    | 📊 Total: 47 agen · Rp1.412.874.300
+    | ──────────
+    | 1. *HAUS* · Rp333.012.000 (37 inv · Rp271.800.000 overdue)
+    | 2. *Group Maksum* · Rp204.445.000 (19 inv · Rp204.445.000 overdue)
+    | … (19 lines total)
+  [PASS] invoice.07-R13 due_this_month
+    | 🧾 *INVOICE JATUH TEMPO BULAN INI*
+    | 📅 Bulan 10-2026
+    | 📊 Total: 111 invoice · Rp448.522.000
+    | ──────────
+    | 1. INV/AHO/013 · Rp. 108.000 · 01-10-2026 · ⚠ PERINGATAN (3+ HARI)
+    | 2. INV/CITRA/038 · Rp. 2.520.000 · 01-10-2026 · ✅ LUNAS
+    | … (19 lines total)
+  [PASS] invoice.07-R14 paid_invoices
+    | 🧾 *INVOICE SUDAH DIBAYAR*
+    | 📅 Snapshot: 19-10-2026
+    | 📊 Total: 2053 invoice · Rp8.572.509.450
+    | ──────────
+    | 1. INV/MENCENG 3/021 · Rp. 600.000 · 25-10-2026 · ✅ LUNAS
+    | 2. INV/TEBET 3/094 · Rp. 1.232.000 · 10-10-2026 · ✅ LUNAS
+    | … (18 lines total)
+  [PASS] invoice.07-R15 unpaid_no_payment
+    | 🧾 *INVOICE BELUM ADA PEMBAYARAN*
+    | 📅 Snapshot: 19-10-2026
+    | 📊 Total: 190 invoice · Rp875.183.150
+    | ──────────
+    | 1. INV/HAUS CIKUPA/005 · Rp. 16.416.000 · 30-06-2026 · ⚠ PERINGATAN (3+ HARI)
+    | 2. INV/HAUS CIKUPA/006 · Rp. 654.000 · 30-06-2026 · ⚠ PERINGATAN (3+ HARI)
+    | … (18 lines total)
+  [PASS] invoice.07-R19 latest_invoices_5
+    | 🧾 *INVOICE TERBARU*
+    | 📅 Snapshot: 19-10-2026
+    | ──────────
+    | 1. INV/DURI KOSAMBI/025 · Rp. 460.000 · 13-10-2026 · 📈 LANCAR
+    | 2. INV/MENCENG 3/021 · Rp. 600.000 · 11-10-2026 · ✅ LUNAS
+    | 3. INV/PUSPITEX/018 · Rp. 1.525.000 · 11-10-2026 · ⚠ PERINGATAN (3+ HARI)
+    | … (11 lines total)
+  [PASS] invoice.07-R20 compare_periods
+    | 🧾 *PERBANDINGAN INVOICE*
+    | 📅 Bulan 10-2026 vs Bulan 09-2026
+    | ──────────
+    | Bulan 10-2026   : 33 invoice · Rp129.558.900
+    | Bulan 09-2026 : 197 invoice · Rp773.696.300
+    | ──────────
+    | … (10 lines total)
+
+========================================================================
+REPORT: piutang  (05_laporan_piutang.txt)
+========================================================================
+  init OK: PiutangReport
+  [PASS] piutang.05-S1 name_kamal
+    | 📋 *KAMAL*
+    | 👤 Agen            : KAMAL
+    | 📅 Tanggal         : 31-10-2026
+    | 🧾 Invoice         : 44 invoice
+    | 🧾 Jumlah_Invoice  : Rp225.864.000
+    | 💰 Pembayaran      : Rp200.084.000
+    | … (15 lines total)
+  [PASS] piutang.05-S2 name_citra
+    | 📋 *ACONG GROUP*
+    | 👤 Agen            : ACONG GROUP
+    | 📅 Tanggal         : 31-10-2026
+    | 🧾 Invoice         : 101 invoice
+    | 🧾 Jumlah_Invoice  : Rp283.778.000
+    | 💰 Pembayaran      : Rp276.188.000
+    | … (12 lines total)
+  [PASS] piutang.05-S5 today
+    | 💰 *LAPORAN PIUTANG BERJALAN*
+    | 📅 Tidak ada update Hari Ini. Data terakhir per 12-11-2026
+    | ℹ Menampilkan 3 piutang terkini (update terakhir: 12-11-2026).
+    | ──────────
+    | 📋 *TEBET*
+    | 👤 Agen                 : TEBET
+    | … (68 lines total)
+  [PASS] piutang.05-S8 drill_down_kamal
+    | 📋 *KAMAL*
+    | 👤 Agen                 : KAMAL
+    | 📅 Transaksi terakhir   : 31-10-2026
+    | 🧾 Invoice              : 44 invoice
+    | 🧾 Jumlah_Invoice       : Rp225.864.000
+    | 💰 Pembayaran           : Rp200.084.000
+    | … (15 lines total)
+  [PASS] piutang.05-S9 summary
+    | 💰 *RINGKASAN PIUTANG*
+    | 📅 Snapshot: 19-10-2026
+    | ──────────
+    | 📊 Total agen dengan piutang : 45
+    | 📈 Total piutang berjalan    : Rp1.040.754.700
+    | 📄 Rata-rata per agen        : Rp23.127.882
+    | … (7 lines total)
+  [PASS] piutang.05-S10 compact
+    | 💰 *LAPORAN PIUTANG BERJALAN*
+    | 📅 Snapshot · Semua Agen
+    | 📊 Total: 45 agen · Halaman 1
+    | ──────────
+    | 
+    | 1. *TEBET* · Rp148.921.400 (367 inv · 31-10-2026)
+    | … (21 lines total)
+
+========================================================================
+REPORT: pembayaran  (06_laporan_pembayaran.txt)
+========================================================================
+  init OK: PembayaranReport
+  [PASS] pembayaran.06-S1 name
+    | 📋 *KAMAL*
+    | 👤 Agen            : KAMAL
+    | 📅 Tanggal         : 07-10-2026
+    | 🧾 Invoice         : 41 invoice
+    | 🧾 Jumlah_Invoice  : Rp225.864.000
+    | 💰 Pembayaran      : Rp200.084.000
+    | … (16 lines total)
+  [PASS] pembayaran.06-S5 today
+    | 💰 *LAPORAN PEMBAYARAN*
+    | 📅 Tidak ada update Hari Ini. Data terakhir per 13-10-2026
+    | 
+    | ℹ Menampilkan 3 pembayaran terkini (update terakhir: 13-10-2026).
+    | 
+    | ──────────
+    | … (54 lines total)
+  [PASS] pembayaran.06-S8 detail
+    | 📋 *DETAIL PEMBAYARAN — KAMAL*
+    | 👤 Agen                 : KAMAL
+    | 📅 Periode              : s/d 07-10-2026
+    | 🧾 Invoice              : 41 invoice
+    | 🧾 Jumlah_Invoice       : Rp225.864.000
+    | 💰 Total Pembayaran     : Rp200.084.000
+    | … (21 lines total)
+  [PASS] pembayaran.06-S9 summary
+    | 💰 *RINGKASAN PEMBAYARAN*
+    | 📅 Snapshot: 19-10-2026
+    | ──────────
+    | 📊 Total agen dengan pembayaran : 66
+    | 💰 Total pembayaran             : Rp9.152.409.450
+    | 📄 Rata-rata per agen           : Rp138.672.870
+    | … (7 lines total)
+  [PASS] pembayaran.06-S10 compact
+    | 💰 *LAPORAN PEMBAYARAN*
+    | 📅 Snapshot · Semua Agen
+    | 📊 Total: 68 agen · Halaman 1
+    | ──────────
+    | 
+    | 1. *OIP* · Rp723.512.000 (167 inv · 29-08-2026)
+    | … (20 lines total)
+  [PASS] pembayaran.06-S11 today_total
+    | 💰 *PEMBAYARAN MASUK HARI INI*
+    | 📅 19-10-2026
+    | ──────────
+    | 
+    | 📭 Belum ada pembayaran masuk hari ini.
+    | ℹ Data pembayaran terakhir: 11-10-2026 sebesar Rp8.160.000 (MENCENG 3).
+    | … (8 lines total)
+  [PASS] pembayaran.06-S13 month_total
+    | 💰 *PEMBAYARAN BULAN INI*
+    | 📅 Bulan 10-2026
+    | ──────────
+    | 💵 Total Pembayaran : Rp52.607.500
+    | 🧾 Jumlah Transaksi : 8
+    | 👤 Agen Terbanyak   : KOMPLEK GARUDA ALI (Rp19.250.000)
+    | … (17 lines total)
+  [PASS] pembayaran.06-S14 top
+    | 💰 *PEMBAYARAN TERBESAR*
+    | 📅 19-10-2026
+    | ──────────
+    | 1. *HAUS* · Rp101.742.000 · INV/HAUS PS BARU/006
+    | 2. *HAUS* · Rp90.048.000 · INV/HAUS PS BARU/007
+    | 3. *HAUS* · Rp72.797.000 · INV/CIKUPA/003
+    | … (16 lines total)
+  [PASS] pembayaran.06-S15 unpaid_agents
+    | 💰 *AGEN BELUM BAYAR*
+    | 📅 Snapshot: 19-10-2026
+    | ──────────
+    | 📊 Jumlah agen : 45
+    | ──────────
+    | 1. *TEBET* · Rp148.921.400 (300 inv · 07-10-2026)
+    | … (19 lines total)
+  [PASS] pembayaran.06-S16 per_agent
+    | 💰 *TOTAL PEMBAYARAN PER AGEN*
+    | 📅 Snapshot: 19-10-2026
+    | ──────────
+    | 1. *OIP* · Rp723.512.000 (167 inv)
+    | 2. *TEBET* · Rp659.793.100 (300 inv)
+    | 3. *HAUS* · Rp634.797.000 (89 inv)
+    | … (17 lines total)
+  [PASS] pembayaran.06-S18 invoice
+    | 🧾 *DETAIL INVOICE*
+    | 📄 INV/KAMAL/037
+    | 👤 Agen            : KAMAL
+    | 📅 Tanggal         : 09-09-2026
+    | 🧾 Jumlah_Invoice  : Rp7.320.000
+    | 💰 Pembayaran      : Rp536.000
+    | … (10 lines total)
+  [PASS] pembayaran.06-S19 rekap_tanggal
+    | 💰 *REKAP PEMBAYARAN PER TANGGAL*
+    | 📅 Periode: 01-10-2026 s/d 19-10-2026
+    | ──────────
+    | 1. 13-10-2026 · Rp0 (1 transaksi)
+    | 2. 11-10-2026 · Rp11.255.000 (2 transaksi)
+    | 3. 09-10-2026 · Rp0 (1 transaksi)
+    | … (15 lines total)
+  [PASS] pembayaran.06-S20 unknown_name
+    | 📋 *PEMBAYARAN*
+    | 👤 Agen : AGEN_TIDAK_ADA
+    | 
+    | 📭 Data pembayaran untuk agen tersebut tidak ditemukan.
+    | ──────────
+    | ℹ Pastikan nama agen sesuai dengan data yang terdaftar.
+    | … (7 lines total)
+
+========================================================================
+REPORT: komisi  (08_laporan_komisi.txt)
+========================================================================
+  init OK: KomisiReport
+  [PASS] komisi.08-S1 default
+    | 💰 *LAPORAN KOMISI*
+    | 📅 Semua
+    | 
+    | ──────────
+    | 
+    | 📋 *M1*
+    | … (169 lines total)
+  [PASS] komisi.08-S2 name_agen
+    | 💰 *LAPORAN KOMISI*
+    | 📅 KAMAL
+    | 
+    | 🔎 Agen: KAMAL
+    | ──────────
+    | 
+    | … (24 lines total)
+  [SKIP] komisi.08-S4 unpaid_compact — method missing: 'KomisiReport' object has no attribute 'unpaid_compact'
+  [SKIP] komisi.08-S5 paid_compact — method missing: 'KomisiReport' object has no attribute 'paid_compact'
+  [PASS] komisi.08-S6 all_status
+    | 💰 *LAPORAN KOMISI*
+    | 📅 Semua
+    | 
+    | 🔎 Status: semua
+    | ──────────
+    | 
+    | … (170 lines total)
+  [PASS] komisi.08-S7 min_saldo
+    | 💰 *LAPORAN KOMISI*
+    | 📅 Semua
+    | 
+    | 🔎 Min: 50000
+    | ──────────
+    | 
+    | … (170 lines total)
+  [PASS] komisi.08-S8 max_saldo
+    | 💰 *LAPORAN KOMISI*
+    | 📅 Semua
+    | 
+    | 🔎 Maks: 30000
+    | ──────────
+    | 
+    | … (88 lines total)
+  [PASS] komisi.08-S10 today
+    | 📭 Tidak ada data komisi untuk filter yang diminta.
+  [PASS] komisi.08-S11 date
+    | 📭 Tidak ada data komisi untuk filter yang diminta.
+  [PASS] komisi.08-S13 sort_saldo
+    | 💰 *LAPORAN KOMISI*
+    | 📅 Semua
+    | 
+    | ──────────
+    | 
+    | 📋 *ACONG GROUP*
+    | … (169 lines total)
+  [PASS] komisi.08-S15 q_search
+    | 💰 *LAPORAN KOMISI*
+    | 📅 Semua
+    | 
+    | 🔎 Agen: KAMAL
+    | ──────────
+    | 
+    | … (24 lines total)
+  [SKIP] komisi.08-R1 summary — method missing: 'KomisiReport' object has no attribute 'summary'
+  [SKIP] komisi.08-R2 by_agent — method missing: 'KomisiReport' object has no attribute 'by_agent'
+  [SKIP] komisi.08-R3 totals — method missing: 'KomisiReport' object has no attribute 'totals'
+  [SKIP] komisi.08-R4 this_month — method missing: 'KomisiReport' object has no attribute 'this_month'
+  [SKIP] komisi.08-R7 top_saldo_5 — method missing: 'KomisiReport' object has no attribute 'top_saldo'
+  [SKIP] komisi.08-R8 top_komisi_5 — method missing: 'KomisiReport' object has no attribute 'top_komisi'
+  [SKIP] komisi.08-R9 by_customer — method missing: 'KomisiReport' object has no attribute 'by_customer'
+  [SKIP] komisi.08-R10 by_agent_customer — method missing: 'KomisiReport' object has no attribute 'by_agent_customer'
+  [SKIP] komisi.08-R11 by_date — method missing: 'KomisiReport' object has no attribute 'by_date'
+  [SKIP] komisi.08-R12 compare_periods — method missing: 'KomisiReport' object has no attribute 'compare_periods'
+  [SKIP] komisi.08-R15 by_rate_500 — method missing: 'KomisiReport' object has no attribute 'by_rate'
+  [SKIP] komisi.08-R16 detail_agent — method missing: 'KomisiReport' object has no attribute 'detail_agent'
+  [SKIP] komisi.08-R18 paid_invoices — method missing: 'KomisiReport' object has no attribute 'paid_invoices'
+  [SKIP] komisi.08-R19 unpaid_no_payment — method missing: 'KomisiReport' object has no attribute 'unpaid_no_payment'
+  [SKIP] komisi.08-R20 validate_saldo — method missing: 'KomisiReport' object has no attribute 'validate_saldo'
+
+========================================================================
+REPORT: penagihan  (09_laporan_penagihan.txt)
+========================================================================
+  init OK: PenagihanReport
+  [FAIL] penagihan.09-S1 default — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [FAIL] penagihan.09-S2 name_agen — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [FAIL] penagihan.09-S4 overdue_only — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [FAIL] penagihan.09-S5 due_today — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [FAIL] penagihan.09-S6 due_soon_7 — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [FAIL] penagihan.09-S7 date — TypeError: '<=' not supported between instances of 'datetime.datetime' and 'datetime.date'
+  [FAIL] penagihan.09-S8 range — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [FAIL] penagihan.09-S9 this_month — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [FAIL] penagihan.09-S10 sort_sisa — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [FAIL] penagihan.09-S12 q_search — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [FAIL] penagihan.09-S13 detail_invoice — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [FAIL] penagihan.09-R1 summary — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [PASS] penagihan.09-R2 by_agent
+    | 📢 *REKAP PENAGIHAN PER AGEN*
+    | 📅 Snapshot: 19-10-2026
+    | ──────────
+    | 1. *HAUS* · Rp333.012.000 · 37 invoice
+    | 2. *Group Maksum* · Rp204.445.000 · 19 invoice
+    | 3. *TEBET* · Rp160.628.000 · 45 invoice
+    | … (53 lines total)
+  [PASS] penagihan.09-R3 by_customer
+    | 📢 *REKAP PENAGIHAN PER CUSTOMER*
+    | 📅 Snapshot: 19-10-2026
+    | ──────────
+    | 1. *SUNARDI* · PAK OVRAL · Rp147.426.000 · 4 invoice
+    | 2. *MAKSUM* · Group Maksum · Rp137.818.500 · 7 invoice
+    | 3. *TEBET 1* · TEBET · Rp80.659.000 · 24 invoice
+    | … (77 lines total)
+  [FAIL] penagihan.09-R4 totals — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [FAIL] penagihan.09-R5 priority — TypeError: '>=' not supported between instances of 'datetime.datetime' and 'datetime.date'
+  [FAIL] penagihan.09-R6 top_tagihan_5 — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [FAIL] penagihan.09-R7 due_this_week — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [PASS] penagihan.09-R8 no_due_date
+    | 📭 Semua invoice memiliki jatuh tempo.
+  [PASS] penagihan.09-R9 with_note
+    | 📢 *PENAGIHAN DENGAN CATATAN*
+    | 📅 Snapshot: 19-10-2026
+    | 📊 Total: 275 invoice
+    | ──────────
+    | 1. *ACONG GROUP* · INV/ACONG KIRIM/040 · Rp7.500
+    |    📝 Catatan: Kurang pembayaran Rp7.500 | Invoice lewat jatuh tempo 3+ hari dan belum ada pembayaran.
+    | … (829 lines total)
+  [FAIL] penagihan.09-R10 reminded — status=INFO, no recognizable marker
+    | ℹ Field `reminder_terkirim` belum tersedia pada schema saat ini (transaksi.staging_master tidak memiliki kolom tersebut). Method `reminded()` tidak dapat dijalankan. Tambahkan kolom `reminder_terkirim` terlebih dahulu, atau gunakan method lain.
+  [FAIL] penagihan.09-R11 not_reminded — status=INFO, no recognizable marker
+    | ℹ Field `reminder_terkirim` belum tersedia pada schema saat ini (transaksi.staging_master tidak memiliki kolom tersebut). Method `not_reminded()` tidak dapat dijalankan. Tambahkan kolom `reminder_terkirim` terlebih dahulu, atau gunakan method lain.
+  [FAIL] penagihan.09-R12 by_batch_1 — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [FAIL] penagihan.09-R13 by_color_hijau — status=INFO, no recognizable marker
+    | ℹ Field `warna` belum tersedia pada schema saat ini (transaksi.staging_master tidak memiliki kolom tersebut). Method `by_color('hijau')()` tidak dapat dijalankan. Tambahkan kolom `warna` terlebih dahulu, atau gunakan method lain.
+  [PASS] penagihan.09-R14 partially_paid
+    | 📢 *PENAGIHAN SUDAH DIBAYAR SEBAGIAN*
+    | 📅 Snapshot: 19-10-2026
+    | 📊 Total: 35 invoice · Rp339.040.050
+    | ──────────
+    | 1. *ALAZOM* · INV/ALAZOM/016 · Rp5.520.000
+    |    💰 Total: Rp5.520.000 · ✅ Dibayar: Rp5.400.000
+    | … (111 lines total)
+  [PASS] penagihan.09-R15 unpaid_no_payment
+    | 📢 *PENAGIHAN BELUM ADA PEMBAYARAN*
+    | 📅 Snapshot: 19-10-2026
+    | 📊 Total: 190 invoice · Rp860.193.250
+    | ──────────
+    | 1. *ACONG GROUP* · INV/ACONG KIRIM/041 · Rp7.590.000
+    | 2. *AHO* · INV/AHO/010 · Rp60.000
+    | … (197 lines total)
+  [PASS] penagihan.09-R16 compare_periods
+    | 📢 *PERBANDINGAN PENAGIHAN*
+    | 📅 Oktober 2026 vs September 2026
+    | ──────────
+    | Oktober 2026   : 82 invoice · Rp313.188.500
+    | September 2026 : 103 invoice · Rp556.818.150
+    | ──────────
+    | … (10 lines total)
+  [FAIL] penagihan.09-R17 paid_invoices — TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  [PASS] penagihan.09-R18 validate_sisa
+    | 📢 *VALIDASI SISA TAGIHAN*
+    | 📅 Snapshot: 19-10-2026
+    | ──────────
+    | ⚠ *ACONG GROUP* · INV/ACONG KIRIM/040 · perlu review
+    |    Total Rp8.657.000 - Pembayaran Rp8.657.000 = Sisa Rp7.500
+    | ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+    | … (67 lines total)
+  [FAIL] penagihan.09-R20 with_discount — status=INFO, no recognizable marker
+    | ℹ Field `diskon` belum tersedia pada schema saat ini (transaksi.staging_master tidak memiliki kolom tersebut). Method `with_discount()` tidak dapat dijalankan. Tambahkan kolom `diskon` terlebih dahulu, atau gunakan method lain.
+
+========================================================================
+HASIL: 109 PASS · 24 FAIL · 17 SKIP
+========================================================================
+
+Detail kegagalan:
+  ✗ invoice.07-S10A today
+      NameError: name 'period' is not defined
+  ✗ invoice.07-S10B range
+      NameError: name 'period' is not defined
+  ✗ penagihan.09-S1 default
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-S2 name_agen
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-S4 overdue_only
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-S5 due_today
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-S6 due_soon_7
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-S7 date
+      TypeError: '<=' not supported between instances of 'datetime.datetime' and 'datetime.date'
+  ✗ penagihan.09-S8 range
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-S9 this_month
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-S10 sort_sisa
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-S12 q_search
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-S13 detail_invoice
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-R1 summary
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-R4 totals
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-R5 priority
+      TypeError: '>=' not supported between instances of 'datetime.datetime' and 'datetime.date'
+  ✗ penagihan.09-R6 top_tagihan_5
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-R7 due_this_week
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-R10 reminded
+      status=INFO, no recognizable marker
+  ✗ penagihan.09-R11 not_reminded
+      status=INFO, no recognizable marker
+  ✗ penagihan.09-R12 by_batch_1
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-R13 by_color_hijau
+      status=INFO, no recognizable marker
+  ✗ penagihan.09-R17 paid_invoices
+      TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'
+  ✗ penagihan.09-R20 with_discount
+      status=INFO, no recognizable marker
+
+Detail skip:
+  ⋯ komisi.08-S4 unpaid_compact — method missing: 'KomisiReport' object has no attribute 'unpaid_compact'
+  ⋯ komisi.08-S5 paid_compact — method missing: 'KomisiReport' object has no attribute 'paid_compact'
+  ⋯ komisi.08-R1 summary — method missing: 'KomisiReport' object has no attribute 'summary'
+  ⋯ komisi.08-R2 by_agent — method missing: 'KomisiReport' object has no attribute 'by_agent'
+  ⋯ komisi.08-R3 totals — method missing: 'KomisiReport' object has no attribute 'totals'
+  ⋯ komisi.08-R4 this_month — method missing: 'KomisiReport' object has no attribute 'this_month'
+  ⋯ komisi.08-R7 top_saldo_5 — method missing: 'KomisiReport' object has no attribute 'top_saldo'
+  ⋯ komisi.08-R8 top_komisi_5 — method missing: 'KomisiReport' object has no attribute 'top_komisi'
+  ⋯ komisi.08-R9 by_customer — method missing: 'KomisiReport' object has no attribute 'by_customer'
+  ⋯ komisi.08-R10 by_agent_customer — method missing: 'KomisiReport' object has no attribute 'by_agent_customer'
+  ⋯ komisi.08-R11 by_date — method missing: 'KomisiReport' object has no attribute 'by_date'
+  ⋯ komisi.08-R12 compare_periods — method missing: 'KomisiReport' object has no attribute 'compare_periods'
+  ⋯ komisi.08-R15 by_rate_500 — method missing: 'KomisiReport' object has no attribute 'by_rate'
+  ⋯ komisi.08-R16 detail_agent — method missing: 'KomisiReport' object has no attribute 'detail_agent'
+  ⋯ komisi.08-R18 paid_invoices — method missing: 'KomisiReport' object has no attribute 'paid_invoices'
+  ⋯ komisi.08-R19 unpaid_no_payment — method missing: 'KomisiReport' object has no attribute 'unpaid_no_payment'
+  ⋯ komisi.08-R20 validate_saldo — method missing: 'KomisiReport' object has no attribute 'validate_saldo'
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ 

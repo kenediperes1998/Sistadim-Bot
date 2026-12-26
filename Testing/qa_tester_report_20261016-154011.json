@@ -1,0 +1,287 @@
+{
+  "generated_at": 1792140011.3835282,
+  "generated_at_iso": "2026-10-16T15:40:11",
+  "elapsed_seconds": 17.896,
+  "runtime": {
+    "python": "3.14.8",
+    "project_root": "/home/nitesane98/Documents/ChatBot-MPA",
+    "suites_requested": "H",
+    "max_cases": 5,
+    "seed": null,
+    "no_claude": true,
+    "claude_primary": null,
+    "dry_run": false,
+    "verbose": false,
+    "admin_file": "/home/nitesane98/Documents/ChatBot-MPA/user_admin.txt",
+    "admin_user_id": "6281584090969"
+  },
+  "summary": {
+    "PASS": 16,
+    "PARTIAL": 1,
+    "FAIL": 2,
+    "ERROR": 0,
+    "SKIP": 0
+  },
+  "summary_by_suite": {
+    "H": {
+      "PASS": 16,
+      "PARTIAL": 1,
+      "FAIL": 2,
+      "ERROR": 0,
+      "SKIP": 0
+    }
+  },
+  "results": {
+    "H.1": [
+      {
+        "sentence": "sanitize_filters(mixed)",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "✓ nama_customer dipertahankan | ✓ key tidak dikenal dibuang | ✓ numeric coercion | ✓ boolean coercion | ✓ empty value dibuang | ✓ text dipertahankan",
+        "actual_intents": [],
+        "extra": {
+          "cleaned": {
+            "nama_customer": "KAMAL",
+            "min_piutang": 1000000.0,
+            "hanya_belum_lunas": true,
+            "page": 2.0,
+            "sort_dir": "DESC"
+          },
+          "known_keys_count": 52
+        }
+      }
+    ],
+    "H.2": [
+      {
+        "sentence": "laporan piutang mobil B 9543 UCO shift 1",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PARTIAL",
+        "detail": "mobil+shift: sebagian ({'shift': 'S1', 'mobil': 'B 9543 UCO'})",
+        "actual_intents": [],
+        "extra": {
+          "filters": {
+            "shift": "S1",
+            "mobil": "B 9543 UCO"
+          }
+        }
+      },
+      {
+        "sentence": "laporan pengiriman mesin M2",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "FAIL",
+        "detail": "mesin: expected⊆ {'mesin': 'M2'}, got {}",
+        "actual_intents": [],
+        "extra": {
+          "filters": {}
+        }
+      },
+      {
+        "sentence": "laporan penjualan produk es kristal",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "FAIL",
+        "detail": "produk: expected⊆ {'produk': 'es kristal'}, got {}",
+        "actual_intents": [],
+        "extra": {
+          "filters": {}
+        }
+      },
+      {
+        "sentence": "laporan piutang min 1 juta",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "min_piutang",
+        "actual_intents": [],
+        "extra": {
+          "filters": {
+            "min_piutang": 1000000.0,
+            "min_outstanding": 1000000.0,
+            "min_sisa_piutang": 1000000.0
+          }
+        }
+      },
+      {
+        "sentence": "laporan invoice belum lunas",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "flag only_unpaid",
+        "actual_intents": [],
+        "extra": {
+          "filters": {
+            "nama_customer": "belum lunas",
+            "hanya_belum_lunas": true
+          }
+        }
+      }
+    ],
+    "H.3": [
+      {
+        "sentence": "filter_rows(q=kamal)",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "ok",
+        "actual_intents": [
+          "KAMAL"
+        ],
+        "extra": {}
+      },
+      {
+        "sentence": "filter_rows(only_unpaid)",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "ok",
+        "actual_intents": [
+          "Group Maksum",
+          "KAMAL",
+          "PAK OVRAL"
+        ],
+        "extra": {}
+      },
+      {
+        "sentence": "filter_rows(min_outstanding)",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "ok",
+        "actual_intents": [
+          "Group Maksum",
+          "KAMAL"
+        ],
+        "extra": {}
+      },
+      {
+        "sentence": "filter_rows(max_outstanding)",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "ok",
+        "actual_intents": [
+          "CITRA",
+          "PAK OVRAL"
+        ],
+        "extra": {}
+      },
+      {
+        "sentence": "filter_rows(shift=S1)",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "ok",
+        "actual_intents": [
+          "KAMAL",
+          "PAK OVRAL"
+        ],
+        "extra": {}
+      },
+      {
+        "sentence": "filter_rows(mobil)",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "ok",
+        "actual_intents": [
+          "Group Maksum"
+        ],
+        "extra": {}
+      }
+    ],
+    "H.4": [
+      {
+        "sentence": "laporan produksi hari ini untuk KAMAL",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "sheet+today",
+        "actual_intents": [],
+        "extra": {
+          "slots": {
+            "sheet": "KAMAL",
+            "date_preset": "today",
+            "shift": null,
+            "vehicle": null,
+            "product": null
+          }
+        }
+      },
+      {
+        "sentence": "laporan pengiriman shift 1 mobil B 9543 UCO",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "shift+vehicle",
+        "actual_intents": [],
+        "extra": {
+          "slots": {
+            "sheet": null,
+            "date_preset": null,
+            "shift": "S1",
+            "vehicle": "B 9543 UCO",
+            "product": null
+          }
+        }
+      },
+      {
+        "sentence": "laporan penjualan kemarin CITRA",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "sheet+yesterday",
+        "actual_intents": [],
+        "extra": {
+          "slots": {
+            "sheet": "CITRA",
+            "date_preset": "yesterday",
+            "shift": null,
+            "vehicle": null,
+            "product": null
+          }
+        }
+      }
+    ],
+    "H.5": [
+      {
+        "sentence": "laporan pengiriman mobil B 9543 UCO shift 1",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "",
+        "actual_intents": [],
+        "extra": {}
+      },
+      {
+        "sentence": "laporan piutang min 1 juta",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "",
+        "actual_intents": [],
+        "extra": {}
+      },
+      {
+        "sentence": "lihat invoice kamal 037",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "",
+        "actual_intents": [],
+        "extra": {}
+      },
+      {
+        "sentence": "laporan komisi bulan 08-2026",
+        "expected_intents": [],
+        "expected_parts": 1,
+        "status": "PASS",
+        "detail": "",
+        "actual_intents": [],
+        "extra": {}
+      }
+    ]
+  }
+}

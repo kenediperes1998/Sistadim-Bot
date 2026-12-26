@@ -1,0 +1,650 @@
+# 11_laporan_keterangan_agen.txt
+# ============================================================
+# Format output respon WhatsApp — LAPORAN KETERANGAN AGEN
+# ============================================================
+# Tujuan laporan:
+#   Menampilkan KETERANGAN / STATUS PERINGATAN per AGEN yang
+#   dihitung OTOMATIS dari data invoice (staging_master).
+#
+# Sumber data:
+#   - transaksi.staging_master : landing zone invoice per baris
+#       kolom kunci: tanggal, nama_agen, nama_customer,
+#                    total_invoice, jatuh_tempo, pembayaran,
+#                    status_invoice, batch_id, batch_seq
+#   - transaksi.batch          : batch_id, termin_hari, total
+#   - transaksi.agen           : nama_agen, termin_hari,
+#                                termin_label, keterangan
+#   - transaksi.termin         : hari, kode, deskripsi
+#
+# ATURAN KETERANGAN / PERINGATAN (mengikuti logika invoice):
+#
+#   a. TUNGGAKAN
+#      Jika total_pembayaran != 0 ATAU masih ada sisa kurang
+#      pembayaran (sisa = total_invoice - pembayaran > 0),
+#      maka dianggap masih ada TUNGGAKAN.
+#      Sistem otomatis menampilkan peringatan.
+#
+#   b. PERINGATAN LEWAT JATUH TEMPO 3 HARI
+#      Jika invoice sudah lewat jatuh tempo >= 3 hari
+#      DAN belum ada pembayaran (pembayaran = 0),
+#      maka status = PERINGATAN (3+ HARI).
+#
+#   c. STATUS INVOICE (agregat per agen):
+#      - "CASH + CPB" : invoice dengan sisa > 0 tapi belum
+#                       lewat jatuh tempo (masih dalam termin).
+#      - "LANCAR"     : invoice dengan sisa > 0, belum lewat
+#                       jatuh tempo, atau sudah dibayar sebagian.
+#      - "PERINGATAN" : invoice lewat jatuh tempo >= 3 hari
+#                       dan belum ada pembayaran sama sekali.
+#
+#   d. CASH + CPB → PERINGATAN
+#      Jika pada hari peringatan sudah terbit peringatan
+#      tetapi belum ada pembayaran, maka status dinaikkan
+#      menjadi PERINGATAN.
+#
+#   e. PERINGATAN DIPICU INVOICE BERIKUTNYA
+#      Peringatan diberikan apabila invoice berikutnya
+#      sudah terbit (batch/invoice baru muncul untuk agen
+#      yang sama sementara invoice lama belum lunas).
+#
+# Format header:
+#   ⚠️ *LAPORAN KETERANGAN AGEN*
+#   📅 <periode>
+#   📊 Total: <n> agen · <n> peringatan
+#   ──────────
+#
+# Format blok agen:
+#   📎 *<nama_agen>*
+#   📊 Status          : <CASH + CPB | LANCAR | PERINGATAN>
+#   🧾 Jumlah Invoice  : <n>
+#   💰 Total Invoice   : Rp...
+#   ✅ Total Pembayaran: Rp...
+#   📈 Sisa Tagihan    : Rp...
+#   ⏰ Overdue         : <n> invoice (<hari> hari lewat)
+#   ✏️ Keterangan      : <teks keterangan otomatis / manual>
+#   ──────────
+#
+# ============================================================
+
+
+# ============================================================
+# BAGIAN I — SKENARIO YANG SUDAH DIDUKUNG
+# ============================================================
+
+
+# ----------------------------------------------------------------------------
+# 1. Laporan keterangan default — semua agen dengan tunggakan
+# User: "laporan keterangan" / "keterangan agen"
+# Command: KeteranganAgenReport.generate()
+# Kriteria: agen dengan sisa > 0
+# ----------------------------------------------------------------------------
+
+	⚠️ *LAPORAN KETERANGAN AGEN*
+	📅 Semua
+	📊 Total: 5 agen · 5 peringatan
+	──────────
+
+	📎 *AHO*
+	📊 Status          : PERINGATAN
+	🧾 Jumlah Invoice  : 1
+	💰 Total Invoice   : Rp132.000
+	✅ Total Pembayaran: Rp0
+	📈 Sisa Tagihan    : Rp132.000
+	⏰ Overdue         : 1 invoice (60 hari lewat)
+	✏️ Keterangan      : Tunggakan 60 hari, belum ada
+	                     pembayaran. Segera tindak lanjuti.
+	──────────
+
+	📎 *KAMAL*
+	📊 Status          : PERINGATAN
+	🧾 Jumlah Invoice  : 4
+	💰 Total Invoice   : Rp4.700.000
+	✅ Total Pembayaran: Rp500.000
+	📈 Sisa Tagihan    : Rp4.200.000
+	⏰ Overdue         : 3 invoice (24 hari lewat)
+	✏️ Keterangan      : Tunggakan 3 invoice (Rp3.200.000)
+	                     lewat jatuh tempo >= 3 hari.
+	                     Invoice baru sudah terbit → status
+	                     dinaikkan ke PERINGATAN.
+	──────────
+
+	📎 *CITRA*
+	📊 Status          : PERINGATAN
+	🧾 Jumlah Invoice  : 3
+	💰 Total Invoice   : Rp2.500.000
+	✅ Total Pembayaran: Rp0
+	📈 Sisa Tagihan    : Rp2.500.000
+	⏰ Overdue         : 2 invoice (21 hari lewat)
+	✏️ Keterangan      : Tunggakan 2 invoice (Rp1.500.000)
+	                     lewat jatuh tempo >= 3 hari.
+	                     Belum ada pembayaran.
+	──────────
+
+	📎 *PAK OVRAL*
+	📊 Status          : PERINGATAN
+	🧾 Jumlah Invoice  : 2
+	💰 Total Invoice   : Rp1.400.000
+	✅ Total Pembayaran: Rp300.000
+	📈 Sisa Tagihan    : Rp1.100.000
+	⏰ Overdue         : 1 invoice (26 hari lewat)
+	✏️ Keterangan      : Tunggakan 1 invoice (Rp500.000)
+	                     lewat jatuh tempo >= 3 hari.
+	                     Sudah dibayar sebagian.
+	──────────
+
+	📎 *HAUS*
+	📊 Status          : LANCAR
+	🧾 Jumlah Invoice  : 1
+	💰 Total Invoice   : Rp375.000
+	✅ Total Pembayaran: Rp0
+	📈 Sisa Tagihan    : Rp375.000
+	⏰ Overdue         : 0 invoice
+	✏️ Keterangan      : Belum jatuh tempo, masih dalam
+	                     termin. Status LANCAR.
+	──────────
+
+	📈 Total Sisa Tagihan: Rp8.307.000
+	⚠️ Total Peringatan  : 4 agen
+	📄 Halaman 1 · 5 dari 5 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 2. Filter hanya agen PERINGATAN
+# User: "agen peringatan" / "keterangan peringatan"
+# Command: KeteranganAgenReport.by_status("PERINGATAN")
+# ----------------------------------------------------------------------------
+
+	⚠️ *LAPORAN KETERANGAN AGEN — PERINGATAN*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 4 agen
+	──────────
+
+	📎 *AHO*
+	📊 Status          : PERINGATAN
+	🧾 Jumlah Invoice  : 1
+	💰 Total Invoice   : Rp132.000
+	✅ Total Pembayaran: Rp0
+	📈 Sisa Tagihan    : Rp132.000
+	⏰ Overdue         : 1 invoice (60 hari lewat)
+	✏️ Keterangan      : Tunggakan 60 hari, belum ada
+	                     pembayaran. Segera tindak lanjuti.
+	──────────
+
+	📎 *KAMAL*
+	📊 Status          : PERINGATAN
+	🧾 Jumlah Invoice  : 4
+	💰 Total Invoice   : Rp4.700.000
+	✅ Total Pembayaran: Rp500.000
+	📈 Sisa Tagihan    : Rp4.200.000
+	⏰ Overdue         : 3 invoice (24 hari lewat)
+	✏️ Keterangan      : Tunggakan 3 invoice (Rp3.200.000)
+	                     lewat jatuh tempo >= 3 hari.
+	─────────────────────────────────────────────────
+	📈 Total Sisa Tagihan: Rp6.832.000
+	📄 Halaman 1 · 4 dari 4 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 3. Filter agen tertentu
+# User: "keterangan agen KAMAL" / "status agen kamal"
+# Command: KeteranganAgenReport.generate(parameter="KAMAL")
+# ----------------------------------------------------------------------------
+
+	⚠️ *LAPORAN KETERANGAN AGEN*
+	📅 Semua
+	🔎 Agen: KAMAL
+	──────────
+
+	📎 *KAMAL*
+	📊 Status          : PERINGATAN
+	🧾 Jumlah Invoice  : 4
+	💰 Total Invoice   : Rp4.700.000
+	✅ Total Pembayaran: Rp500.000
+	📈 Sisa Tagihan    : Rp4.200.000
+	⏰ Overdue         : 3 invoice (24 hari lewat)
+	✏️ Keterangan      : Tunggakan 3 invoice (Rp3.200.000)
+	                     lewat jatuh tempo >= 3 hari.
+	                     Invoice baru sudah terbit → status
+	                     dinaikkan ke PERINGATAN.
+	──────────
+	📝 Rincian Invoice:
+	   1. INV/KAMAL/037 · Rp1.500.000 · 24 hari lewat ⚠️
+	   2. INV/KAMAL/038 · Rp1.000.000 · 17 hari lewat ⚠️
+	   3. INV/KAMAL/039 · Rp  700.000 · 11 hari lewat ⚠️
+	   4. INV/KAMAL/040 · Rp1.500.000 · hari ini
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 4. Agen dengan status LANCAR
+# User: "agen lancar" / "keterangan lancar"
+# Command: KeteranganAgenReport.by_status("LANCAR")
+# ----------------------------------------------------------------------------
+
+	⚠️ *LAPORAN KETERANGAN AGEN — LANCAR*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 1 agen
+	──────────
+
+	📎 *HAUS*
+	📊 Status          : LANCAR
+	🧾 Jumlah Invoice  : 1
+	💰 Total Invoice   : Rp375.000
+	✅ Total Pembayaran: Rp0
+	📈 Sisa Tagihan    : Rp375.000
+	⏰ Overdue         : 0 invoice
+	✏️ Keterangan      : Belum jatuh tempo, masih dalam
+	                     termin. Status LANCAR.
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 5. Agen dengan status CASH + CPB
+# User: "agen cash cpb" / "keterangan cash cpb"
+# Command: KeteranganAgenReport.by_status("CASH + CPB")
+# ----------------------------------------------------------------------------
+
+	⚠️ *LAPORAN KETERANGAN AGEN — CASH + CPB*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 2 agen
+	──────────
+
+	📎 *PUSPITEX*
+	📊 Status          : CASH + CPB
+	🧾 Jumlah Invoice  : 4
+	💰 Total Invoice   : Rp4.000.000
+	✅ Total Pembayaran: Rp4.000.000
+	📈 Sisa Tagihan    : Rp0
+	⏰ Overdue         : 0 invoice
+	✏️ Keterangan      : Pembayaran lunas. Status CASH + CPB.
+	──────────
+
+	📎 *KAPUK*
+	📊 Status          : CASH + CPB
+	🧾 Jumlah Invoice  : 1
+	💰 Total Invoice   : Rp800.000
+	✅ Total Pembayaran: Rp0
+	📈 Sisa Tagihan    : Rp800.000
+	⏰ Overdue         : 0 invoice
+	✏️ Keterangan      : Belum jatuh tempo. Status CASH + CPB.
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 6. Agen dengan tunggakan (sisa > 0)
+# User: "agen tunggakan" / "agen ada tunggakan"
+# Command: KeteranganAgenReport.with_arrears()
+# ----------------------------------------------------------------------------
+
+	⚠️ *AGEN DENGAN TUNGGAKAN*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 5 agen · Rp8.307.000
+	──────────
+	1. *KAMAL* · Rp4.200.000 · PERINGATAN
+	2. *CITRA* · Rp2.500.000 · PERINGATAN
+	3. *PAK OVRAL* · Rp1.100.000 · PERINGATAN
+	4. *HAUS* · Rp375.000 · LANCAR
+	5. *AHO* · Rp132.000 · PERINGATAN
+	──────────
+	📈 Total Tunggakan: Rp8.307.000
+	⚠️ Peringatan       : 4 agen
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 7. Agen sudah lewat jatuh tempo 3+ hari
+# User: "agen lewat jatuh tempo" / "agen overdue 3 hari"
+# Command: KeteranganAgenReport.overdue_3days()
+# ----------------------------------------------------------------------------
+
+	⚠️ *AGEN LEWAT JATUH TEMPO 3+ HARI*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 4 agen · Rp6.832.000
+	──────────
+	1. *AHO* · Rp132.000 · 1 inv · 60 hari lewat
+	2. *PAK OVRAL* · Rp500.000 · 1 inv · 26 hari lewat
+	3. *KAMAL* · Rp3.200.000 · 3 inv · 24 hari lewat
+	4. *CITRA* · Rp1.500.000 · 2 inv · 21 hari lewat
+	──────────
+	📈 Total Tunggakan Overdue: Rp5.332.000
+	⚠️ Segera tindak lanjuti.
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 8. Ringkasan keterangan semua agen
+# User: "ringkasan keterangan" / "summary peringatan"
+# Command: KeteranganAgenReport.summary()
+# ----------------------------------------------------------------------------
+
+	⚠️ *RINGKASAN KETERANGAN AGEN*
+	📅 Snapshot: 16-10-2026
+	──────────
+	📊 Total Agen          : 8
+	⚠️ Peringatan          : 4 agen
+	📈 Lancar              : 2 agen
+	✅ Cash + CPB          : 2 agen
+	──────────
+	💰 Total Invoice       : Rp10.757.000
+	✅ Total Pembayaran    : Rp800.000
+	📈 Total Sisa Tagihan  : Rp9.957.000
+	⏰ Total Overdue 3+    : Rp5.332.000
+	──────────
+	📊 Top 3 Tunggakan:
+	   1. *KAMAL* · Rp4.200.000 (4 inv)
+	   2. *CITRA* · Rp2.500.000 (3 inv)
+	   3. *PAK OVRAL* · Rp1.100.000 (2 inv)
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 9. Rekap keterangan per status
+# User: "rekap keterangan" / "keterangan per status"
+# Command: KeteranganAgenReport.by_status_all()
+# ----------------------------------------------------------------------------
+
+	⚠️ *REKAP KETERANGAN PER STATUS*
+	📅 Snapshot: 16-10-2026
+	──────────
+	⚠️ *PERINGATAN* (4 agen · Rp6.832.000)
+	   1. AHO · Rp132.000
+	   2. KAMAL · Rp4.200.000
+	   3. CITRA · Rp2.500.000
+	   4. PAK OVRAL · Rp1.100.000
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+	📈 *LANCAR* (1 agen · Rp375.000)
+	   1. HAUS · Rp375.000
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+	✅ *CASH + CPB* (2 agen · Rp800.000)
+	   1. PUSPITEX · Rp0
+	   2. KAPUK · Rp800.000
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 10. Agen dengan invoice baru tapi belum lunas (pemicu peringatan)
+# User: "agen invoice baru belum lunas"
+# Command: KeteranganAgenReport.triggered_by_new_invoice()
+# Kriteria: agen dengan invoice baru + invoice lama masih outstanding
+# ----------------------------------------------------------------------------
+
+	⚠️ *AGEN DENGAN INVOICE BARU BELUM LUNAS*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 2 agen
+	──────────
+
+	📎 *KAMAL*
+	📊 Status          : PERINGATAN
+	✏️ Keterangan      : Invoice baru INV/KAMAL/040 sudah
+	                     terbit, sementara 3 invoice lama
+	                     masih outstanding (Rp3.200.000).
+	                     Status dinaikkan ke PERINGATAN.
+	──────────
+
+	📎 *CITRA*
+	📊 Status          : PERINGATAN
+	✏️ Keterangan      : Invoice baru INV/CITRA/014 sudah
+	                     terbit, sementara 2 invoice lama
+	                     masih outstanding (Rp1.500.000).
+	                     Status dinaikkan ke PERINGATAN.
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 11. Kirim reminder keterangan agen
+# User: "kirim reminder keterangan" / "kirim peringatan agen"
+# Command: KeteranganAgenReport.send_reminder()
+# ----------------------------------------------------------------------------
+
+	✅ Reminder keterangan agen dikirim ke admin finance
+	   (628131228751).
+
+	Jika tidak ada agen dengan peringatan:
+
+	⚠️ *REMINDER KETERANGAN AGEN*
+	📅 16-10-2026
+	──────────
+	📭 Tidak ada agen dengan peringatan saat ini.
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# 12. Tidak ada data
+# User: "keterangan agen XXX" (tidak ada)
+# ----------------------------------------------------------------------------
+
+	📭 Tidak ada data keterangan untuk filter yang diminta.
+
+
+# ----------------------------------------------------------------------------
+# 13. Export Excel / CSV keterangan agen
+# User: "download excel keterangan" / "export csv keterangan agen"
+# Command: KeteranganAgenReport.export_excel() / export_csv()
+# ----------------------------------------------------------------------------
+
+	📥 *DOWNLOAD EXCEL KETERANGAN AGEN*
+	📅 Periode : Semua
+	🧾 Jumlah  : 8 agen
+	──────────
+	🔗 Link    : http://localhost:8000/keterangan-agen/xlsx
+	──────────
+	ℹ️ Kolom: nama_agen, status, jumlah_invoice, total_invoice,
+	          total_pembayaran, sisa_tagihan, overdue_count,
+	          overdue_days, keterangan
+
+
+# ============================================================
+# BAGIAN II — REKOMENDASI SKENARIO TAMBAHAN
+# ============================================================
+
+
+# ----------------------------------------------------------------------------
+# R1. Keterangan agen per termin
+# User: "keterangan agen per termin"
+# Command: KeteranganAgenReport.by_termin()
+# ----------------------------------------------------------------------------
+
+	⚠️ *KETERANGAN AGEN PER TERMIN*
+	📅 Snapshot: 16-10-2026
+	──────────
+	📅 *TERMIN 7 HARI*
+	   • AHO · PERINGATAN · Rp132.000 · 60 hari lewat
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+	📅 *TERMIN 14 HARI*
+	   • CITRA · PERINGATAN · Rp2.500.000 · 21 hari lewat
+	   • HAUS · LANCAR · Rp375.000
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+	📅 *TERMIN 30 HARI*
+	   • KAMAL · PERINGATAN · Rp4.200.000 · 24 hari lewat
+	   • PAK OVRAL · PERINGATAN · Rp1.100.000 · 26 hari lewat
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R2. Keterangan agen per warna perusahaan
+# User: "keterangan agen warna hijau" / "keterangan agen pink"
+# Command: KeteranganAgenReport.by_color(color="hijau")
+# ----------------------------------------------------------------------------
+
+	⚠️ *KETERANGAN AGEN — WARNA HIJAU*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 1 agen
+	──────────
+	📎 *KAMAL*
+	📊 Status          : PERINGATAN
+	📈 Sisa Tagihan    : Rp4.200.000
+	⏰ Overdue         : 3 invoice (24 hari lewat)
+	✏️ Keterangan      : Tunggakan 3 invoice lewat jatuh
+	                     tempo >= 3 hari.
+	──────────
+	🏢 Perusahaan : DINGIN ES BERSAMA CV
+	🏦 Bank       : BANK BCA 287 2922777
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R3. Top agen dengan tunggakan terbesar
+# User: "top tunggakan agen" / "agen tunggakan terbesar"
+# Command: KeteranganAgenReport.top_arrears(limit=5)
+# ----------------------------------------------------------------------------
+
+	⚠️ *TOP TUNGGAKAN AGEN*
+	📅 Snapshot: 16-10-2026
+	──────────
+	1. *KAMAL* · Rp4.200.000 · 4 inv · PERINGATAN
+	2. *CITRA* · Rp2.500.000 · 3 inv · PERINGATAN
+	3. *PAK OVRAL* · Rp1.100.000 · 2 inv · PERINGATAN
+	4. *HAUS* · Rp375.000 · 1 inv · LANCAR
+	5. *AHO* · Rp132.000 · 1 inv · PERINGATAN
+	──────────
+	📈 Total Top 5: Rp8.307.000
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R4. Perbandingan keterangan bulan ini vs bulan lalu
+# User: "bandingkan keterangan bulan ini vs bulan lalu"
+# Command: KeteranganAgenReport.compare_periods()
+# ----------------------------------------------------------------------------
+
+	⚠️ *PERBANDINGAN KETERANGAN AGEN*
+	📅 Oktober 2026 vs September 2026
+	──────────
+	Oktober 2026   : 4 agen peringatan · Rp6.832.000
+	September 2026 : 3 agen peringatan · Rp4.500.000
+	──────────
+	📈 Selisih Agen   : +1 (+33.3%)
+	💰 Selisih Nilai  : +Rp2.332.000 (+51.8%)
+	📊 Status         : NAIK
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R5. Agen dengan keterangan manual + otomatis
+# User: "keterangan lengkap agen" / "detail keterangan agen"
+# Command: KeteranganAgenReport.detail_agen("KAMAL")
+# ----------------------------------------------------------------------------
+
+	📋 *DETAIL KETERANGAN — KAMAL*
+	👤 Agen            : KAMAL
+	📅 Periode         : s/d 16-10-2026
+	──────────
+	📊 Status          : PERINGATAN
+	🧾 Jumlah Invoice  : 4
+	💰 Total Invoice   : Rp4.700.000
+	✅ Total Pembayaran: Rp500.000
+	📈 Sisa Tagihan    : Rp4.200.000
+	⏰ Overdue         : 3 invoice (24 hari lewat)
+	──────────
+	✏️ Keterangan Otomatis:
+	   • Tunggakan 3 invoice lewat jatuh tempo >= 3 hari.
+	   • Invoice baru sudah terbit → status dinaikkan.
+	──────────
+	✏️ Keterangan Manual (agen):
+	   • Prioritas pickup pagi.
+	   • Sudah diingatkan via WA 3x untuk pelunasan
+	     komisi bulan September.
+	──────────
+	📝 Rincian Invoice:
+	   1. INV/KAMAL/037 · Rp1.500.000 · 24 hari lewat ⚠️
+	   2. INV/KAMAL/038 · Rp1.000.000 · 17 hari lewat ⚠️
+	   3. INV/KAMAL/039 · Rp  700.000 · 11 hari lewat ⚠️
+	   4. INV/KAMAL/040 · Rp1.500.000 · hari ini
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R6. Agen dengan status CASH + CPB → PERINGATAN
+# User: "agen cash naik peringatan"
+# Command: KeteranganAgenReport.escalated()
+# ----------------------------------------------------------------------------
+
+	⚠️ *AGEN ESKALASI CASH+CPB → PERINGATAN*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 2 agen
+	──────────
+
+	📎 *KAMAL*
+	✏️ Keterangan      : Pada hari peringatan sudah terbit
+	                     peringatan tetapi belum ada
+	                     pembayaran → status naik ke PERINGATAN.
+	──────────
+
+	📎 *CITRA*
+	✏️ Keterangan      : Pada hari peringatan sudah terbit
+	                     peringatan tetapi belum ada
+	                     pembayaran → status naik ke PERINGATAN.
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R7. Keterangan agen tanpa tunggakan (bersih)
+# User: "agen tanpa tunggakan" / "agen bersih"
+# Command: KeteranganAgenReport.without_arrears()
+# ----------------------------------------------------------------------------
+
+	✅ *AGEN TANPA TUNGGAKAN*
+	📅 Snapshot: 16-10-2026
+	📊 Total: 3 agen
+	──────────
+	1. PUSPITEX · LUNAS · Rp0
+	2. SEJUK · LUNAS · Rp0
+	3. DINGIN · LUNAS · Rp0
+	──────────
+	✅ Semua invoice sudah lunas.
+	──────────
+
+
+# ----------------------------------------------------------------------------
+# R8. Kirim rekap keterangan ke admin
+# User: "kirim rekap keterangan" / "reminder keterangan"
+# Command: KeteranganAgenReport.send_recap()
+# ----------------------------------------------------------------------------
+
+	✅ Rekap keterangan agen dikirim ke admin finance
+	   (628131228751).
+
+	Jika tidak ada data:
+
+	⚠️ *REKAP KETERANGAN AGEN*
+	📅 16-10-2026
+	──────────
+	📭 Tidak ada data keterangan untuk dikirim.
+	──────────
+
+
+# ============================================================
+# CATATAN IMPLEMENTASI
+# ============================================================
+# Aturan bisnis (diterapkan oleh service, BUKAN query mentah):
+#
+#   1. Agregasi per nama_agen dari transaksi.staging_master.
+#   2. Untuk setiap agen, hitung:
+#        - jumlah_invoice    = COUNT(*)
+#        - total_invoice     = SUM(_to_num(total_invoice))
+#        - total_pembayaran  = SUM(_to_num(pembayaran))
+#        - sisa_tagihan      = total_invoice - total_pembayaran
+#        - overdue_count     = COUNT(jatuh_tempo < today
+#                              AND pembayaran = 0)
+#        - overdue_days      = MAX(today - jatuh_tempo)
+#   3. Tentukan status agen:
+#        PERINGATAN  : overdue_count > 0 (>= 3 hari)
+#        CASH + CPB  : sisa > 0, overdue = 0, dan
+#                      tidak ada pembayaran sebagian
+#        LANCAR      : sisa > 0 dan masih dalam termin
+#        LUNAS       : sisa = 0
+#   4. Eskalasi CASH + CPB → PERINGATAN:
+#        Jika invoice baru sudah terbit untuk agen tsb
+#        sementara invoice lama belum lunas.
+#   5. Keterangan otomatis digabung dengan `transaksi.agen.keterangan`
+#      (manual) bila ada.
+#
+# Method rekomendasi (R1–R8) perlu ditambahkan di service:
+#   by_termin(), by_color(), top_arrears(), compare_periods(),
+#   detail_agen(), escalated(), without_arrears(), send_recap().
+#
+# Format tanggal mengikuti contoh: DD-MM-YYYY.
+# Semua nilai Rp adalah ilustrasi; ganti dengan hasil query aktual.
+# ============================================================

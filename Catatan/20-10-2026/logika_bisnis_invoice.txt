@@ -1,0 +1,41 @@
+LOGIKA bisnis untuk laporan Invoice DATA INVOICE
+
+1. ACUAN DATA
+Data yang digunakan sebagai acuan terdiri dari kolom berikut:
+a. Tanggal
+b. Agen
+c. Sub Agen (harus diurutkan berdasarkan nama sub_agen yang sama)
+d. Kristal
+e. Serut
+f. harga
+f. jumlah ( kristal + Serut x harga )
+g. total Invoice ( jumlah total dari jumlah )
+h. Pembayaran
+i. Jatuh Tempo (ditentukan due date berdasarkan selisih tanggal)
+j. Total (hasil pengurangan Jumlah Invoice dengan Pembayaran)
+k. Catatan (menambahkan keterangan jika hasil Total = 0, maka berikan keterangan Lunas; jika lebih pembayaran atau kurang pembayaran, berikan keterangan sesuai kondisi)
+
+2. DETEKSI JATUH TEMPO
+Deteksi value jatuh tempo dengan catatan nama sub_agen harus sama. Tentukan due date dari gap tanggal.
+
+3. VALIDASI PEMBAYARAN
+Jika sudah mendapatkan value due date, pastikan nilai kolom Jumlah Invoice dikurangi value kolom Pembayaran = 0.
+
+4. PENAMBAHAN CATATAN
+Tambahkan informasi dari poin-poin sebelumnya ke kolom Catatan.
+
+5. LAPORAN STATUS
+a. Jika total pembayaran tidak = 0 atau masih ada sisa kurang pembayaran, maka masih ada tunggakan. Sistem akan otomatis memberikan informasi peringatan.
+b. Berikan Peringatan lewat jatuh tempo 3 hari, yaitu jika invoice sudah lewat jatuh tempo tetapi belum ada pembayaran.
+c. Status invoice terdiri dari Cash + CPB, Lancar, dan Peringatan (3+ hari) dari tanggal jatuh tempo.
+d. Untuk status Cash + CPB: jika pada hari peringatan sudah terbit peringatan tetapi belum ada pembayaran, maka status akan diterbitkan.
+e. Peringatan diberikan apabila invoice berikutnya sudah terbit.
+
+6. tambahkan opsi download file csv
+
+7. berikut adalah referensi rumus invoice di spreadsheet, sesuaikan dengan tabel database di postgresql
+	a. =IFERROR(INDEX($A:$A, SMALL(IF($I$2:$I$2061<>"", ROW($I$2:$I$2061)), ROW()-1)), "")
+	b. =IFERROR(INDEX($B:$B, SMALL(IF($I$2:$I$2061<>"", ROW($I$2:$I$2061)), ROW()-1)), "")
+	c. =W2/E2
+	d. =IFERROR(INDEX($I:$I, SMALL(IF($I$2:$I$2061<>"", ROW($I$2:$I$2061)), ROW()-1)), "")
+	e. =IF(U2="","","INV/"&LEFT(SUBSTITUTE(U2,"PAK ",""),5)&"/"&TEXT(COUNTIF(U$2:$W2,U2),"000"))

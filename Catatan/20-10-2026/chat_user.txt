@@ -1,0 +1,53 @@
+1. user : saya mau lihat laporan piutang berjalan kamal
+	respon sistem :  ( salah )
+	📭 Tidak ada data piutang berjalan untuk filter yang diminta.
+
+	seharusnya sistem mengarahkan ke laporan piutang kamal
+
+
+2. user : laporan piutang kamal
+	respon sistem : ( Benar )
+	💰 *LAPORAN PIUTANG*
+	📅 kamal
+
+	🔎 Agen: kamal
+
+	📋 *KAMAL*
+	👤 Agen            : KAMAL
+	📅 Tanggal         : 31-10-2026
+	🧊 Kristal         : 18.782
+	🧊 Serut           : 0
+	💵 Harga           : Rp12.000
+	🧾 Jumlah          : Rp225.864.000
+	💰 Pembayaran      : Rp200.084.000
+	📈 Piutang Berjalan: Rp25.780.000
+	──────────
+	📊 Total Piutang Berjalan: Rp25.780.000
+	📄 Halaman 1 · 1 dari 1 sub agen
+	──────────
+
+3. user : Laporan Faktur puspitex
+	sistem : harus mengarahkan ke laporan invoice puspitex
+	
+4. User : laporan faktur
+	sistem : harus mengarahkan ke laporan invoice
+
+5. user : tagihan yang sudah jatuh tempo ada berapa
+	Sistem : harus menampilkan data invoice yang sudah jatuh tempo ataupun mendekati dan yang terlewatkan
+	
+6. User : saya mau laporan laporan jatuh tempo agent kebun jeruk
+	Sistem : harus mengarahkan ke laporan invoice agen kebun jeruk
+7. user : saya mau lihat inv yang jatuh tempo hari ini
+	sistem : harus menampilkan data invoice yang sudah jatuh tempo hari ini, mendekati, dan sudah terlewatkan
+8. user : kirimkan saya laporan laporan terbaru
+	sistem : mengirimakan update laporan piutang dan invoice terbaru jatuh tempo
+9. user : kirimkan laporan penerimaan hari ini
+	Sistem : menampilkan data laporan pendapatan hari ini
+10. user : hai kirimkan saya data yang diterima hari ini
+	Sistem : laporan pendapatan hari ini
+11. user : kirimkan saya daya terima hari ini
+	sistem : laporan pendapatan hari ini
+12. user : faktur jatuh tempo
+	sistem: outstanding Invoice Jatuh Tempo
+13. user : kirimkan saya data produksi hari ini
+	sistem : data laporan produksi hari ini ( sesuai dengan tanggal produksi hari ini )

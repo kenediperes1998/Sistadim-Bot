@@ -1,0 +1,213 @@
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python -m compileall -q src/whatsapp src/services/query_filter.py
+python - <<'PY'
+import importlib
+mods = [
+    "src.services.query_filter",
+    "src.whatsapp.klarifikasi",
+    "src.whatsapp.command_handler",
+    "src.whatsapp.wizards.base",
+    "src.whatsapp.wizards.pembayaran",
+    "src.whatsapp.wizards.pengiriman",
+    "src.whatsapp.wizards.penjualan",
+    "src.whatsapp.wizards.produksi",
+    "src.whatsapp.wizards.cctv_validasi",
+    "src.whatsapp.wizards.komisi_pencairan",
+]
+for m in mods:
+    importlib.import_module(m)
+    print("OK", m)
+PY
+*** Error compiling 'src/whatsapp/wizards/cctv_validasi.py'...
+  File "src/whatsapp/wizards/cctv_validasi.py", line 104
+    idx = context.get("selected_index", 0)
+    ^^^
+SyntaxError: expected 'except' or 'finally' block
+
+*** Error compiling 'src/whatsapp/wizards/komisi_pencairan.py'...
+  File "src/whatsapp/wizards/komisi_pencairan.py", line 68
+    try:
+    ^^^
+SyntaxError: expected 'except' or 'finally' block
+
+*** Error compiling 'src/whatsapp/wizards/produksi.py'...
+  File "src/whatsapp/wizards/produksi.py", line 101
+    context["step"] = 4
+    ^^^^^^^
+SyntaxError: expected 'except' or 'finally' block
+
+OK src.services.query_filter
+OK src.whatsapp.klarifikasi
+Traceback (most recent call last):
+  File "<stdin>", line 15, in <module>
+  File "/usr/lib64/python3.14/importlib/__init__.py", line 88, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1406, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1371, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1342, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 938, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 763, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "/home/nitesane98/Documents/Sistadim/src/whatsapp/command_handler.py", line 89, in <module>
+    from src.whatsapp.wizards import (
+    ...<3 lines>...
+    )
+  File "/home/nitesane98/Documents/Sistadim/src/whatsapp/wizards/__init__.py", line 33, in <module>
+    __import__(f"src.whatsapp.wizards.{_mod}")
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/nitesane98/Documents/Sistadim/src/whatsapp/wizards/produksi.py", line 101
+    context["step"] = 4
+    ^^^^^^^
+SyntaxError: expected 'except' or 'finally' block
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from src.services import query_filter as qf
+
+cases_piutang = [
+    "piutang kamal",                # → drill_down, kamal
+    "laporan piutang kamal",        # → name, kamal
+    "piutang semua agen",           # → compact
+    "piutang total",                # → summary (fix B2)
+    "ringkasan piutang",            # → summary
+    "total piutang",                # → summary
+    "piutang",                      # → (None, None)
+]
+for t in cases_piutang:
+    p, pt = qf.find_parameter(t)
+    print(f"piutang {t!r:35s} → {p!r}, {pt!r}")
+    assert qf.is_piutang_specific_mode(t) == (pt in {"summary", "compact"})
+    if pt in {"name", "drill_down"}:
+        assert qf.extract_piutang_name(t) == p
+
+cases_payment = [
+    "pembayaran terbesar",          # → top
+    "pembayaran bulan ini",         # → month_total
+    "pembayaran invoice INV/KAMAL/001",  # → invoice
+    "pembayaran kamal",             # → name
+    "pembayaran",                   # → (None, None)
+]
+for t in cases_payment:
+    p, pt = qf.find_parameter(t)
+    print(f"payment {t!r:40s} → {p!r}, {pt!r}")
+
+print("PIUTANG/PAYMENT OK")
+PY
+piutang 'piutang kamal'                     → 'kamal', 'drill_down'
+Traceback (most recent call last):
+  File "<stdin>", line 15, in <module>
+AttributeError: module 'src.services.query_filter' has no attribute 'is_piutang_specific_mode'
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from src.whatsapp import klarifikasi as k
+
+# Harus TRIGGER (ambigu)
+for t in ["invoice", "produksi", "pengiriman", "komisi", "pembayaran", "piutang"]:
+    labels = k.detect_klarifikasi_labels(t)
+    assert labels, f"harus trigger: {t}"
+    print("TRIGGER OK ", t, "→", labels)
+
+# Harus TIDAK trigger (spesifik / prefix / konteks)
+for t in [
+    "laporan invoice",
+    "input invoice",
+    "invoice jatuh tempo",
+    "pembayaran terbesar",
+    "pembayaran masuk hari ini",
+    "pembayaran kamal",
+    "piutang kamal",
+    "piutang semua agen",
+    "piutang total",
+    "laporan pengiriman",
+]:
+    labels = k.detect_klarifikasi_labels(t)
+    assert not labels, f"harus TIDAK trigger: {t} → {labels}"
+    print("NO-TRIGGER OK ", t)
+PY
+Traceback (most recent call last):
+  File "<stdin>", line 5, in <module>
+  File "/home/nitesane98/Documents/Sistadim/src/whatsapp/klarifikasi.py", line 248, in detect_klarifikasi_labels
+    if qf.is_piutang_specific_mode(text):
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'src.services.query_filter' has no attribute 'is_piutang_specific_mode'
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from src.services.query_filter import parse_user_number
+
+# Format ID
+assert parse_user_number("1.500")      == 1500.0
+assert parse_user_number("1.500.000")  == 1500000.0
+assert parse_user_number("1.234,56")   == 1234.56
+# Format EN (bug B1 diperbaiki)
+assert parse_user_number("1,234.56")   == 1234.56
+# Decimal murni
+assert parse_user_number("1.5")        == 1.5
+assert parse_user_number("5,5")        == 5.5
+# Kosong / invalid
+assert parse_user_number("")   == 0.0
+assert parse_user_number(None) == 0.0
+assert parse_user_number("abc") == 0.0
+print("parse_user_number OK")
+PY
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+ImportError: cannot import name 'parse_user_number' from 'src.services.query_filter' (/home/nitesane98/Documents/Sistadim/src/services/query_filter.py)
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from types import SimpleNamespace
+from src.whatsapp.command_handler import WhatsAppCommandHandler
+
+class FakeRepo:
+    def all(self): return []
+
+h = WhatsAppCommandHandler(repository=FakeRepo())
+sender = "6280000000000"
+user_id = "USR0001"
+
+# Simulasi state compact list
+h.context_manager.set(sender, {
+    "action": "piutang_compact_pending",
+    "user_id": user_id,
+    "compact_list": [
+        {"index": 1, "agen": "KAMAL"},
+        {"index": 2, "agen": "CITRA"},
+    ],
+})
+
+# Digit → drill
+out = h.handle(SimpleNamespace(raw_text="1", command="1", user_id=user_id, sender=sender))
+print("digit → status:", out.get("status"))
+
+# Reset context
+h.context_manager.set(sender, {
+    "action": "piutang_compact_pending",
+    "user_id": user_id,
+    "compact_list": [{"index": 1, "agen": "KAMAL"}],
+})
+# "piutang kamal" → drill
+out = h.handle(SimpleNamespace(raw_text="piutang kamal", command="piutang kamal",
+                                user_id=user_id, sender=sender))
+print("piutang kamal → status:", out.get("status"))
+PY
+Traceback (most recent call last):
+  File "<stdin>", line 2, in <module>
+  File "/home/nitesane98/Documents/Sistadim/src/whatsapp/command_handler.py", line 89, in <module>
+    from src.whatsapp.wizards import (
+    ...<3 lines>...
+    )
+  File "/home/nitesane98/Documents/Sistadim/src/whatsapp/wizards/__init__.py", line 33, in <module>
+    __import__(f"src.whatsapp.wizards.{_mod}")
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/nitesane98/Documents/Sistadim/src/whatsapp/wizards/produksi.py", line 101
+    context["step"] = 4
+    ^^^^^^^
+SyntaxError: expected 'except' or 'finally' block
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ grep -rn "_to_float" src/whatsapp/ || echo "Bersih: tidak ada referensi _to_float"
+src/whatsapp/wizards/produksi.py:4:[REFACTOR-WIZARD-NUMBER] `_to_float` diganti `qf.parse_user_number`.
+src/whatsapp/wizards/pembayaran.py:7:[REFACTOR-WIZARD-NUMBER] `_to_float` dihapus; parser angka user
+grep: src/whatsapp/wizards/__pycache__/pembayaran.cpython-314.pyc: binary file matches
+grep: src/whatsapp/wizards/__pycache__/produksi.cpython-314.pyc: binary file matches
+grep: src/whatsapp/wizards/__pycache__/penjualan.cpython-314.pyc: binary file matches
+grep: src/whatsapp/wizards/__pycache__/cctv_validasi.cpython-314.pyc: binary file matches
+grep: src/whatsapp/wizards/__pycache__/komisi_pencairan.cpython-314.pyc: binary file matches
+grep: src/whatsapp/wizards/__pycache__/pengiriman.cpython-314.pyc: binary file matches
+src/whatsapp/wizards/cctv_validasi.py:2:"""[REFACTOR-WIZARD-NUMBER] `_to_float` diganti `qf.parse_user_number`."""
+src/whatsapp/wizards/cctv_validasi.py:107:        qty_pengiriman = _to_float(item.get("qty_pengiriman", 0))
+src/whatsapp/wizards/pengiriman.py:6:[REFACTOR-WIZARD-NUMBER] `_to_float` diganti `qf.parse_user_number`.
+src/whatsapp/wizards/penjualan.py:6:[REFACTOR-WIZARD-NUMBER] `_to_float` diganti `qf.parse_user_number`.
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ 

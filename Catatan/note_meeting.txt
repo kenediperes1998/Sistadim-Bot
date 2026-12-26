@@ -1,0 +1,28 @@
+https://elderly-smell-theater-sorry.trycloudflare.com
+
+1. Detail invoice pak ovral
+2. invoice haus
+2. laporan invoice agen haus - menampilkan
+
+haus ( jatuh tempo harus tanggal +7 )
+Kebayoran lama ( jatuh tempo harus tanggal 15+ )
+Pertamburan ( jatuh tempo harus tanggal 15+ )
+Blok M ( jatuh tempo dari tanggal invoice terbit +30 )
+
+untuk yang pembayaran cash invoice langsung terbit.
+
+1. fitur rekap invoice / faktur perminggu. ( priotas )
+2. fitur rekap invoice / fakur pak ovral dari tanggal 01-10-2026 sampai dengan 31-10-2026
+3. contoh tambora
+
+Tugas untuk Pak Budi ( 3 hari Kerja )
+1. fitur outstanding semua tagihan, ketika admin finance login/otomatis-login, setelah pesan greeting
+2. fitur remainder untuk tagihan today harus di kirim otomatis setiap 1 hari sekali
+
+Tugas Untuk Pira ( 7 hari kerja )
+1. Proses input pembayaran langsung dari prompt whatsapp
+	- pembayaran masuk dari agen pak ovral sebesar Rp. 15.000.000 di tanggal 16-10-2026
+	- pembayaran masuk dari agen pak ovral sebesar Rp. 15.000.000
+
+2. jika termin-nya 7 hari, 01-10-2026 - 07-10-2026
+akan tetapi untuk tanggal jatuh temponya harus + 7 hari lagi dari tanggal terbit invoice

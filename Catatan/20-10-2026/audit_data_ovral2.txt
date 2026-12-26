@@ -1,0 +1,196 @@
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from collections import Counter, defaultdict
+from src.services.invoice_service import InvoiceService
+from src.adapters.spreadsheet_b.transaksi import pick
+
+svc = InvoiceService()
+AGEN = "PAK OVRAL"
+rows = svc.adapter.rows(AGEN)
+print(f"Total rows: {len(rows)}\n")
+
+# ------------------------------------------------------------------
+# 1) Distribusi JATUH TEMPO per sub_agen (nilai unik + jumlah baris)
+# ------------------------------------------------------------------
+print("--- Distribusi JATUH TEMPO (computed) per sub_agen ---")
+per_sub_jt = defaultdict(Counter)
+for r in rows:
+    sub = svc._row_sub_agen(r.data) or "<kosong>"
+    jt  = r.data.get("JATUH TEMPO")
+    per_sub_jt[sub][str(jt)] += 1
+for sub, counter in per_sub_jt.items():
+    print(f"  sub_agen={sub!r}  unique_JT={len(counter)}")
+    for jt, n in sorted(counter.items()):
+        print(f"      {jt}  rows={n}")
+
+# ------------------------------------------------------------------
+# 2) 8 baris yang CATATAN JATUH TEMPO-nya terisi — di mana?
+# ------------------------------------------------------------------
+print("\n--- Baris dengan CATATAN JATUH TEMPO terisi ---")
+for r in rows:
+    v = r.data.get("CATATAN JATUH TEMPO")
+    if v not in (None, "") and str(v).strip() != "":
+        sub = svc._row_sub_agen(r.data)
+        print(f"  row={r.row_number:>4}  sub={sub!r:12}  "
+              f"tanggal={pick(r.data,'date')}  "
+              f"CATATAN_JT={v!r}  JATUH_TEMPO={r.data.get('JATUH TEMPO')!r}")
+
+# ------------------------------------------------------------------
+# 3) Apakah nilai A/B/C/D user (28.28/29.39/23.2/82.39jt) ada di data?
+# ------------------------------------------------------------------
+print("\n--- Cari nilai-nilai yang user sebut (28.28jt, 29.39jt, 23.2jt, 82.39jt) ---")
+targets = {28_280_000, 29_390_000, 23_200_000, 82_390_000}
+found = defaultdict(list)
+for r in rows:
+    # Cek di berbagai kolom numerik
+    for field in ("JUMLAH", "PIUTANG PER INVOICE", "PEMBAYARAN", "PIUTANG BERJALAN"):
+        try:
+            v = float(r.data.get(field) or 0)
+        except (TypeError, ValueError):
+            continue
+        for t in targets:
+            if abs(v - t) < 1:
+                found[t].append((r.row_number, field, svc._row_sub_agen(r.data)))
+for t in sorted(targets):
+    hits = found.get(t, [])
+    print(f"  {t:>12,}  → {len(hits)} hit")
+    for row_n, field, sub in hits[:5]:
+        print(f"      row={row_n}  field={field}  sub={sub!r}")
+
+# ------------------------------------------------------------------
+# 4) _collect dengan detail=False → cycle rows (bukan transaction)
+# ------------------------------------------------------------------
+print("\n--- _collect(detail=False, only_unpaid=True) → cycle rows ---")
+biz = svc.business_rows(AGEN, expand=False)
+only_unpaid = [b for b in biz if b.get("outstanding")]
+print(f"Total cycle rows: {len(biz)}   outstanding: {len(only_unpaid)}")
+for b in only_unpaid:
+    print(f"  {b['no_inv']:<22}  sub={b['sub_agen']:<12}  "
+          f"tgl_awal={b['tanggal_awal']}  "
+          f"inv={b['total_invoice']:>15,.0f}  "
+          f"out={b['outstanding']:>15,.0f}  "
+          f"status={b['status']}")
+
+# ------------------------------------------------------------------
+# 5) Kalau batching berdasarkan PERUBAHAN JATUH TEMPO (bukan 30-barisan)
+# ------------------------------------------------------------------
+print("\n--- Batching alternatif: per perubahan JATUH TEMPO ---")
+for sub in ("PAK OVRAL", "SUNARDI"):
+    sub_rows = [r for r in rows if svc._row_sub_agen(r.data) == sub]
+    sub_rows.sort(key=lambda r: (svc._row_date(r.data) or __import__("datetime").datetime.min,
+                                  r.row_number))
+    groups = []
+    cur_jt = object()
+    cur = []
+    for r in sub_rows:
+        jt = r.data.get("JATUH TEMPO")
+        if jt != cur_jt:
+            if cur:
+                groups.append((cur_jt, cur))
+            cur_jt = jt
+            cur = [r]
+        else:
+            cur.append(r)
+    if cur:
+        groups.append((cur_jt, cur))
+    print(f"  sub_agen={sub!r}  → {len(groups)} group (perubahan JATUH TEMPO)")
+    for jt, grp in groups:
+        total = sum(
+            float(pick(r.data, "crystal") or 0) + float(pick(r.data, "shaved") or 0)
+            for r in grp
+        ) if False else sum(float(r.data.get("JUMLAH") or 0) for r in grp)
+        print(f"      JT={jt}  rows={len(grp):>4}  ΣJUMLAH={total:>15,.0f}  "
+              f"tanggal {pick(grp[0].data,'date')} s/d {pick(grp[-1].data,'date')}")
+PY
+Total rows: 546
+
+--- Distribusi JATUH TEMPO (computed) per sub_agen ---
+  sub_agen='PAK OVRAL'  unique_JT=14
+      15-06-2026  rows=1
+      15-07-2026  rows=1
+      15-09-2026  rows=1
+      15-10-2026  rows=1
+      2026-01-31  rows=30
+      2026-03-02  rows=30
+      2026-04-01  rows=30
+      2026-05-01  rows=30
+      2026-05-31  rows=29
+      2026-06-30  rows=30
+      2026-07-30  rows=29
+      2026-08-29  rows=30
+      2026-09-28  rows=29
+      2026-10-28  rows=2
+  sub_agen='SUNARDI'  unique_JT=14
+      15-06-2026  rows=1
+      15-07-2026  rows=1
+      15-09-2026  rows=1
+      15-10-2026  rows=1
+      2026-01-31  rows=30
+      2026-03-02  rows=30
+      2026-04-01  rows=30
+      2026-05-01  rows=30
+      2026-05-31  rows=29
+      2026-06-30  rows=30
+      2026-07-30  rows=29
+      2026-08-29  rows=30
+      2026-09-28  rows=29
+      2026-10-28  rows=2
+
+--- Baris dengan CATATAN JATUH TEMPO terisi ---
+  row= 270  sub='PAK OVRAL'   tanggal=2026-05-30  CATATAN_JT='15-06-2026'  JATUH_TEMPO='15-06-2026'
+  row= 332  sub='PAK OVRAL'   tanggal=2026-06-30  CATATAN_JT='15-07-2026'  JATUH_TEMPO='15-07-2026'
+  row= 455  sub='PAK OVRAL'   tanggal=2026-08-31  CATATAN_JT='15-09-2026'  JATUH_TEMPO='15-09-2026'
+  row= 516  sub='PAK OVRAL'   tanggal=2026-09-30  CATATAN_JT='15-10-2026'  JATUH_TEMPO='15-10-2026'
+  row= 301  sub='SUNARDI'     tanggal=2026-05-30  CATATAN_JT='15-06-2026'  JATUH_TEMPO='15-06-2026'
+  row= 362  sub='SUNARDI'     tanggal=2026-06-30  CATATAN_JT='15-07-2026'  JATUH_TEMPO='15-07-2026'
+  row= 485  sub='SUNARDI'     tanggal=2026-08-30  CATATAN_JT='15-09-2026'  JATUH_TEMPO='15-09-2026'
+  row= 546  sub='SUNARDI'     tanggal=2026-09-30  CATATAN_JT='15-10-2026'  JATUH_TEMPO='15-10-2026'
+
+--- Cari nilai-nilai yang user sebut (28.28jt, 29.39jt, 23.2jt, 82.39jt) ---
+    23,200,000  → 0 hit
+    28,280,000  → 0 hit
+    29,390,000  → 0 hit
+    82,390,000  → 0 hit
+
+--- _collect(detail=False, only_unpaid=True) → cycle rows ---
+Total cycle rows: 20   outstanding: 6
+  INV/OVRAL/008           sub=PAK OVRAL     tgl_awal=2026-07-30 00:00:00  inv=     27,500,000  out=     25,720,000  status=PERINGATAN (3+ HARI)
+  INV/OVRAL/009           sub=PAK OVRAL     tgl_awal=2026-08-29 00:00:00  inv=     23,270,000  out=     23,270,000  status=PERINGATAN (3+ HARI)
+  INV/OVRAL/010           sub=PAK OVRAL     tgl_awal=2026-09-28 00:00:00  inv=      2,490,000  out=      2,490,000  status=LANCAR
+  INV/SUNARDI/008         sub=SUNARDI       tgl_awal=2026-07-30 00:00:00  inv=     28,080,000  out=     26,600,000  status=PERINGATAN (3+ HARI)
+  INV/SUNARDI/009         sub=SUNARDI       tgl_awal=2026-08-29 00:00:00  inv=     75,910,000  out=     75,910,000  status=PERINGATAN (3+ HARI)
+  INV/SUNARDI/010         sub=SUNARDI       tgl_awal=2026-09-28 00:00:00  inv=      9,270,000  out=      9,270,000  status=LANCAR
+
+--- Batching alternatif: per perubahan JATUH TEMPO ---
+  sub_agen='PAK OVRAL'  → 15 group (perubahan JATUH TEMPO)
+      JT=2026-01-31  rows=  30  ΣJUMLAH=     23,720,000  tanggal 2026-01-01 s/d 2026-01-30
+      JT=2026-03-02  rows=  30  ΣJUMLAH=     24,100,000  tanggal 2026-01-31 s/d 2026-03-01
+      JT=2026-04-01  rows=  30  ΣJUMLAH=     23,480,000  tanggal 2026-03-02 s/d 2026-03-31
+      JT=2026-05-01  rows=  30  ΣJUMLAH=     37,130,000  tanggal 2026-04-01 s/d 2026-04-30
+      JT=2026-05-31  rows=  29  ΣJUMLAH=     25,460,000  tanggal 2026-05-01 s/d 2026-05-29
+      JT=15-06-2026  rows=   1  ΣJUMLAH=        820,000  tanggal 2026-05-30 s/d 2026-05-30
+      JT=2026-06-30  rows=  30  ΣJUMLAH=     25,400,000  tanggal 2026-05-31 s/d 2026-06-29
+      JT=15-07-2026  rows=   1  ΣJUMLAH=        900,000  tanggal 2026-06-30 s/d 2026-06-30
+      JT=2026-07-30  rows=  29  ΣJUMLAH=     25,490,000  tanggal 2026-07-01 s/d 2026-07-29
+      JT=2026-08-29  rows=  30  ΣJUMLAH=     27,500,000  tanggal 2026-07-30 s/d 2026-08-28
+      JT=2026-09-28  rows=   2  ΣJUMLAH=      1,710,000  tanggal 2026-08-29 s/d 2026-08-30
+      JT=15-09-2026  rows=   1  ΣJUMLAH=        850,000  tanggal 2026-08-31 s/d 2026-08-31
+      JT=2026-09-28  rows=  27  ΣJUMLAH=     20,710,000  tanggal 2026-09-01 s/d 2026-09-27
+      JT=2026-10-28  rows=   2  ΣJUMLAH=      1,650,000  tanggal 2026-09-28 s/d 2026-09-29
+      JT=15-10-2026  rows=   1  ΣJUMLAH=        840,000  tanggal 2026-09-30 s/d 2026-09-30
+  sub_agen='SUNARDI'  → 15 group (perubahan JATUH TEMPO)
+      JT=2026-01-31  rows=  30  ΣJUMLAH=     35,970,000  tanggal 2026-01-01 s/d 2026-01-30
+      JT=2026-03-02  rows=  30  ΣJUMLAH=     39,100,000  tanggal 2026-01-31 s/d 2026-03-01
+      JT=2026-04-01  rows=  30  ΣJUMLAH=     36,000,000  tanggal 2026-03-02 s/d 2026-03-31
+      JT=2026-05-01  rows=  30  ΣJUMLAH=     48,300,000  tanggal 2026-04-01 s/d 2026-04-30
+      JT=2026-05-31  rows=  29  ΣJUMLAH=     43,660,000  tanggal 2026-05-01 s/d 2026-05-29
+      JT=15-06-2026  rows=   1  ΣJUMLAH=      1,890,000  tanggal 2026-05-30 s/d 2026-05-30
+      JT=2026-06-30  rows=  30  ΣJUMLAH=     46,590,000  tanggal 2026-05-31 s/d 2026-06-29
+      JT=15-07-2026  rows=   1  ΣJUMLAH=      1,340,000  tanggal 2026-06-30 s/d 2026-06-30
+      JT=2026-07-30  rows=  29  ΣJUMLAH=     21,750,000  tanggal 2026-07-01 s/d 2026-07-29
+      JT=2026-08-29  rows=  30  ΣJUMLAH=     28,080,000  tanggal 2026-07-30 s/d 2026-08-28
+      JT=2026-09-28  rows=   1  ΣJUMLAH=      1,120,000  tanggal 2026-08-29 s/d 2026-08-29
+      JT=15-09-2026  rows=   1  ΣJUMLAH=        870,000  tanggal 2026-08-30 s/d 2026-08-30
+      JT=2026-09-28  rows=  28  ΣJUMLAH=     73,920,000  tanggal 2026-08-31 s/d 2026-09-27
+      JT=2026-10-28  rows=   2  ΣJUMLAH=      6,500,000  tanggal 2026-09-28 s/d 2026-09-29
+      JT=15-10-2026  rows=   1  ΣJUMLAH=      2,770,000  tanggal 2026-09-30 s/d 2026-09-30
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ 

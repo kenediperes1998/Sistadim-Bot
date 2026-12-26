@@ -1,0 +1,21 @@
+# ChatBot-MPA ERP - Dependencies RUNTIME (production)
+# FastAPI app entry: .venv/bin/python -m uvicorn src.main:app --host 127.0.0.1 --port 8000
+# Test/development packages dipisah di requirements-dev.txt (pytest, httpx, openpyxl).
+
+fastapi==0.141.1
+uvicorn[standard]
+pydantic>=2,<3
+python-dotenv
+requests
+
+# Primary gateway: Google Sheets API v4 via Service Account
+google-api-python-client>=2.100,<3
+google-auth>=2.23,<3
+google-auth-httplib2>=0.1.1,<1
+redis>=5.0.0
+hiredis>=2.2.0
+
+# PostgreSQL engine (dipakai src/database/connection.py, src/sync/*)
+# Dialect postgresql+psycopg membutuhkan psycopg 3, bukan psycopg2.
+SQLAlchemy>=2.0,<3
+psycopg[binary]>=3.1,<4

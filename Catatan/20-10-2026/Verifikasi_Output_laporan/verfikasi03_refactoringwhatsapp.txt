@@ -1,0 +1,282 @@
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ find src -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null
+find src -name "*.pyc" -delete
+
+python -m compileall -q src/services/query_filter.py src/whatsapp/klarifikasi.py
+
+python - <<'PY'
+import importlib
+for m in ("src.services.query_filter", "src.whatsapp.klarifikasi"):
+    importlib.import_module(m)
+    print("OK", m)
+PY
+OK src.services.query_filter
+OK src.whatsapp.klarifikasi
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from src.services import query_filter as qf
+
+# Regresi: find_parameter tetap sama
+assert qf.find_parameter("pembayaran terbesar")              == (None, "top")
+assert qf.find_parameter("pembayaran bulan ini")            == (None, "month_total")
+assert qf.find_parameter("pembayaran masuk hari ini")       == ("hari ini", "today")
+assert qf.find_parameter("pembayaran kamal")                == ("kamal", "name")
+assert qf.find_parameter("pembayaran")                      == (None, None)
+assert qf.find_parameter("pembayaran invoice INV/KAMAL/001") == ("INV/KAMAL/001", "invoice")
+print("find_parameter REGRESI OK")
+
+# Helper baru
+for t, want in [
+    ("pembayaran terbesar",              True),
+    ("pembayaran bulan ini",             True),
+    ("pembayaran invoice INV/KAMAL/001", True),
+    ("pembayaran semua agen",            True),
+    ("ringkasan pembayaran",             True),
+    ("pembayaran masuk hari ini",        False),   # today → bukan mode
+    ("pembayaran kamal",                 False),   # name → bukan mode
+    ("pembayaran",                       False),
+    ("laporan pengiriman",               False),
+]:
+    got = qf.is_payment_specific_mode(t)
+    assert got == want, f"{t!r} → {got} (harap {want})"
+    print(f"is_payment_specific_mode({t!r:40s}) → {got}")
+PY
+find_parameter REGRESI OK
+is_payment_specific_mode('pembayaran terbesar'                   ) → True
+is_payment_specific_mode('pembayaran bulan ini'                  ) → True
+is_payment_specific_mode('pembayaran invoice INV/KAMAL/001'      ) → True
+Traceback (most recent call last):
+  File "<stdin>", line 25, in <module>
+AssertionError: 'pembayaran semua agen' → False (harap True)
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from src.whatsapp import klarifikasi as k
+
+# TRIGGER harus: bare ambigu
+for t in ["invoice", "produksi", "pengiriman", "komisi",
+          "pembayaran", "piutang"]:
+    labels = k.detect_klarifikasi_labels(t)
+    assert labels, f"harus trigger: {t}"
+    print("TRIGGER OK", t, "→", labels)
+
+# NO-TRIGGER harus: eksplisit/mode/name/prefix/konteks
+for t in [
+    "laporan invoice",
+    "input invoice",
+    "invoice jatuh tempo",
+    "pembayaran terbesar",            # ← fix baru
+    "pembayaran masuk hari ini",      # sudah NO-TRIGGER via _CONTEXT_INDICATORS
+    "pembayaran kamal",               # sudah NO-TRIGGER via extract_payment_name
+    "piutang kamal",
+    "piutang semua agen",
+    "piutang total",
+    "laporan pengiriman",
+]:
+    labels = k.detect_klarifikasi_labels(t)
+    assert not labels, f"harus TIDAK trigger: {t} → {labels}"
+    print("NO-TRIGGER OK", t)
+PY
+TRIGGER OK invoice → ['laporan invoice', 'laporan faktur', 'input invoice']
+TRIGGER OK produksi → ['laporan produksi', 'input produksi']
+TRIGGER OK pengiriman → ['laporan pengiriman', 'input pengiriman', 'validasi cctv']
+TRIGGER OK komisi → ['laporan komisi', 'input komisi']
+TRIGGER OK pembayaran → ['laporan pembayaran', 'input pembayaran']
+TRIGGER OK piutang → ['laporan piutang', 'input piutang']
+NO-TRIGGER OK laporan invoice
+NO-TRIGGER OK input invoice
+NO-TRIGGER OK invoice jatuh tempo
+NO-TRIGGER OK pembayaran terbesar
+NO-TRIGGER OK pembayaran masuk hari ini
+NO-TRIGGER OK pembayaran kamal
+NO-TRIGGER OK piutang kamal
+NO-TRIGGER OK piutang semua agen
+NO-TRIGGER OK piutang total
+NO-TRIGGER OK laporan pengiriman
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+import importlib
+
+# Import semua modul terkait
+mods = [
+    "src.services.query_filter",
+    "src.whatsapp.klarifikasi",
+    "src.whatsapp.wizards.base",
+    "src.whatsapp.wizards.produksi",
+    "src.whatsapp.wizards.penjualan",
+    "src.whatsapp.wizards.pengiriman",
+    "src.whatsapp.wizards.pembayaran",
+    "src.whatsapp.wizards.cctv_validasi",
+    "src.whatsapp.wizards.komisi_pencairan",
+    "src.whatsapp.wizards.invoice_gate",
+    "src.whatsapp.command_handler",
+]
+for m in mods:
+    importlib.import_module(m)
+print("IMPORT OK")
+
+# parse_user_number
+from src.services.query_filter import parse_user_number as n
+assert n("1.500")      == 1500.0
+assert n("1.500.000")  == 1500000.0
+assert n("1.234,56")   == 1234.56
+assert n("1,234.56")   == 1234.56
+assert n("")           == 0.0
+assert n(None)         == 0.0
+assert n("abc")        == 0.0
+print("parse_user_number OK")
+
+# Wizard registry
+from src.whatsapp.wizards import get_wizard
+for name in ("input_produksi", "input_pembayaran", "input_pengiriman",
+             "input_penjualan", "validasi_cctv", "pencairan_komisi",
+             "pembuatan_invoice"):
+    assert get_wizard(name) is not None, f"wizard hilang: {name}"
+print("WIZARDS OK")
+
+# Tidak ada _to_float tersisa
+import subprocess
+res = subprocess.run(
+    ["grep", "-rn", "_to_float(", "src/whatsapp/"],
+    capture_output=True, text=True,
+)
+assert res.stdout.strip() == "", f"masih ada _to_float: {res.stdout}"
+print("NO _to_float OK")
+PY
+IMPORT OK
+parse_user_number OK
+WIZARDS OK
+NO _to_float OK
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from src.services import query_filter as qf
+
+assert qf.find_parameter("pembayaran terbesar")              == (None, "top")
+assert qf.find_parameter("pembayaran bulan ini")            == (None, "month_total")
+assert qf.find_parameter("pembayaran masuk hari ini")       == ("hari ini", "today")
+assert qf.find_parameter("pembayaran kamal")                == ("kamal", "name")
+assert qf.find_parameter("pembayaran")                      == (None, None)
+assert qf.find_parameter("pembayaran invoice INV/KAMAL/001") == ("INV/KAMAL/001", "invoice")
+print("find_parameter REGRESI OK")
+PY
+find_parameter REGRESI OK
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from src.services import query_filter as qf
+
+# Test case yang benar: setiap entri = (input, apakah mode spesifik?)
+# Catatan: `pembayaran semua agen` TIDAK termasuk mode spesifik —
+# find_parameter membutuhkan prefix "laporan"/"daftar"/"list".
+CASES = [
+    # --- mode spesifik ---
+    ("pembayaran terbesar",              True),   # top
+    ("pembayaran bulan ini",             True),   # month_total
+    ("pembayaran invoice INV/KAMAL/001", True),   # invoice
+    ("ringkasan pembayaran",             True),   # summary
+    ("daftar pembayaran",                True),   # compact
+    ("laporan pembayaran semua agen",    True),   # compact (explicit)
+    ("total pembayaran per agen",        True),   # per_agent
+    ("agen belum bayar",                 True),   # unpaid_agents
+
+    # --- bukan mode spesifik (fall through) ---
+    ("pembayaran masuk hari ini",        False),  # today  → bukan mode
+    ("pembayaran kamal",                 False),  # name   → bukan mode
+    ("pembayaran semua agen",            False),  # tanpa prefix → None
+    ("pembayaran",                       False),  # None
+    ("laporan pengiriman",               False),  # tidak terkait
+]
+
+for t, want in CASES:
+    got = qf.is_payment_specific_mode(t)
+    assert got == want, f"{t!r} → {got} (harap {want})"
+    print(f"OK  is_payment_specific_mode({t!r:40s}) → {got}")
+PY
+OK  is_payment_specific_mode('pembayaran terbesar'                   ) → True
+OK  is_payment_specific_mode('pembayaran bulan ini'                  ) → True
+OK  is_payment_specific_mode('pembayaran invoice INV/KAMAL/001'      ) → True
+OK  is_payment_specific_mode('ringkasan pembayaran'                  ) → True
+OK  is_payment_specific_mode('daftar pembayaran'                     ) → True
+OK  is_payment_specific_mode('laporan pembayaran semua agen'         ) → True
+OK  is_payment_specific_mode('total pembayaran per agen'             ) → True
+OK  is_payment_specific_mode('agen belum bayar'                      ) → True
+OK  is_payment_specific_mode('pembayaran masuk hari ini'             ) → False
+OK  is_payment_specific_mode('pembayaran kamal'                      ) → False
+OK  is_payment_specific_mode('pembayaran semua agen'                 ) → False
+OK  is_payment_specific_mode('pembayaran'                            ) → False
+OK  is_payment_specific_mode('laporan pengiriman'                    ) → False
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from src.whatsapp import klarifikasi as k
+
+# TRIGGER: bare ambigu
+for t in ["invoice", "produksi", "pengiriman", "komisi",
+          "pembayaran", "piutang"]:
+    assert k.detect_klarifikasi_labels(t), f"harus trigger: {t}"
+    print("TRIGGER OK", t)
+
+# NO-TRIGGER: eksplisit / mode / name / prefix / konteks
+for t in [
+    "laporan invoice", "input invoice", "invoice jatuh tempo",
+    "pembayaran terbesar", "pembayaran bulan ini",
+    "pembayaran invoice INV/KAMAL/001",
+    "daftar pembayaran", "ringkasan pembayaran",
+    "pembayaran masuk hari ini", "pembayaran kamal",
+    "piutang kamal", "piutang semua agen", "piutang total",
+    "laporan pengiriman",
+]:
+    labels = k.detect_klarifikasi_labels(t)
+    assert not labels, f"harus TIDAK trigger: {t} → {labels}"
+    print("NO-TRIGGER OK", t)
+PY
+TRIGGER OK invoice
+TRIGGER OK produksi
+TRIGGER OK pengiriman
+TRIGGER OK komisi
+TRIGGER OK pembayaran
+TRIGGER OK piutang
+NO-TRIGGER OK laporan invoice
+NO-TRIGGER OK input invoice
+NO-TRIGGER OK invoice jatuh tempo
+NO-TRIGGER OK pembayaran terbesar
+NO-TRIGGER OK pembayaran bulan ini
+NO-TRIGGER OK pembayaran invoice INV/KAMAL/001
+NO-TRIGGER OK daftar pembayaran
+NO-TRIGGER OK ringkasan pembayaran
+NO-TRIGGER OK pembayaran masuk hari ini
+NO-TRIGGER OK pembayaran kamal
+NO-TRIGGER OK piutang kamal
+NO-TRIGGER OK piutang semua agen
+NO-TRIGGER OK piutang total
+NO-TRIGGER OK laporan pengiriman
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+import importlib
+for m in [
+    "src.services.query_filter",
+    "src.whatsapp.klarifikasi",
+    "src.whatsapp.wizards.base",
+    "src.whatsapp.wizards.produksi",
+    "src.whatsapp.wizards.penjualan",
+    "src.whatsapp.wizards.pengiriman",
+    "src.whatsapp.wizards.pembayaran",
+    "src.whatsapp.wizards.cctv_validasi",
+    "src.whatsapp.wizards.komisi_pencairan",
+    "src.whatsapp.wizards.invoice_gate",
+    "src.whatsapp.command_handler",
+]:
+    importlib.import_module(m)
+print("IMPORT OK")
+
+from src.services.query_filter import parse_user_number as n
+assert n("1.500") == 1500.0 and n("1,234.56") == 1234.56 and n("") == 0.0
+print("parse_user_number OK")
+
+from src.whatsapp.wizards import get_wizard
+for name in ("input_produksi", "input_pembayaran", "input_pengiriman",
+             "input_penjualan", "validasi_cctv", "pencairan_komisi",
+             "pembuatan_invoice"):
+    assert get_wizard(name) is not None
+print("WIZARDS OK")
+
+import subprocess
+res = subprocess.run(["grep", "-rn", "_to_float(", "src/whatsapp/"],
+                     capture_output=True, text=True)
+assert res.stdout.strip() == ""
+print("NO _to_float OK")
+PY
+IMPORT OK
+parse_user_number OK
+WIZARDS OK
+NO _to_float OK
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$

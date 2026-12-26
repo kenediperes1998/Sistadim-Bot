@@ -1,0 +1,47 @@
+INSTRUKSI INTEGRASI LAPORAN DENGAN DATABASE transaksi.batch_summary
+====================================================================
+
+File laporan yang harus disesuaikan/diintegrasikan:
+1. komisi_report.py
+2. laporan_duedate.py
+3. pembayaran_report.py
+4. penagihan_report.py
+5. penjualan_report.py
+
+File acuan yang sudah sesuai dan tidak boleh diubah tanpa kesepakatan:
+- invoice_report.py
+- derivasi.py
+- derive_worker.py
+- invoice_service.py
+
+--------------------------------------------------------------------
+A. PERINTAH UMUM
+--------------------------------------------------------------------
+1. Jadikan tabel transaksi.batch_summary sebagai sumber data utama untuk seluruh laporan.
+2. Perlakukan invoice_report.py, derivasi.py, derive_worker.py, dan invoice_service.py yang sudah sesuai sebagai acuan kontrak data dan logika bisnis.
+3. Jangan mengubah invoice_report.py, derivasi.py, derive_worker.py, dan invoice_service.py kecuali benar-benar diperlukan dan disepakati.
+4. Samakan definisi kolom, tipe data, kunci join, filter periode, status, dan agregasi pada setiap file laporan dengan transaksi.batch_summary dan file acuan tersebut.
+5. Gunakan ulang fungsi, kelas, atau service dari derivasi.py, derive_worker.py, dan invoice_service.py; jangan menduplikasi logika derivasi di file laporan.
+6. Pastikan setiap file laporan hanya membaca, memfilter, mengagregasi, dan memformat data; jangan menghitung ulang nilai yang sudah diderivasi.
+7. Dokumentasikan mapping kolom dari transaksi.batch_summary ke setiap laporan.
+8. Tambahkan pengujian konsistensi angka antara setiap laporan dan invoice_report.py.
+9. Uji regresi untuk memastikan total, saldo, status, dan periode tetap sama setelah integrasi.
+
+--------------------------------------------------------------------
+B. PERINTAH PER FILE
+--------------------------------------------------------------------
+1. Sesuaikan agen_report.py agar mengambil data agen dari transaksi.batch_summary, menggunakan kunci agen_id yang sama dengan invoice_report.py, dan tidak menghitung ulang nilai yang sudah tersedia di derivasi.py.
+2. Sesuaikan komisi_report.py agar mengambil dasar komisi dari transaksi.batch_summary dan menggunakan logika komisi dari derivasi.py/derive_worker.py.
+3. Sesuaikan laporan_duedate.py agar menggunakan due_date dan status jatuh tempo yang konsisten dengan invoice_service.py dan invoice_report.py.
+4. Integrasikan pembayaran_report.py dengan transaksi.batch_summary melalui invoice_id, lalu samakan status pembayaran dengan invoice_service.py.
+5. Sesuaikan penagihan_report.py agar menggunakan data outstanding dan aging dari transaksi.batch_summary, serta samakan definisi penagihan dengan invoice_report.py.
+6. Sesuaikan pendapatan_report.py agar mengambil pendapatan dari transaksi.batch_summary dan menggunakan aturan pengakuan pendapatan dari derivasi.py.
+7. Sesuaikan piutang_report.py agar menghitung piutang dari transaksi.batch_summary dan memastikan saldo akhir sama dengan invoice_report.py.
+8. Sesuaikan penjualan_report.py agar mengambil data penjualan dari transaksi.batch_summary dan menyamakan definisi transaksi, periode, serta status dengan invoice_report.py.
+
+--------------------------------------------------------------------
+C. PERINTAH PENUTUP
+--------------------------------------------------------------------
+1. Jalankan validasi silang: total penjualan, pendapatan, piutang, pembayaran, komisi, dan penagihan harus konsisten dengan invoice_report.py.
+2. Perbaiki setiap selisih angka sampai tidak ada perbedaan yang tidak dijelaskan.
+3. Serahkan hasil integrasi beserta ringkasan mapping kolom, daftar perubahan, dan bukti pengujian.

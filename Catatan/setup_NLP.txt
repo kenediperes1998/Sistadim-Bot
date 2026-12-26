@@ -1,0 +1,52 @@
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -c "from src.config.settings import settings; \
+print('fuzzy=', settings.fuzzy_accept_threshold, \
+      'pattern=', settings.pattern_accept_threshold)"
+fuzzy= 0.72 pattern= 0.75
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ FUZZY_ACCEPT_THRESHOLD=0.60 PATTERN_ACCEPT_THRESHOLD=0.65 \
+python -c "from src.config.settings import settings; \
+print('fuzzy=', settings.fuzzy_accept_threshold, \
+      'pattern=', settings.pattern_accept_threshold)"
+fuzzy= 0.6 pattern= 0.65
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -c "
+from src.ai.nlu.pipeline import _build_default_fuzzy_matcher
+fm = _build_default_fuzzy_matcher()
+sumber file 
+1. src/config/settings.py
+2. src/ai/nlu/pipeline.py
+
+print('intents:', len(fm._map))
+print('total keywords:', sum(len(v) for v in fm._map.values()))
+"
+intents: 22
+total keywords: 141
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -c "
+from sqlalchemy import text
+from src.database.connection import pg_engine
+with pg_engine.begin() as c:
+    c.execute(text('''
+        INSERT INTO security.lexicon
+            (phrase, intent, confidence, source, is_active, language,
+             status)
+        VALUES ('cek stok gudang', 'laporan produksi',
+                0.99, 'CURATED', TRUE, 'id', 'APPROVED')
+        ON CONFLICT (phrase, intent, language) DO NOTHING
+    '''))
+from src.ai.nlu.lexicon_provider import LexiconProvider
+p = LexiconProvider(ttl_seconds=0)
+print('phrase ada di provider:', 'cek stok gudang' in p.keywords().get('laporan produksi', ()))
+"
+phrase ada di provider: True
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.verify_nlp_flexibility
+[OK  ] settings.fuzzy_accept_threshold exists · = 0.72
+[OK  ] settings.pattern_accept_threshold exists · = 0.75
+[OK  ] default fuzzy threshold = 0.72
+[OK  ] default pattern threshold = 0.75
+[OK  ] fuzzy matcher memuat seluruh intent statis · 19 intent
+[OK  ] phrase DB ada di fuzzy matcher · intent=invoice_jatuh_tempo phrase='saya mau laporan invoice jatuh tempo'
+[OK  ] pipeline._fuzzy_accept_threshold == settings
+[OK  ] pipeline._pattern_accept_threshold == settings
+
+SEMUA CEK LOLOS.
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ 
+
+

@@ -1,0 +1,11 @@
+# ChatBot-MPA ERP - Dependencies DEVELOPMENT & TEST
+# Install dengan: python -m pip install -r requirements-dev.txt
+# (mencakup seluruh requirements.txt runtime).
+
+-r requirements.txt
+
+httpx>=0.27,<1
+pytest
+pytest-asyncio
+openpyxl
+fakeredis>=2.20.0

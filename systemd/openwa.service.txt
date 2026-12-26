@@ -1,0 +1,20 @@
+[Unit]
+Description=OpenWA WhatsApp API
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Documents/OpenWA
+ExecStart=/usr/bin/node %h/Documents/OpenWA/dist/main
+Restart=always
+RestartSec=10
+Environment=NODE_ENV=production
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=PUPPETEER_EXECUTABLE_PATH=/usr/bin/google-chrome
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

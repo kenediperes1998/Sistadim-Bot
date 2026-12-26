@@ -1,0 +1,86 @@
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ grep -E '^(CLAUDE_API_KEY|CLAUDE_PRIMARY_NLU_ENABLED|CLAUDE_ASSISTANT_ENABLED|CLAUDE_MAX_HISTORY_TURNS|REDIS_ENABLED)=' .env
+CLAUDE_API_KEY=<YOUR_ANTHROPIC_API_KEY>
+REDIS_ENABLED=true
+CLAUDE_ASSISTANT_ENABLED=true
+CLAUDE_MAX_HISTORY_TURNS=8
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m py_compile \
+    src/whatsapp/command_handler.py \
+    src/config/settings.py \
+    src/ai/nlu/claude_nlu.py
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.verify_fluid_chat
+[1] CLAUDE_API_KEY set       : True
+    CLAUDE_PRIMARY_NLU_ENABLED: True
+    CLAUDE_ASSISTANT_ENABLED  : True
+[2] claude_max_history_turns : 8
+[4] Round-trip history len   : 5
+    turn#1: user: halo apa kabar
+    turn#2: assistant: Baik, ada yang bisa dibantu?
+    turn#3: user: produk apa saja yang ada
+    turn#4: assistant: Produk tersedia: ...
+    turn#5: user: yang mana yang terlaris
+[5] layer=claude_assistant intent=None conf=0.85 reply=True
+
+FAIL:
+  - claude_max_history_turns=8 < 10 (terlalu pendek).
+  - Konstanta Redis history tidak ditemukan: cannot import name '_HISTORY_REDIS_PREFIX' from 'src.whatsapp.command_handler' (/home/nitesane98/Documents/Sistadim-ERP/src/whatsapp/command_handler.py)
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ grep -n "_HISTORY_REDIS_PREFIX\|_HISTORY_REDIS_TTL_SECONDS" src/whatsapp/command_handler.py
+174:        _HISTORY_REDIS_TTL_SECONDS = 3600
+175:        _HISTORY_REDIS_PREFIX = "chatbot:conv:"
+559:                cached = client.get_sync(f"{_HISTORY_REDIS_PREFIX}{key}")
+597:                    f"{_HISTORY_REDIS_PREFIX}{key}",
+599:                    _HISTORY_REDIS_TTL_SECONDS,
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m py_compile src/whatsapp/command_handler.py
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ python -m scripts.verify_fluid_chat
+========================================================================
+VERIFY — Fluid Chat Interaction (fokus A, bukan general health)
+========================================================================
+
+[1] Konfigurasi Claude
+    claude_api_key                = <set>
+    claude_primary_nlu_enabled    = True
+    claude_assistant_enabled      = True
+    claude_nlg_enabled            = True
+  ✅ PASS  [1] config — Claude primary+assistant+NLG aktif
+
+[2] Panjang window history
+    claude_max_history_turns      = 8
+  ❌ FAIL  [2] history_length — 8 < 10 (percakapan panjang akan kehilangan konteks)
+
+[3] Konstanta Redis history
+  ❌ FAIL  [3] redis_constants — cannot import name '_HISTORY_REDIS_PREFIX' from 'src.whatsapp.command_handler' (/home/nitesane98/Documents/Sistadim-ERP/src/whatsapp/command_handler.py)
+
+[4] Round-trip _append/_get history
+    items tersimpan              = 5
+      turn#1: user      'halo apa kabar'
+      turn#2: assistant 'Baik, ada yang bisa dibantu?'
+      turn#3: user      'produk apa saja yang ada'
+      turn#4: assistant 'Produk tersedia: ...'
+      turn#5: user      'yang mana yang terlaris'
+  ✅ PASS  [4] roundtrip — 5 item tersimpan & berurutan
+
+[5] Entry-point append (Patch 4)
+    items history                = 1
+    user_turn '1' tercatat       = True
+  ✅ PASS  [5] append_order — user turn tercatat sebelum dispatch (jalur menu)
+
+[6] Assistant layer (Claude API call)
+    probe_text                    = 'Boleh ceritakan satu fakta menarik tentang gurita?'
+    layer                         = claude_assistant
+    intent                        = None
+    confidence                    = 0.95
+    has_assistant_reply           = True
+    assistant_reply (preview)     = 'Fakta menarik: Gurita punya 3 jantung dan darah berwarna biru! 🐙 Tapi saya di si'
+  ✅ PASS  [6] assistant_layer — layer=claude_assistant, reply terisi
+
+========================================================================
+HASIL: 2 masalah terdeteksi.
+
+Masalah:
+  1. claude_max_history_turns=8 < 10. Ubah CLAUDE_MAX_HISTORY_TURNS di .env (mis. 20) lalu restart.
+  2. Konstanta Redis history tidak ditemukan (cannot import name '_HISTORY_REDIS_PREFIX' from 'src.whatsapp.command_handler' (/home/nitesane98/Documents/Sistadim-ERP/src/whatsapp/command_handler.py)). Patch 1 (persistensi history) belum di-apply.
+
+Petunjuk tindakan (sesuai lokasi kegagalan):
+  - Naikkan CLAUDE_MAX_HISTORY_TURNS di .env (mis. 20) lalu restart.
+  - Apply Patch 1 (persistensi history + Redis) ke src/whatsapp/command_handler.py.
+========================================================================
+nitesane98@pantheon98:~/Documents/Sistadim-ERP$ 

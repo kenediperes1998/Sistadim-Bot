@@ -1,0 +1,142 @@
+REVISI LOGIKA PIUTANG BERJALAN
+Sumber struktur: Data Customer.xlsx (setara Data ACONG GROUP.xlsx)
+Nama customer dianonimkan: CUSTOMER A dan CUSTOMER B
+
+============================================================
+1. DEFINISI YANG BENAR
+============================================================
+Piutang per Invoice (H) =
+   total Jumlah Transaksi untuk satu batch 7 transaksi per customer.
+   H hanya terisi pada baris penutup batch: Nomor Urut Transaksi habis dibagi 7.
+
+Pembayaran (J) =
+   pembayaran manual yang dialokasikan ke invoice batch tersebut.
+   J diisi pada baris yang sama dengan H.
+
+Sisa Piutang per Invoice =
+   H - J
+
+Piutang Berjalan (PB) =
+   akumulasi Piutang per Invoice per customer
+   dikurangi akumulasi Pembayaran per customer.
+
+Rumus utama:
+PB customer = SUM(H semua invoice customer) - SUM(J semua pembayaran customer)
+
+Jangan menambahkan Jumlah Transaksi harian lagi ke PB jika H sudah
+diakumulasikan, karena H sudah merupakan penjumlahan Jumlah Transaksi batch.
+Jika PB dihitung dari H, maka F harian tidak boleh ditambahkan lagi.
+
+============================================================
+2. HUBUNGAN PEMBAYARAN, H, DAN PB
+============================================================
+Jika pembayaran masuk:
+- Pembayaran mengurangi Sisa Piutang per Invoice: Sisa = H - J.
+- Pembayaran juga mengurangi Piutang Berjalan.
+- PB tidak berkurang penuh jika pembayaran kurang dari H.
+
+Jika Sisa Piutang per Invoice = 0:
+- Invoice dinyatakan LUNAS.
+- Tetapi customer belum tentu reset jika PB customer masih > 0
+  karena masih ada invoice lain yang belum lunas.
+
+Jika Sisa Piutang per Invoice > 0:
+- Invoice KURANG BAYAR.
+- Sisa tersebut tetap menjadi bagian dari Piutang Berjalan.
+- PB = akumulasi H - akumulasi J, sehingga sisa invoice tetap tercermin di PB.
+
+Jika Sisa Piutang per Invoice < 0:
+- Invoice LEBIH BAYAR.
+- Kelebihan pembayaran menjadi saldo kredit customer.
+- PB dapat menjadi negatif, atau dipisahkan sebagai saldo lebih bayar
+  sesuai kebijakan.
+
+Contoh:
+H = Rp8.000.000
+J = Rp7.992.500
+Sisa = Rp7.500 → KURANG BAYAR
+PB customer = total H customer - total J customer
+Jika sebelumnya PB = Rp1.000.000, maka:
+PB baru = Rp1.000.000 + Rp8.000.000 - Rp7.992.500 = Rp1.007.500
+
+Jika kemudian J tambahan Rp7.500:
+Sisa = Rp0 → LUNAS
+PB baru = Rp1.007.500 - Rp7.500 = Rp1.000.000
+Belum reset karena PB customer masih Rp1.000.000.
+
+Reset siklus invoice hanya jika PB customer = 0.
+
+============================================================
+3. FORMULA PB BERBASIS AKUMULASI H
+============================================================
+Karena H hanya terisi pada baris penutup batch, PB diperbarui pada baris H:
+
+PB baris ini =
+   IF(H baris ini = "",
+      PB sebelumnya untuk customer yang sama,
+      PB sebelumnya untuk customer yang sama + H baris ini - N(J baris ini))
+
+Untuk baris pertama customer:
+PB = 0, lalu saat H pertama terbit:
+PB = H - J
+
+Untuk customer berbeda, PB dihitung terpisah.
+
+Contoh logika per customer:
+- Baris non-batch: PB diteruskan dari PB terakhir customer yang sama.
+- Baris batch/H terisi: PB = PB terakhir + H - J.
+- Jika PB = 0: customer LUNAS total dan siklus invoice di-reset.
+- Jika PB > 0: masih ada piutang berjalan.
+- Jika PB < 0: lebih bayar/kredit.
+
+============================================================
+4. CATATAN KHUSUS DATA ACONG GROUP.xlsx
+============================================================
+Di file, kolom Piutang Berjalan memakai pola harian:
+PB = Jumlah Transaksi harian + PB sebelumnya - Pembayaran
+
+Pola ini ekuivalen dengan:
+PB = akumulasi Piutang per Invoice - akumulasi Pembayaran
+pada baris batch, karena:
+Piutang per Invoice = SUM Jumlah Transaksi dalam 7 transaksi.
+
+Maka pilih salah satu, jangan campur:
+A. PB berbasis H:
+   PB = PB sebelumnya + H - J pada baris invoice.
+   Jumlah Transaksi harian tidak ditambahkan lagi.
+
+B. PB berbasis F harian seperti file:
+   PB = PB sebelumnya + F harian - J.
+   H hanya menjadi dokumen invoice dan tidak ditambahkan lagi ke PB.
+
+Karena requirement menyatakan PB adalah akumulasi Piutang per Invoice,
+gunakan opsi A. Jika ingin tampilan harian seperti file, gunakan opsi B,
+tetapi hasil akhir pada baris batch harus sama.
+
+============================================================
+5. RESET
+============================================================
+Reset siklus invoice dilakukan jika:
+PB customer = 0
+
+Bukan hanya karena satu invoice LUNAS.
+Jika satu invoice LUNAS tetapi PB customer > 0, siklus belum reset.
+
+Saat PB = 0:
+- Customer LUNAS total.
+- Nomor Urut Transaksi di-reset ke 1 untuk transaksi berikutnya.
+- Invoice baru terbentuk setelah 7 transaksi baru sejak reset.
+- Tanggal Terbit Invoice = tanggal transaksi baris terakhir batch baru.
+- Tanggal Jatuh Tempo = Tanggal Terbit Invoice + 7 hari.
+
+============================================================
+6. KESIMPULAN
+============================================================
+- Piutang per Invoice = nilai invoice batch 7 transaksi.
+- Sisa Piutang per Invoice = Piutang per Invoice - Pembayaran.
+- Piutang Berjalan = akumulasi Piutang per Invoice - akumulasi Pembayaran
+  per customer.
+- Pembayaran kurang membuat invoice KURANG BAYAR dan sisa tetap masuk PB.
+- Pembayaran pas membuat invoice LUNAS, tetapi reset hanya jika PB = 0.
+- Jangan double counting antara Jumlah Transaksi harian dan Piutang per Invoice.
+- CUSTOMER A dan CUSTOMER B dihitung terpisah.

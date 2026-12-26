@@ -1,0 +1,7 @@
+1. sentralisasi pencarian data di query_filter.py
+2. klarifikasi handle error dengan strategi Format Nomor / Kode Singkat (Numbered Menu)
+3. sentralisasi database ke postgresql
+4. Refactor file query_filter.py
+5. Refactor file command_handler.py
+6. audit src/service
+7. audit src/report

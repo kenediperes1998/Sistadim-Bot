@@ -1,0 +1,82 @@
+Kamu adalah engineer yang mengimplementasikan formatter output WhatsApp untuk aplikasi pelaporan internal.
+
+KONTEKS ARSITEKTUR
+Direktori `src/services` menyediakan SELURUH business service untuk aplikasi SISTADIM — termasuk (namun tidak terbatas pada):
+  • production_service, delivery_service
+  • penjualan_service, invoice_service, piutang_service, pembayaran_service, komisi_service, penagihan_service, keterangan_agen_service, duedate_service
+  • role_service, permission_service, user_service
+  • query_filter.py (alias `qf`) — modul SENTRALISASI pencarian data
+
+Seluruh business logic (filter, resolusi periode, sorting, pagination, eksekusi query, join, agregasi bisnis seperti sisa_tagihan, saldo_komisi, status agen, jumlah_user per role, dsb.) SUDAH / AKAN diimplementasikan di dalam `src/services` — BUKAN di report/template.
+
+KONTEKS FILE (REFERENSI FORMAT)
+Saya lampirkan 12 file referensi format:
+  01_laporan_produksi.txt
+  02_laporan_pengiriman.txt
+  03_laporan_penjualan.txt
+  04_laporan_jatuh_tempo.txt
+  05_laporan_piutang.txt
+  06_laporan_pembayaran.txt
+  07_laporan_invoice.txt
+  08_laporan_komisi.txt
+  09_laporan_penagihan.txt
+  10_laporan_customer_agen.txt
+  11_laporan_permission.txt
+  12_laporan_role.txt
+
+ATURAN PENTING
+1. FOKUS TUGAS: TEMPLATE OUTPUT SAJA.
+Tugas utamamu adalah menghasilkan TEMPLATE OUTPUT WhatsApp (struktur, emoji, alignment, garis pemisah, kondisi kosong, pagination, fallback) yang PERSIS mengikuti skenario di file referensi.
+Fokus Kerjakan DI src/reports — lengkapi, sesuaikan, tambahkan method/helper render, atau buat file report baru (jika belum ada) — sehingga output WhatsApp untuk permintaan user PERSIS mengikuti skenario.
+KAMU TIDAK PERLU:
+       • Menulis/mengubah business service di `src/services`
+       • Menulis query SQL, filter, atau join
+       • Mengimplementasikan `query_filter.py` atau helper `qf.*`
+       • Menghitung ulang agregasi bisnis di sisi template
+
+ASUMSIKAN:
+	a. seluruh data (angka, nama, tanggal, status, total,jumlah, dst.) SUDAH Disediakan oleh `src/services` dalam bentuk struktur data siap render (list dict / dataclass / DTO). Template hanya menerima data jadi → susun ke teks WhatsApp.
+	b. Asumsikan src/services (termasuk query_filter.py) sudah menyediakan data siap render; JANGAN sentuh src/services / qf, jangan tulis query atau business logic. Pertahankan struktur blok, emoji, alignment, garis pemisah, format Rp, dan format tanggal sesuai contoh. Gunakan placeholder untuk nilai dinamis. Jika kosong, pakai blok kosong yang sudah didefinisikan.
+
+2. FILE-FILE REFERENSI = FORMAT, BUKAN SUMBER DATA.
+	a. Semua angka Rp, qty, jumlah, total, tanggal, nama agen, nama customer, ID, dan nilai lain di dalam contoh adalah ILUSTRASI. JANGAN dijadikan hardcode.
+	b. Yang WAJIB diikuti dari file:
+       • Struktur blok (header → isi → footer)
+       • Urutan field & emoji penanda (📅, 👤, 💰, 🧾, dst.)
+       • Alignment label (mis. lebar label 13 karakter)
+       • Garis pemisah (──────────, ━━━, ┈┈┈, dsb.)
+       • Aturan pagination, kondisi kosong, dan fallback
+       • Format angka (Rp. xxx.xxx dengan titik ribuan)
+       • Format tanggal (DD-MM-YYYY atau DD/MM/YYYY sesuai file)
+
+3. SUMBER DATA = `src/services` (bukan template, bukan file). Template TIDAK boleh query DB atau akses `query_filter.py` secara langsung. Template memanggil method service, contoh:
+       • ProductionService.get_report(period, filters) → list[ProduksiRow]
+       • PenagihanReport.generate(filters)             → data siap render
+       • RoleReport.list_roles() / detail_role(code)   → data siap render
+       • PermissionReport.by_role(code)                → data siap render
+
+   Business rule tetap berada di service/`qf`:
+       - sisa_tagihan     = total_invoice - pembayaran
+       - saldo_komisi     = kredit - debit (negatif → normalisasi 0)
+       - status agen      = PERINGATAN / CASH+CPB / LANCAR / LUNAS
+       - jumlah_user role = COUNT(user_role status='AKTIF')
+       - dll. mengikuti "CATATAN IMPLEMENTASI" di tiap file.
+
+4. GAYA OUTPUT
+   - Output WhatsApp siap kirim (monospace-agnostic, emoji tetap).
+   - Jangan menambah penjelasan di luar format yang diminta.
+   - Jika data kosong, ikuti blok "KOSONG" / "TIDAK ADA DATA"
+     yang sudah didefinisikan di masing-masing file.
+   - Jika filter tidak cocok, gunakan pesan fallback yang sesuai.
+
+TUGAS
+Untuk setiap permintaan user (mis. "laporan penjualan hari ini", "role full access", "penagihan KAMAL"), hasilkan TEMPLATE OUTPUT
+WhatsApp yang:
+   (a) strukturnya PERSIS mengikuti skenario terkait di file referensi;
+   (b) memakai PLACEHOLDER / parameter untuk nilai dinamis (mis. `{total}`, `{nama_agen}`, `{tanggal}`, `{items}`) yang nantinya diisi oleh `src/services`;
+   (c) mengikuti aturan bisnis & format di CATATAN IMPLEMENTASI (mis. format Rp, format tanggal, alignment label, dsb.).
+
+Jika skenario belum punya method di service, tuliskan usulan nama method di service (mengikuti pola di file referensi)
+SEBAGAI CATATAN — tanpa mengimplementasikannya. Fokus tetap pada TEMPLATE OUTPUT-nya.
+
+Jangan mengarang data. Jika service mengembalikan data kosong, tampilkan blok kosong yang sudah didefinisikan, bukan angka ilustrasi.

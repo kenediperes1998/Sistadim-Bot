@@ -1,0 +1,553 @@
+================================================================================
+DAFTAR KEYWORD YANG DIDUKUNG SISTEM — CHATBOT-MPA / SISTADIM ERP
+================================================================================
+Update    : 2026-10-20
+Sumber    : codebase (db + static)
+Cakupan   : seluruh keyword yang aktif di pipeline (L1-L4 + report + DB)
+
+Catatan:
+  - Keyword dikelompokkan per kategori.
+  - Sumber tiap kelompok ditandai: [DB] = tersimpan di PostgreSQL,
+    [STATIC] = hardcoded di codebase, [LEXICON] = runtime learning.
+  - Beberapa keyword muncul di lebih dari satu kelompok (kontekstual).
+================================================================================
+
+
+================================================================================
+1. SAPAAN & NAVIGASI
+================================================================================
+Sumber: [STATIC] src/ai/nlu/normalizer.py + lexicon.py + command_handler.py
+
+1.1 GREETING (sapaan)
+--------------------------------------------------------------------------------
+  halo            hallo           hai             hei
+  hi              hello           pagi            siang
+  sore            malam
+  selamat pagi    selamat siang   selamat sore    selamat malam
+  assalamualaikum                 salam
+
+1.2 NAVIGASI MENU
+--------------------------------------------------------------------------------
+  menu                    menu utama
+  bantuan                 help
+  cara menggunakan        logout / keluar / log out / sign out
+  batal / cancel          kembali / back
+  0                       (back to menu)
+
+1.3 IDENTITAS USER
+--------------------------------------------------------------------------------
+  siapa saya              role saya
+  permission saya         permissions saya
+  jabatan saya            hak akses saya
+  identitas saya
+
+
+================================================================================
+2. TRIGGER KLARIFIKASI (penyebab menu "Apakah maksud Anda?")
+================================================================================
+Sumber: [DB] security.intent_trigger (12 baris, seeded dari
+        src/whatsapp/klarifikasi.py::KLARIFIKASI_TRIGGERS)
+
+  faktur          invoice         produksi        pengiriman
+  komisi          pembayaran      agen            customer
+  piutang         batch           jatuh tempo     saldo
+
+Aturan:
+  - Trigger aktif hanya jika pesan HANYA mengandung kata di atas
+    (tanpa prefix: laporan/input/lihat/cetak/export/detail/dll.)
+    dan tanpa penanda periode/status.
+  - Contoh: "invoice" → klarifikasi; "laporan invoice" → tidak.
+  - "0" / "batal" / "kembali" / "menu" pada state klarifikasi
+    mengembalikan ke menu utama.
+
+
+================================================================================
+3. MODE / PARAMETER_TYPE (via qf.find_parameter + DB parameter_grammar)
+================================================================================
+Sumber: [STATIC] src/services/query_filter.py::find_parameter
+        [DB]     security.parameter_grammar (58 baris)
+
+3.1 PERIODE
+--------------------------------------------------------------------------------
+  hari ini / today            kemarin / kemaren / yesterday
+  sekarang / saat ini         DD-MM-YYYY
+  DD/MM/YYYY                  "DD Bulan YYYY" (mis. 15 Oktober 2026)
+  tanggal DD                  bulan MM-YYYY
+  bulan ini / this month      bulan lalu / bulan kemarin
+  tahun YYYY                  tahun ini / tahun lalu
+  N hari terakhir             N hari ke depan
+  tanggal DD s/d DD           DD-MM-YYYY s/d DD-MM-YYYY
+  "tanggal 1 sampai dengan tanggal 31"
+
+3.2 PENJUALAN
+--------------------------------------------------------------------------------
+  ringkasan penjualan / summary penjualan / total penjualan
+  top N penjualan / penjualan terbesar / N penjualan terbesar
+  rekap penjualan per agen
+  rekap penjualan per tanggal / penjualan harian
+  rekap penjualan per produk
+  daftar agen penjualan / agen yang pernah transaksi
+  agen kosong / agen tanpa penjualan / agen belum ada penjualan
+  bandingkan penjualan / penjualan naik atau turun
+  batch penjualan N / info batch penjualan <nama>
+
+3.3 PIUTANG
+--------------------------------------------------------------------------------
+  laporan piutang / piutang
+  piutang <nama agen> / piutang agen <nama>
+  total piutang semua agen / ringkasan piutang
+  piutang semua agen / piutang compact / piutang list
+  piutang snapshot / daftar piutang
+
+3.4 INVOICE
+--------------------------------------------------------------------------------
+  invoice jatuh tempo / invoice due / faktur jatuh tempo
+  invoice outstanding / invoice belum lunas / invoice belum dibayar
+  invoice hari ini / invoice jatuh tempo hari ini
+  invoice N hari / invoice minggu ini / invoice 7 hari
+  invoice bulan ini / invoice jatuh tempo bulan ini
+  invoice tanpa jatuh tempo / invoice belum ada jatuh tempo
+  ringkasan invoice / summary invoice / total invoice
+  invoice per status <X> / invoice status <X>
+  invoice per batch N / invoice batch N
+  invoice per warna <warna> / invoice <warna>
+  invoice terbaru / N invoice terakhir / 5 invoice terbaru
+  invoice belum ada pembayaran / invoice belum dibayar sama sekali
+  invoice sudah dibayar / invoice lunas
+  bandingkan invoice
+  invoice overdue / invoice lewat jatuh tempo
+  invoice terbesar / top N invoice
+  invoice per color / invoice by color
+
+3.5 PEMBAYARAN
+--------------------------------------------------------------------------------
+  laporan pembayaran <nama>   detail pembayaran <nama>
+  riwayat pembayaran <nama>   pembayaran <nama>
+  total pembayaran / ringkasan pembayaran
+  daftar pembayaran / list pembayaran
+  pembayaran masuk hari ini / berapa pembayaran masuk hari ini
+  pembayaran bulan ini / rekap pembayaran <bulan>
+  pembayaran terbesar / pembayaran terbesar hari ini
+  agen belum bayar / siapa agen yang belum bayar
+  total pembayaran per agen   total pembayaran semua agen
+  pembayaran invoice INV/<kode>/<seq>
+  rekap pembayaran per tanggal / pembayaran 01-10 s/d 16-10
+
+3.6 PENAGIHAN
+--------------------------------------------------------------------------------
+  laporan penagihan <nama>    penagihan <nama>
+  penagihan overdue / tagihan lewat jatuh tempo
+  penagihan hari ini          penagihan minggu ini
+  penagihan N hari ke depan   penagihan bulan ini
+  penagihan batch N
+  penagihan warna <warna>     penagihan hijau/pink/biru
+  penagihan prioritas / tagihan prioritas
+  penagihan tanpa jatuh tempo
+  penagihan dengan catatan
+  penagihan sudah dibayar sebagian
+  penagihan belum dibayar / penagihan nol pembayaran
+  penagihan sudah diingatkan   penagihan belum diingatkan
+  validasi sisa tagihan / cek sisa tagihan
+  penagihan sudah lunas
+  bandingkan penagihan
+
+3.7 KOMISI
+--------------------------------------------------------------------------------
+  laporan komisi / komisi
+  komisi <nama agen> / laporan komisi <nama>
+  komisi toko jaya / komisi customer <nama>
+  komisi belum cair / daftar komisi belum cair
+  komisi sudah cair / komisi lunas
+  komisi semua / komisi semua agen
+  komisi saldo minimal N / komisi saldo maksimal N
+  komisi saldo N sampai M
+  top N saldo komisi / saldo komisi terbesar
+  top N komisi / komisi terbesar
+  komisi per agen / rekap komisi per agen
+  komisi per customer / rekap komisi customer
+  komisi per agen dan customer
+  komisi per tanggal / rekap komisi harian
+  bandingkan komisi / perbandingan komisi
+  komisi rate RpN / komisi rate N
+  detail komisi <nama> / riwayat komisi <nama>
+  komisi belum dibayar / komisi nol kredit
+  komisi sudah dibayar / komisi paid
+  validasi saldo komisi / cek saldo komisi
+  ringkasan komisi / summary komisi
+  total debit komisi / total kredit komisi / total saldo komisi
+  komisi bulan ini / komisi <nama bulan>
+  download excel komisi / export csv komisi
+  kirim rekap komisi / reminder komisi
+
+3.8 PRODUKSI
+--------------------------------------------------------------------------------
+  per shift / hari ini per shift / kemarin per shift
+  per produk / hari ini per produk / kemarin per produk
+  shift N / S<N>
+  mesin M<N> / mesin N
+  tanggal DD / day DD
+
+3.9 KETERANGAN AGEN
+--------------------------------------------------------------------------------
+  laporan keterangan / keterangan agen / status agen
+  agen peringatan / keterangan peringatan
+  agen lancar / keterangan lancar
+  agen cash cpb / keterangan cash cpb
+  agen tunggakan / agen ada tunggakan
+  agen lewat jatuh tempo / agen overdue 3 hari
+  ringkasan keterangan / summary peringatan
+  rekap keterangan / keterangan per status
+  agen invoice baru belum lunas
+  agen cash naik peringatan
+  agen tanpa tunggakan / agen bersih
+  kirim reminder keterangan / kirim peringatan agen
+  kirim rekap keterangan / reminder keterangan
+  keterangan agen per termin
+  keterangan agen warna <warna>
+  top tunggakan agen / agen tunggakan terbesar
+  bandingkan keterangan
+  detail keterangan <nama> / keterangan agen <nama>
+
+3.10 CUSTOM (ditambahkan via Opsi A di Testing/fix_laporan_invoice.py)
+--------------------------------------------------------------------------------
+  laporan invoice                              → outstanding (compact)
+  laporan faktur                               → outstanding (compact)
+  laporan invoice agen <nama>                  → detail outstanding agen
+  laporan faktur agen <nama>                   → detail outstanding agen
+  laporan invoice customer <nama>              → detail outstanding customer
+  laporan invoice pelanggan <nama>             → detail outstanding pelanggan
+
+
+================================================================================
+4. FILTER KEYS (via qf.find_filters + DB filter_grammar)
+================================================================================
+Sumber: [STATIC] src/services/query_filter.py::_regex_parse_nlq
+        [DB]     security.filter_grammar (8 baris)
+
+4.1 IDENTITAS
+--------------------------------------------------------------------------------
+  agen <nama>              customer <nama>
+  pelanggan <nama>         sheet <nama>
+  sub agen <nama>          sales <nama>
+
+4.2 PRODUK
+--------------------------------------------------------------------------------
+  produk <nama>            barang <nama>
+  nama produk <nama>
+
+4.3 KENDARAAN
+--------------------------------------------------------------------------------
+  mobil <plat>             kendaraan <plat>
+  nomor mobil <plat>       no mobil <plat>
+  supir <nama>             driver <nama>
+  supir/kenek <nama>
+
+4.4 OPERASIONAL
+--------------------------------------------------------------------------------
+  shift <N>                mesin M<N>
+  ambil                    kirim
+  ambil/kirim <ambil|kirim>
+
+4.5 STATUS
+--------------------------------------------------------------------------------
+  status <X>               status invoice <X>
+  status transaksi <X>     status piutang <X>
+  status komisi <X>        lunas
+  belum lunas              belum dibayar
+  sudah dibayar            sudah lunas
+  overdue                  pending
+  tertunda                 peringatan
+  lancar                   cash
+  cpb
+
+4.6 BOOLEAN
+--------------------------------------------------------------------------------
+  belum lunas / unpaid
+  belum dibayar / no_payment / belum ada pembayaran
+  sudah dibayar / has_payment
+  dengan catatan / ada catatan / punya catatan
+  tanpa catatan / tidak ada catatan
+  sudah dikirim reminder / sudah direminder / reminder terkirim
+  belum dikirim reminder / belum direminder
+  sudah diingatkan / belum diingatkan
+  tanpa jatuh tempo / belum ada jatuh tempo
+  dengan jatuh tempo / ada jatuh tempo / sudah ada jatuh tempo
+  sudah dibayar sebagian / dibayar sebagian / partially paid
+  bayar sebagian
+
+4.7 NUMERIK / RENTANG
+--------------------------------------------------------------------------------
+  di atas N / lebih dari N / min N / minimal N / > N
+  di bawah N / kurang dari N / max N / maksimal N / < N
+  min piutang N / max piutang N
+  min outstanding N / max outstanding N
+  min pembayaran N / max pembayaran N
+  min total invoice N / max total invoice N
+  min saldo N / max saldo N
+  min sisa piutang N / max sisa piutang N
+  N sampai M
+
+4.8 WARNA
+--------------------------------------------------------------------------------
+  warna hijau              warna pink
+  warna biru               warna merah
+  warna kuning             warna orange
+  warna ungu
+
+4.9 BATCH
+--------------------------------------------------------------------------------
+  batch N / batch_id <id> / batch seq N
+
+4.10 DOKUMEN
+--------------------------------------------------------------------------------
+  invoice <id> / no_inv INV/<kode>/<seq>
+  record <id> / record_id <sheet>:<row>
+
+4.11 SORTING
+--------------------------------------------------------------------------------
+  urutkan berdasarkan tanggal / sort tanggal
+  urutkan berdasarkan piutang / sort piutang
+  urutkan berdasarkan total / sort total
+  urutkan berdasarkan sisa / sort sisa tagihan
+  asc / ascending / menaik / kecil ke besar
+  desc / descending / menurun / besar ke kecil
+
+4.12 PAGINATION
+--------------------------------------------------------------------------------
+  halaman N / page N
+  N per halaman
+  lanjut / next / halaman berikutnya
+
+
+================================================================================
+5. REPORT PREFIX (menu laporan)
+================================================================================
+Sumber: [STATIC] src/config/constants.py + command_handler.py
+
+  laporan penjualan         laporan pengiriman
+  laporan produksi          laporan piutang
+  laporan invoice           laporan komisi
+  laporan pembayaran        laporan riject / laporan reject
+  laporan cctv              laporan audit / laporan audit log
+  laporan penagihan         laporan keterangan
+  invoice report            list belum pembayaran
+  invoice jatuh tempo       invoice due
+  faktur                    faktur jatuh tempo
+
+
+================================================================================
+6. INPUT / CRUD (menu operasional)
+================================================================================
+Sumber: [STATIC] command_handler.py + wizards/*
+
+6.1 INPUT WIZARD
+--------------------------------------------------------------------------------
+  input produksi           input data produksi
+  input penjualan          input data penjualan
+  input pengiriman         input data pengiriman
+  input cctv               input validasi cctv
+  input pembayaran         input invoice
+  input komisi             pencairan komisi
+  input riject             input reject / catat riject
+  input invoice            pembuatan invoice / terbitkan invoice
+                           buat invoice / buat faktur / terbitkan faktur
+                           pembuatan faktur
+
+6.2 CRUD GENERIK
+--------------------------------------------------------------------------------
+  create / tambah / tambahkan / buat / buatkan / add / create
+  read / lihat / cari / view / baca / daftar / list
+  update / ubah / edit / perbarui / perbaharui
+  delete / hapus / hapuskan / remove / buang
+  kelola data / hapus data
+  menu crud / crud
+
+
+================================================================================
+7. SINONIM KANONIK
+================================================================================
+Sumber: [DB] security.intent_synonym (49 baris)
+
+7.1 INVOICE
+--------------------------------------------------------------------------------
+  invoice ↔ faktur ↔ nota ↔ tagihan ↔ bill ↔ kwitansi
+
+7.2 PENJUALAN
+--------------------------------------------------------------------------------
+  penjualan ↔ sales ↔ transaksi ↔ trx
+
+7.3 PENGIRIMAN
+--------------------------------------------------------------------------------
+  pengiriman ↔ delivery ↔ kirim
+
+7.4 PRODUKSI
+--------------------------------------------------------------------------------
+  produksi ↔ production ↔ pabrik
+
+7.5 PIUTANG
+--------------------------------------------------------------------------------
+  piutang ↔ receivable ↔ outstanding ↔ penerimaan ↔ pendapatan
+
+7.6 PEMBAYARAN
+--------------------------------------------------------------------------------
+  pembayaran ↔ payment ↔ pelunasan
+
+7.7 KOMISI
+--------------------------------------------------------------------------------
+  komisi ↔ commission ↔ fee
+
+7.8 RIJEct / REJECT
+--------------------------------------------------------------------------------
+  riject ↔ reject ↔ retur ↔ pengembalian
+
+7.9 CCTV
+--------------------------------------------------------------------------------
+  cctv ↔ kamera ↔ validasi
+
+7.10 KETERANGAN AGEN
+--------------------------------------------------------------------------------
+  keterangan agen / status agen / agen peringatan
+
+
+================================================================================
+8. SINGKATAN WHATSAPP (L1 Normalizer)
+================================================================================
+Sumber: [STATIC] src/ai/nlu/lexicon.py::ABBREVIATIONS
+
+8.1 WAKTU
+--------------------------------------------------------------------------------
+  kmrn, kmrin, kemaren   → kemarin
+  bsk, bsok             → besok
+  hr                    → hari
+  hrs                   → harus
+  tgl, tgal, tgll       → tanggal
+  bln                   → bulan
+  thn, thun             → tahun
+  mgg, mgu              → minggu
+  skrg, skrang, skr     → sekarang
+  td, tdi               → tadi
+  dpn, dpan             → depan
+  blkg                  → belakang
+
+8.2 TANYA
+--------------------------------------------------------------------------------
+  brp, brpa, brapa      → berapa
+  bnyk                  → banyak
+  gmn, gimana, bgmn     → bagaimana
+  knp, kpn              → kenapa / kapan
+  dmn, dimn             → dimana
+  jd, jdnya, jdny       → jadi / jadinya
+
+8.3 NEGASI
+--------------------------------------------------------------------------------
+  tdk, gak, ga, gk      → tidak
+  engga, enggak, nggak, ngga → tidak
+  blm, blom             → belum
+
+8.4 MODAL
+--------------------------------------------------------------------------------
+  udh, sdh, dah, udah    → sudah
+  bs, bsa               → bisa
+  pgn, pengen, pngn     → ingin
+
+8.5 KATA HUBUNG
+--------------------------------------------------------------------------------
+  yg                    → yang
+  dg, dgn               → dengan
+  utk, untk             → untuk
+  dri, dr               → dari
+  krn, karna            → karena
+  spt, sperti           → seperti
+
+8.6 OBJEK
+--------------------------------------------------------------------------------
+  no, nmr, nomer, no.   → nomor
+  tsb                   → tersebut
+  inv                   → invoice
+  fkt, faktur           → faktur
+  cust                  → customer
+  plg, pelanggan        → pelanggan
+  prod, prdk           → produk
+  trx, trns             → transaksi
+
+8.7 PANGGILAN
+--------------------------------------------------------------------------------
+  sy, aq, gue, gw       → saya
+  km, kmu, lu, lo       → kamu
+
+
+================================================================================
+9. ANGKAR INFORMAL (L1)
+================================================================================
+Sumber: [STATIC] src/ai/nlu/lexicon.py::NUMBER_WORDS + SUFFIX_MULTIPLIER
+
+9.1 KATA BILANGAN
+--------------------------------------------------------------------------------
+  satu, dua, tiga, empat, lima, enam, tujuh, delapan, sembilan,
+  sepuluh, sebelas, dua belas, lima belas, dua puluh, tiga puluh,
+  lima puluh, seratus, dua ratus, lima ratus, seribu, dua ribu,
+  lima ribu, sepuluh ribu, seratus ribu, sejuta, satu juta
+
+9.2 SUFFIX MULTIPLIER
+--------------------------------------------------------------------------------
+  rb, ribu, k           → ×1.000
+  jt, juta, mio         → ×1.000.000
+  m, miliar, b          → ×1.000.000.000
+
+Contoh: "5jt" = 5.000.000 ; "2,5 juta" = 2.500.000 ; "500rb" = 500.000
+
+
+================================================================================
+10. RINGKASAN SUMBER KEYWORD
+================================================================================
+
+  [DB]      security.parameter_grammar    58 baris
+  [DB]      security.filter_grammar        8 baris
+  [DB]      security.intent_trigger       12 baris
+  [DB]      security.intent_synonym       49 baris
+  [DB]      security.intent               85 baris
+  [DB]      security.intent_command       64 baris
+  [DB]      security.lexicon               4 baris (APPROVED)
+  [DB]      security.intent_pattern      121 baris (dinamis)
+
+  [STATIC]  src/ai/nlu/lexicon.py          (INTENT_KEYWORDS,
+                                            ABBREVIATIONS,
+                                            NUMBER_WORDS,
+                                            SUFFIX_MULTIPLIER,
+                                            RELATIVE_DATES,
+                                            GREETING_PREFIXES)
+  [STATIC]  src/ai/nlu/normalizer.py       (bilateral regex)
+  [STATIC]  src/services/query_filter.py   (_regex_parse_nlq,
+                                            find_parameter,
+                                            find_filters)
+  [STATIC]  src/whatsapp/klarifikasi.py    (KLARIFIKASI_TRIGGERS,
+                                            KLARIFIKASI_REGISTRY)
+  [STATIC]  src/config/constants.py        (SUPPORTED_COMMANDS)
+
+
+================================================================================
+CATATAN PENGELOLAAN
+================================================================================
+1. Menambah keyword baru:
+   - Sinonim tunggal (1 frasa → 1 intent):
+       python -m scripts.db.intent_admin add-synonym "frasa baru" <intent_key>
+   - Grammar regex untuk parameter:
+       python -m scripts.db.intent_admin add-command ...
+   - Grammar regex untuk filter:
+       python -m scripts.db.intent_admin add-scenario <filter_key> "<pattern>"
+   - Setelah DB berubah: cache di-reset otomatis atau TTL 300s.
+
+2. Untuk melihat isi DB terkini:
+       python -m Testing.audit_intent_vs_list_chat
+       python -m Testing.audit_intent_v2
+
+3. Untuk melihat isi satu tabel:
+       psql -c "SELECT * FROM security.parameter_grammar ORDER BY parameter_type;"
+       psql -c "SELECT * FROM security.intent_synonym ORDER BY canonical_intent;"
+       psql -c "SELECT * FROM security.intent_trigger ORDER BY priority;"
+
+4. Keyword statis (qf.py, lexicon.py) TIDAK bisa diubah via DB —
+   memerlukan perubahan codebase.
+================================================================================
+SELESAI
+================================================================================

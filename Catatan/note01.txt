@@ -1,0 +1,86 @@
+A.2.1 Duplikasi Sumber Kebenaran Intent
+Codebase memiliki DUA tempat yang mendefinisikan "intent apa yang sah":
+
+src/ai/response_validator.py::_INTENT_SPEC — 30 entry (single source untuk schema Claude & command string).
+
+src/whatsapp/command_handler.py::_execute_nlu_result::_report_map — 11 entry (subset).
+
+_report_map adalah subset dari _INTENT_SPEC — terverifikasi dari perbandingan baris demi baris:
+
+_INTENT_SPEC (30): mencakup laporan, input wizard, CRUD, menu, informational.
+
+_report_map (11): hanya laporan yang punya Report class.
+
+Implikasi: menambah intent baru butuh DUA perubahan kode (validator + handler), dan perubahan harus deploy ulang.
+
+
+Bagian E — Catatan Skenario yang Belum Terselesaikan (Data Kurang)
+Skenario berikut di List_chat.txt belum dapat diselesaikan penuh hanya dengan patch ini (memerlukan data tambahan — saya tidak mengarang data):
+
+03-15 "penjualan KAMAL bulan ini" — perlu pola "penjualan <name> <period>" di qf.find_parameter dan perubahan struktur data antara parameter (nama) dan parameter_type (bulan). Perlu keputusan struktur baru.
+
+03-12 "penjualan es kristal" — memerlukan product catalog runtime (tidak tersedia di query_filter). Butuh data katalog dari ProductService.list_products().
+
+03-16 "agen yang pernah transaksi" — tidak ada kata kunci pemicu; perlu menambahkan mode daftar_agen tanpa prefix "rekap"/"daftar".
+
+04-6 "invoice overdue" — format saat ini dari overdue_only() memakai _render_simple_list (label "Snapshot: ..."), sedangkan reference 04-6 memakai format compact ("📅 Sudah Lewat Jatuh Tempo"). Perubahan format tidak termasuk scope recognition.
+
+01-13..01-16 (laporan bulanan/tahunan, produksi bulan ini) — ProductionReport.generate() sengaja mengembalikan INFO ("memerlukan agregasi kalender sheet C") — bukan bug, merupakan keterbatasan yang sudah didokumentasikan di source. Perlu data teragregasi dari DeriveWorker agar bisa dirender per bulan.
+
+B.1 Temuan Bug Kritis — _dispatch_chat_scenario Tidak Meneruskan parameter_type
+File: src/whatsapp/command_handler.py (method _dispatch_chat_scenario)
+# BEFORE (BUG)
+invoked = spec.invoke(
+    raw_text=raw,
+    parameter=param,
+    parameter_type=None,          # ← selalu None
+    filters=filters,
+)
+Dampak: Untuk intent_command dengan handler_method='generate' (mis. today_shift, rekap_agen, summary, komisi_unpaid_compact), CommandSpec.invoke() memanggil:
+if self.handler_method == "generate":
+    return method(parameter, parameter_type, filters=filters or {})
+# → generate(param, None, filters=...)  →  report default ke "today"
+Akhirnya ProductionReport.generate(None, None) default ke "Hari Ini", padahal user minta "Per Shift", sehingga filter shift tidak pernah sampai ke report. Semua skenario DB-driven berbasis generate menjadi tidak akurat.
+Fix:
+# AFTER (FIX)
+invoked = spec.invoke(
+    raw_text=raw,
+    parameter=param,
+    parameter_type=ptype,         # ← teruskan ptype
+    filters=filters,
+)
+Alasan aman: CommandSpec.invoke() mengabaikan parameter_type untuk semua handler_method selain 'generate' (lihat intent_registry.py baris ~126-143), sehingga fix ini additive dan tidak merusak due_summary, top_invoices, priority, dll.
+
+B.2 Temuan: Whitelist _SAFE_METHODS_BY_CLASS Tidak Mencakup Banyak Skenario
+File: src/services/intent_registry.py
+
+Method berikut belum ada di _SAFE_METHODS_BY_CLASS untuk ProductionReport, DeliveryReport, PenjualanReport, PiutangReport, PembayaranReport, KomisiReport:
+
+summary, top, rekap_agen, rekap_tanggal, rekap_produk, daftar_agen,
+agen_kosong, compare, batch, komisi, komisi_bulan, komisi_rekap,
+today_total, month_total, unpaid_agents, per_agent, compact,
+rekap_tanggal, invoice, komisi_summary, komisi_totals,
+komisi_by_agent, komisi_this_month, komisi_unpaid_compact,
+komisi_paid_compact, komisi_top_saldo, komisi_top_komisi,
+komisi_by_customer, komisi_by_agent_customer, komisi_by_date,
+komisi_compare, komisi_by_rate, komisi_detail_agent,
+komisi_paid_invoices, komisi_unpaid_no_payment, komisi_validate,
+komisi_send_recap, komisi_export
+
+Namun — semua method di atas belum diekspos di report masing-masing. Contoh: PenjualanReport hanya punya generate(), tidak punya summary(), top(), dll.
+
+Implikasi: Menambahkan method-method ini ke whitelist tidak berguna karena methodnya tidak ada. Alternatif: gunakan handler_method='generate' dengan parameter_type sebagai pembeda (setelah bug B.1 diperbaiki). Ini yang sudah menjadi pola di list_chat.txt.
+
+B.3 Temuan: _report_map di _execute_nlu_result Menangani Skenario Non-Standard
+
+# src/whatsapp/command_handler.py
+_report_map = {
+    "laporan penjualan":     ("penjualan.read",    self.penjualan_report),
+    ...
+}
+if normalized in _report_map:
+    result = report.generate(det_parameter, det_parameter_type, filters=filters)
+    
+det_parameter_type diambil dari RuleIntentParser().parse(raw), yang memanggil find_parameter() static. Jadi untuk skenario seperti "rekap penjualan per agen", NLU pipeline mengembalikan intent laporan_penjualan, lalu _report_map memanggil PenjualanReport.generate(None, 'rekap_agen', filters={}) → BENAR (tanpa perlu DB).
+
+Kesimpulan: Skenario list_chat.txt saat ini sudah berfungsi via jalur static. Pindah ke DB adalah refactor opsional, bukan perbaikan bug fungsional.

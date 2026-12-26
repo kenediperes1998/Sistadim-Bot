@@ -1,0 +1,171 @@
+A. FOKUS MASALAH
+1. apakah file query_filter.py sudah mendukung semua skenario laporan
+2. TEMPLATE OUTPUT WhatsApp (struktur, emoji, alignment, garis pemisah, kondisi kosong, pagination, fallback) yang PERSIS mengikuti skenario di file 01-12 Laporan.txt
+
+B. TINDAKAN
+1. sebelum memberikan source code terbaru wajib lakukan verifikasi code lama
+2. Tuliskan ulang source codebase lengkap dan terbaru hanya untuk file yang berubah.
+3. Setiap kode harus berbasis data; jangan berasumsi.
+4. Sertakan perintah terminal verifikasi berbasis Python, bukan SQL; jangan berasumsi.
+
+C. BATASAN MASALAH
+1. Jangan mengubah, mengurangi, atau menambahkan codebase di luar cakupan poin A.
+2. Jika data pendukung tidak tersedia, jangan mengarang. Nyatakan bahwa data kurang dan minta data yang diperlukan.
+
+
+
+A. FOKUS MASALAH
+1. TEMPLATE OUTPUT WhatsApp (struktur, emoji, alignment, garis pemisah, kondisi kosong, pagination, fallback) yang PERSIS mengikuti skenario dari file 04_laporan_jatuh_tempo.txt dan file 07_laporan_invoice.txt
+2. Lengkapi, sesuaikan, tambahkan method/helper render, — sehingga output WhatsApp untuk permintaan user PERSIS mengikuti skenario.
+
+B. TINDAKAN
+1. Tuliskan ulang source codebase lengkap dan terbaru hanya untuk file yang berubah.
+2. Setiap kode harus berbasis data; jangan berasumsi.
+3. Sertakan perintah terminal verifikasi berbasis Python, bukan SQL; jangan berasumsi.
+4. Untuk Point B.3 bisa juga dengan script pyhton untuk verifikasi yang fokus pada ouput-nya apakah format tampilannya sesuai dengan file referensi jadi langsung bypas
+
+C. BATASAN MASALAH
+1. Jangan mengubah, mengurangi, atau menambahkan codebase di luar cakupan poin A.
+2. Jika data pendukung tidak tersedia, jangan mengarang. Nyatakan bahwa data kurang dan minta data yang diperlukan.
+3. Semua angka Rp, qty, jumlah, total, tanggal, nama agen, nama customer, ID, dan nilai lain di dalam file file 04_laporan_jatuh_tempo.txt dan file 07_laporan_invoice.txt adalah ILUSTRASI. JANGAN dijadikan hardcode.
+4. SUMBER DATA dan LOGIKA BISNIS di src/services/* dan codebase_sql.txt ( Database PostgreSQL = operasional, security dan transaksi )
+5. Sentralisasi pencarian data di query_filter.py.
+
+
+A. FOKUS MASALAH
+1. Audit dan analisis seluruh source codebase secara rinci; audit singkat dilarang.
+2. update data di security.intent, security.intent_command, security.parameter_grammar, security.filter_grammar, security.intent_trigger, dan security.intent_synonym dari Referensi file List_chat.txt
+3. Pengerjaan difokuskan pada upaya agar chat user dapat dikenali kemudian di proses oleh sistem. Referensi file List_chat.txt
+4. fokus pada file verfikasi01_reportagen.txt
+
+B. TINDAKAN
+1. Tuliskan ulang source codebase lengkap dan terbaru hanya untuk file yang berubah dan Setiap kode harus berbasis data; jangan berasumsi.
+2. Sertakan perintah terminal verifikasi berbasis Python, bukan SQL; jangan berasumsi.
+3. Script pyhton untuk verifikasi atau live testing
+4. jika mengunakan patch berikan informasi before dan after serta alasannya
+
+C. BATASAN MASALAH ( Wajib Di-Patuhi )
+1. Jangan mengubah, mengurangi, atau menambahkan codebase di luar cakupan poin A.
+2. Jika data pendukung tidak tersedia, jangan mengarang. Nyatakan bahwa data kurang dan minta data yang diperlukan. 
+3. Sentralisasi pencarian data di query_filter.py.
+4. Claude AI aktif sebagai mesin NLU (Natural Language Understanding) dan personal assistant/virtual assistant
+5. SUMBER DATA dan LOGIKA BISNIS di src/services/* dan codebase_sql.txt ( Database PostgreSQL = operasional, security dan transaksi ) bukan googlesheet kecuali sync
+
+A. FOKUS MASALAH
+1. Audit dan analisis seluruh source codebase secara rinci; audit singkat dilarang.
+2. Integrasikan security.intent_pattrent, security.intent, security.intent_command, security.parameter_grammar, security.filter_grammar, security.intent_trigger, dan security.intent_synonym
+
+B. TINDAKAN
+1. Tuliskan ulang source codebase lengkap dan terbaru hanya untuk file yang berubah dan Setiap kode harus berbasis data; jangan berasumsi.
+2. Sertakan perintah terminal verifikasi berbasis Python, bukan SQL; jangan berasumsi.
+3. Script pyhton untuk verifikasi atau live testing
+4. jika mengunakan patch berikan informasi before dan after serta alasannya
+
+C. BATASAN MASALAH ( Wajib Di-Patuhi )
+1. Jangan mengubah, mengurangi, atau menambahkan codebase di luar cakupan poin A.
+2. Jika data pendukung tidak tersedia, jangan mengarang. Nyatakan bahwa data kurang dan minta data yang diperlukan. 
+3. Sentralisasi pencarian data di query_filter.py.
+4. Claude AI aktif sebagai mesin NLU (Natural Language Understanding) dan personal assistant/virtual assistant
+5. SUMBER DATA dan LOGIKA BISNIS di src/services/* dan codebase_sql.txt ( Database PostgreSQL = operasional, security dan transaksi ) bukan googlesheet kecuali sync
+6. DB-driven dispatch
+
+
+A. FOKUS MASALAH
+1. Audit dan analisis seluruh source codebase secara rinci; audit singkat dilarang.
+2. update dan lengkapi data di security.intent_pattrent, security.intent, security.intent_command, security.parameter_grammar, security.filter_grammar, security.intent_trigger, dan security.intent_synonym
+3. berdasarkan point A.2 agar proses data DB-driven dispatch lebih akurat dengan referensi file list_chat.txt
+
+B. TINDAKAN
+1. Tuliskan ulang source codebase lengkap dan terbaru hanya untuk file yang berubah dan Setiap kode harus berbasis data; jangan berasumsi.
+2. Sertakan perintah terminal verifikasi berbasis Python, bukan SQL; jangan berasumsi.
+3. Script pyhton untuk verifikasi atau live testing
+4. jika mengunakan patch berikan informasi before dan after serta alasannya
+
+C. BATASAN MASALAH ( Wajib Di-Patuhi )
+1. Jangan mengubah, mengurangi, atau menambahkan codebase di luar cakupan poin A.
+2. Jika data pendukung tidak tersedia, jangan mengarang. Nyatakan bahwa data kurang dan minta data yang diperlukan. 
+3. Sentralisasi pencarian data di query_filter.py.
+4. Claude AI aktif sebagai mesin NLU (Natural Language Understanding) dan personal assistant/virtual assistant
+5. SUMBER DATA dan LOGIKA BISNIS di src/services/* dan codebase_sql.txt ( Database PostgreSQL = operasional, security dan transaksi ) bukan googlesheet kecuali sync
+6. DB-driven dispatch yaitu Pengarahan permintaan user ke tujuan yang benar, yang keputusannya diambil dari isi database
+
+
+A. FOKUS MASALAH
+1. Audit dan analisis seluruh source codebase secara rinci; audit singkat dilarang.
+2. Lakukan pembaruan dan perbaikan terhadap hasil output live testing pada file chat.txt dengan mengacu pada request perbaikan yang terdapat dalam file Informasi_Request01.txt
+
+B. TINDAKAN
+1. Tuliskan ulang source codebase lengkap dan terbaru hanya untuk file yang berubah dan Setiap kode harus berbasis data; jangan berasumsi. harus berdasarkan point C.1
+2. Sertakan perintah terminal dan Script verifikasi berbasis Python, bukan SQL; jangan berasumsi.
+3. jika mengunakan patch berikan informasi before dan after serta alasannya harus berdasarkan point C.1
+
+C. BATASAN MASALAH ( Wajib Di-Patuhi )
+1. Jangan mengubah, mengurangi, atau menambahkan codebase di luar cakupan poin A.
+2. Jika data pendukung tidak tersedia, jangan mengarang. Nyatakan bahwa data kurang dan minta data yang diperlukan.
+
+A. FOKUS MASALAH
+1. Audit dan analisis seluruh source codebase secara rinci; audit singkat dilarang.
+2. Lakukan pembaruan dan perbaikan berdasarkan file PERINTAH_REFACTOR.txt
+
+B. TINDAKAN
+1. Tuliskan ulang source codebase lengkap dan terbaru hanya untuk file yang berubah dan Setiap kode harus berbasis data; jangan berasumsi. harus berdasarkan point C.1
+2. Sertakan perintah terminal dan Script verifikasi berbasis Python, bukan SQL; jangan berasumsi.
+3. jika mengunakan patch berikan informasi before dan after serta alasannya harus berdasarkan point C.1
+
+C. BATASAN MASALAH ( Wajib Di-Patuhi )
+1. Jangan mengubah, mengurangi, atau menambahkan codebase di luar cakupan poin A.
+2. Jika data pendukung tidak tersedia, jangan mengarang. Nyatakan bahwa data kurang dan minta data yang diperlukan.
+3. file sql tidak mengadung logika bisnis, dan logika bisnis harus di di src/serices/*
+
+
+A. FOKUS MASALAH
+1. Audit dan analisis seluruh source codebase secara rinci; audit singkat dilarang.
+2. Lakukan pembaruan dan perbaikan terhadap hasil output live testing pada file chat.txt dengan mengacu pada request perbaikan yang terdapat dalam file Informasi_Request01.txt
+3. Hitung ulang semua hasil. Pada proses perhitungan ulang di batching, gunakan kolom ("tanggal", "nama_agen", "nama_customer", "kristal", "serut", "harga", "jumlah", "pembayaran") dan transaksi.agen.termin_hari sebagai kolom utama. Pastikan hasil akhir tetap sama, yaitu total_invoice dan piutang berjalan harus tidak ada selisih dengan data di staging_master.
+4. Berdasarkan point 3 logika untuk lunas dan belum lunas invoice berkaitan dengan value piutang berjalan. dalam invoice harus berdasarkan customer yang sama.
+
+B. TINDAKAN
+1. Tuliskan ulang source codebase lengkap dan terbaru hanya untuk file yang berubah dan Setiap kode harus berbasis data; jangan berasumsi. harus berdasarkan point C.1
+2. Sertakan perintah terminal dan Script verifikasi berbasis Python, bukan SQL; jangan berasumsi.
+3. jika mengunakan patch berikan informasi before dan after serta alasannya harus berdasarkan point C.1
+
+C. BATASAN MASALAH ( Wajib Di-Patuhi )
+1. Jangan mengubah, mengurangi, atau menambahkan codebase di luar cakupan poin A.
+2. Jika data pendukung tidak tersedia, jangan mengarang. Nyatakan bahwa data kurang dan minta data yang diperlukan.
+3. file sql tidak mengadung logika bisnis, dan logika bisnis harus di di src/serices/*
+
+A. FOKUS MASALAH
+1. Lakukan pembaruan dan perbaikan terhadap hasil output live testing pada file chat.txt dengan mengacu pada request perbaikan yang terdapat dalam file Informasi_Request01.txt
+2. Mengintegrasi antara file derive_worker.py, derivasi.py, invoice_service.py dan file invoice_report.py dapat menghasilkan file seperti pada report_Verifikasi-03B.txt bukan seperti invoice_ACONG_GROUP_044 (1).xlsx yang dihasilkan sekarang
+3. Untuk data invoice pada file .xlsx, gunakan data dari transaksi.batch yang sudah dihasilkan oleh derivasi.py dan derive_worker.py. Jangan membuat ulang data tersebut. Perbaiki logika dan file yang dihasilkan agar tidak salah.
+4. Pisahkan log tunneling_service.py dengan chatbot-api.service agar proses sistem tidak lambat
+
+B. TINDAKAN
+1. Tuliskan ulang source codebase lengkap dan terbaru hanya untuk file yang berubah dan Setiap kode harus berbasis data; jangan berasumsi. harus berdasarkan point C.1
+2. Sertakan perintah terminal dan Script verifikasi berbasis Python, bukan SQL; jangan berasumsi.
+3. jika mengunakan patch berikan informasi before dan after serta alasannya harus berdasarkan point C.1
+
+C. BATASAN MASALAH ( Wajib Di-Patuhi )
+1. Jangan mengubah, mengurangi, atau menambahkan codebase di luar cakupan poin A.
+2. Jika data pendukung tidak tersedia, jangan mengarang. Nyatakan bahwa data kurang dan minta data yang diperlukan.
+3. Berdasarkan point C.1 dan C.2 agar hasilnya jangan over engineering
+
+untuk url download excel mengikut openwa session webhooks akan berubah-ubah
+
+
+A. FOKUS MASALAH
+1. Lakukan audit secara mendetail semua file source code python
+2. Lakukan pembaruan dan perbaikan dengan metode refactoring semua source code
+3. wajib read point C.3
+
+B. TINDAKAN
+1. Rewrite source codebase lengkap dan terbaru hanya untuk file yang berubah dan Setiap kode harus berbasis data; jangan berasumsi. harus berdasarkan point C.1
+2. Sertakan perintah terminal dan Script verifikasi berbasis Python, bukan SQL; jangan berasumsi.
+3. jika mengunakan patch berikan informasi lebih detail terkait before dan after serta alasannya harus berdasarkan point C.1
+4. list file yang di update serta file baru
+
+C. BATASAN MASALAH ( Wajib Di-Patuhi )
+1. Jangan mengubah, mengurangi, atau menambahkan codebase di luar cakupan poin A.1
+2. Jika data pendukung tidak tersedia, jangan mengarang. Nyatakan bahwa data kurang dan minta data yang diperlukan.
+3. jangan mengunakan fitur deepthink terlalu panjang. Cukup penjelesannya yang sesuai masalah.
+4. Berdasarkan point C.1 dan C.2 agar hasilnya jangan over engineering

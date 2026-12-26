@@ -1,0 +1,22 @@
+nitesane98@pantheon98:~$ cd /tmp
+nitesane98@pantheon98:/tmp$ wget https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-linux-amd64.tgz
+Saving 'ngrok-v3-stable-linux-amd64.tgz'
+HTTP response 200  [https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-linux-amd64.tgz]
+ngrok-v3-stable-linu 100% [=========================================================================================================================================================================================>]   11.62M  600.40KB/s
+                          [Files: 1  Bytes: 11.62M [546.18KB/s] Redirects: 0  Todo: 0  Errors: 0                                                                                                                     ]
+nitesane98@pantheon98:/tmp$ sudo tar -xvzf ngrok-v3-stable-linux-amd64.tgz -C /usr/local/bin
+ngrok
+nitesane98@pantheon98:/tmp$ sudo chmod +x /usr/local/bin/ngrok
+nitesane98@pantheon98:/tmp$ ngrok version
+ngrok version 3.39.13
+nitesane98@pantheon98:/tmp$ command -v ngrok
+/usr/local/bin/ngrok
+nitesane98@pantheon98:/tmp$ ls -l /usr/local/bin/ngrok
+-rwxr-xr-x. 1 root root 32809120 Oct 23 19:37 /usr/local/bin/ngrok
+nitesane98@pantheon98:/tmp$ ngrok config add-authtoken 3LQBZcOZ8m2sp2UDjtKNKKiY98B_3kPDgnhdXdmMfitRGoNoS
+Authtoken saved to configuration file: /home/nitesane98/.config/ngrok/ngrok.yml
+nitesane98@pantheon98:/tmp$ sudo ngrok config add-authtoken 3LQBZcOZ8m2sp2UDjtKNKKiY98B_3kPDgnhdXdmMfitRGoNoS
+[sudo] password for nitesane98: 
+Authtoken saved to configuration file: /root/.config/ngrok/ngrok.yml
+nitesane98@pantheon98:/tmp$ ngrok http 8000
+nitesane98@pantheon98:/tmp$ 

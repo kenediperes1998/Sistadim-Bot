@@ -1,0 +1,1169 @@
+# 09_laporan_produksi.txt
+# ============================================================
+# Format output respon WhatsApp — LAPORAN PRODUKSI
+# Sumber data: operasional.produksi via ProductionService /
+#              adapter.get_production_for_sheet(sheet)
+#
+# Gaya tampilan:
+#   - Header besar dengan judul + periode, ditutup garis dobel.
+#   - Setiap SHIFT dibuka dengan label tebal sederhana.
+#   - Setiap PRODUK ditulis sebagai nama bold (tanpa nomor),
+#     lalu daftar field dengan indentasi konsisten.
+#   - Antar produk dalam satu shift dipisah garis putus halus.
+#   - Footer total produksi ditutup garis dobel.
+#
+# Format baris produk:
+#   *<nama produk>*
+#      📦 Stok awal    : <qty>
+#      🏭 M1           : <qty>
+#      🏭 M2           : <qty>
+#      ...
+#      📊 Total mesin  : <qty>
+#      🚚 Ambil mobil  : <qty>
+#      📉 Diserut      : <qty>
+#      📉 Susut        : <qty>
+#      📉 Pecah        : <qty>
+#      📦 Stok akhir   : <qty>
+# ============================================================
+
+
+# ============================================================
+# BAGIAN I — SKENARIO YANG SUDAH DIDUKUNG
+# ============================================================
+
+
+# ----------------------------------------------------------------------------
+# 1. Laporan produksi hari ini
+# User: "laporan produksi hari ini" / "produksi hari ini"
+# Parameter: today
+# ----------------------------------------------------------------------------
+
+	🏭 *LAPORAN PRODUKSI*
+	📅 Hari Ini
+	━━━━━━━━━━━━━━━━━━━━
+
+	🕐 *SHIFT 1*
+
+	*Es Kristal*
+	   📦 Stok awal    : 100
+	   🏭 M1           : 80
+	   🏭 M2           : 70
+	   🏭 M3           : 60
+	   📊 Total mesin  : 210
+	   🚚 Ambil mobil  : 150
+	   📉 Diserut      : 10
+	   📉 Susut        : 5
+	   📉 Pecah        : 2
+	   📦 Stok akhir   : 143
+
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+
+	*Es Serut*
+	   📦 Stok awal    : 50
+	   🏭 M1           : 30
+	   🏭 M2           : 20
+	   📊 Total mesin  : 50
+	   🚚 Ambil mobil  : 40
+	   📉 Diserut      : 2
+	   📉 Susut        : 1
+	   📉 Pecah        : 0
+	   📦 Stok akhir   : 57
+
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+
+	🕐 *SHIFT 2*
+
+	*Es Kristal*
+	   📦 Stok awal    : 143
+	   🏭 M1           : 40
+	   🏭 M2           : 30
+	   📊 Total mesin  : 70
+	   🚚 Ambil mobil  : 80
+	   📉 Diserut      : 5
+	   📉 Susut        : 2
+	   📉 Pecah        : 1
+	   📦 Stok akhir   : 125
+
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+
+	*Es Serut*
+	   📦 Stok awal    : 57
+	   🏭 M1           : 20
+	   🏭 M2           : 10
+	   📊 Total mesin  : 30
+	   🚚 Ambil mobil  : 50
+	   📉 Diserut      : 1
+	   📉 Susut        : 0
+	   📉 Pecah        : 0
+	   📦 Stok akhir   : 36
+
+	━━━━━━━━━━━━━━━━━━━━
+	📈 *Total produksi: 360*
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# 2. Laporan produksi kemarin
+# User: "laporan produksi kemarin" / "produksi kemarin"
+# Parameter: yesterday
+# ----------------------------------------------------------------------------
+
+	🏭 *LAPORAN PRODUKSI*
+	📅 Kemarin
+	━━━━━━━━━━━━━━━━━━━━
+
+	🕐 *SHIFT 1*
+
+	*Es Kristal*
+	   📦 Stok awal    : 80
+	   🏭 M1           : 70
+	   🏭 M2           : 60
+	   📊 Total mesin  : 130
+	   🚚 Ambil mobil  : 120
+	   📉 Diserut      : 8
+	   📉 Susut        : 4
+	   📉 Pecah        : 1
+	   📦 Stok akhir   : 77
+
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+
+	*Es Serut*
+	   📦 Stok awal    : 40
+	   🏭 M1           : 25
+	   🏭 M2           : 15
+	   📊 Total mesin  : 40
+	   🚚 Ambil mobil  : 30
+	   📉 Diserut      : 1
+	   📉 Susut        : 1
+	   📉 Pecah        : 0
+	   📦 Stok akhir   : 48
+
+	━━━━━━━━━━━━━━━━━━━━
+	📈 *Total produksi: 170*
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# 3. Laporan produksi tanggal tertentu
+# User: "produksi 15-10-2026" / "laporan produksi tanggal 15-10-2026"
+# Parameter: date, parameter="15-10-2026"
+# ----------------------------------------------------------------------------
+
+	🏭 *LAPORAN PRODUKSI*
+	📅 15-10-2026
+	━━━━━━━━━━━━━━━━━━━━
+
+	🕐 *SHIFT 1*
+
+	*Es Kristal*
+	   📦 Stok awal    : 80
+	   🏭 M1           : 70
+	   🏭 M2           : 60
+	   📊 Total mesin  : 130
+	   🚚 Ambil mobil  : 120
+	   📉 Diserut      : 8
+	   📉 Susut        : 4
+	   📉 Pecah        : 1
+	   📦 Stok akhir   : 77
+
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+
+	*Es Serut*
+	   📦 Stok awal    : 40
+	   🏭 M1           : 25
+	   🏭 M2           : 15
+	   📊 Total mesin  : 40
+	   🚚 Ambil mobil  : 30
+	   📉 Diserut      : 1
+	   📉 Susut        : 1
+	   📉 Pecah        : 0
+	   📦 Stok akhir   : 48
+
+	━━━━━━━━━━━━━━━━━━━━
+	📈 *Total produksi: 170*
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# 4. Laporan produksi berdasarkan hari tanpa tahun
+# User: "produksi tanggal 15" / "produksi day 15"
+# Parameter: day, parameter="15"
+# ----------------------------------------------------------------------------
+
+	🏭 *LAPORAN PRODUKSI*
+	📅 Tanggal 15
+	━━━━━━━━━━━━━━━━━━━━
+
+	🕐 *SHIFT 1*
+
+	*Es Kristal*
+	   📦 Stok awal    : 80
+	   🏭 M1           : 70
+	   🏭 M2           : 60
+	   📊 Total mesin  : 130
+	   🚚 Ambil mobil  : 120
+	   📉 Diserut      : 8
+	   📉 Susut        : 4
+	   📉 Pecah        : 1
+	   📦 Stok akhir   : 77
+
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+
+	*Es Serut*
+	   📦 Stok awal    : 40
+	   🏭 M1           : 25
+	   🏭 M2           : 15
+	   📊 Total mesin  : 40
+	   🚚 Ambil mobil  : 30
+	   📉 Diserut      : 1
+	   📉 Susut        : 1
+	   📉 Pecah        : 0
+	   📦 Stok akhir   : 48
+
+	━━━━━━━━━━━━━━━━━━━━
+	📈 *Total produksi: 170*
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# 5. Laporan produksi N hari terakhir
+# User: "produksi 7 hari terakhir" / "produksi 30 hari terakhir"
+# Parameter: last_days, parameter=7
+# ----------------------------------------------------------------------------
+
+	🏭 *LAPORAN PRODUKSI*
+	📅 7 Hari Terakhir
+	━━━━━━━━━━━━━━━━━━━━
+
+	🕐 *SHIFT 1*
+
+	*Es Kristal*
+	   📦 Stok awal    : 100
+	   🏭 M1           : 80
+	   🏭 M2           : 70
+	   🏭 M3           : 60
+	   📊 Total mesin  : 210
+	   🚚 Ambil mobil  : 150
+	   📉 Diserut      : 10
+	   📉 Susut        : 5
+	   📉 Pecah        : 2
+	   📦 Stok akhir   : 143
+
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+
+	*Es Serut*
+	   📦 Stok awal    : 50
+	   🏭 M1           : 30
+	   🏭 M2           : 20
+	   📊 Total mesin  : 50
+	   🚚 Ambil mobil  : 40
+	   📉 Diserut      : 2
+	   📉 Susut        : 1
+	   📉 Pecah        : 0
+	   📦 Stok akhir   : 57
+
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+
+	🕐 *SHIFT 2*
+
+	*Es Kristal*
+	   📦 Stok awal    : 143
+	   🏭 M1           : 40
+	   🏭 M2           : 30
+	   📊 Total mesin  : 70
+	   🚚 Ambil mobil  : 80
+	   📉 Diserut      : 5
+	   📉 Susut        : 2
+	   📉 Pecah        : 1
+	   📦 Stok akhir   : 125
+
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+
+	*Es Serut*
+	   📦 Stok awal    : 57
+	   🏭 M1           : 20
+	   🏭 M2           : 10
+	   📊 Total mesin  : 30
+	   🚚 Ambil mobil  : 50
+	   📉 Diserut      : 1
+	   📉 Susut        : 0
+	   📉 Pecah        : 0
+	   📦 Stok akhir   : 36
+
+	… (seluruh sheet dalam 7 hari terakhir)
+
+	━━━━━━━━━━━━━━━━━━━━
+	📈 *Total produksi: 360*
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# 6. Laporan produksi rentang tanggal
+# User: "produksi 01-10-2026 s/d 16-10-2026"
+# Parameter: range, parameter="1|10-2026" (internal)
+# ----------------------------------------------------------------------------
+
+	🏭 *LAPORAN PRODUKSI*
+	📅 Tanggal 1 s.d. 16 (10-2026)
+	━━━━━━━━━━━━━━━━━━━━
+
+	🕐 *SHIFT 1*
+
+	*Es Kristal*
+	   📦 Stok awal    : 100
+	   🏭 M1           : 80
+	   🏭 M2           : 70
+	   🏭 M3           : 60
+	   📊 Total mesin  : 210
+	   🚚 Ambil mobil  : 150
+	   📉 Diserut      : 10
+	   📉 Susut        : 5
+	   📉 Pecah        : 2
+	   📦 Stok akhir   : 143
+
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+
+	*Es Serut*
+	   📦 Stok awal    : 50
+	   🏭 M1           : 30
+	   🏭 M2           : 20
+	   📊 Total mesin  : 50
+	   🚚 Ambil mobil  : 40
+	   📉 Diserut      : 2
+	   📉 Susut        : 1
+	   📉 Pecah        : 0
+	   📦 Stok akhir   : 57
+
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+
+	🕐 *SHIFT 2*
+
+	*Es Kristal*
+	   📦 Stok awal    : 143
+	   🏭 M1           : 40
+	   🏭 M2           : 30
+	   📊 Total mesin  : 70
+	   🚚 Ambil mobil  : 80
+	   📉 Diserut      : 5
+	   📉 Susut        : 2
+	   📉 Pecah        : 1
+	   📦 Stok akhir   : 125
+
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+
+	*Es Serut*
+	   📦 Stok awal    : 57
+	   🏭 M1           : 20
+	   🏭 M2           : 10
+	   📊 Total mesin  : 30
+	   🚚 Ambil mobil  : 50
+	   📉 Diserut      : 1
+	   📉 Susut        : 0
+	   📉 Pecah        : 0
+	   📦 Stok akhir   : 36
+
+	━━━━━━━━━━━━━━━━━━━━
+	📈 *Total produksi: 360*
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# 7. Laporan produksi hari ini per shift
+# User: "produksi hari ini per shift" / "laporan produksi shift hari ini"
+# Parameter: today_shift
+# ----------------------------------------------------------------------------
+
+	🏭 *LAPORAN PRODUKSI*
+	📅 Hari Ini · Per Shift
+	━━━━━━━━━━━━━━━━━━━━
+
+	🕐 *SHIFT 1*
+
+	*Es Kristal*
+	   📦 Stok awal    : 100
+	   🏭 M1           : 80
+	   🏭 M2           : 70
+	   🏭 M3           : 60
+	   📊 Total mesin  : 210
+	   🚚 Ambil mobil  : 150
+	   📉 Diserut      : 10
+	   📉 Susut        : 5
+	   📉 Pecah        : 2
+	   📦 Stok akhir   : 143
+
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+
+	*Es Serut*
+	   📦 Stok awal    : 50
+	   🏭 M1           : 30
+	   🏭 M2           : 20
+	   📊 Total mesin  : 50
+	   🚚 Ambil mobil  : 40
+	   📉 Diserut      : 2
+	   📉 Susut        : 1
+	   📉 Pecah        : 0
+	   📦 Stok akhir   : 57
+
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+
+	🕐 *SHIFT 2*
+
+	*Es Kristal*
+	   📦 Stok awal    : 143
+	   🏭 M1           : 40
+	   🏭 M2           : 30
+	   📊 Total mesin  : 70
+	   🚚 Ambil mobil  : 80
+	   📉 Diserut      : 5
+	   📉 Susut        : 2
+	   📉 Pecah        : 1
+	   📦 Stok akhir   : 125
+
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+
+	*Es Serut*
+	   📦 Stok awal    : 57
+	   🏭 M1           : 20
+	   🏭 M2           : 10
+	   📊 Total mesin  : 30
+	   🚚 Ambil mobil  : 50
+	   📉 Diserut      : 1
+	   📉 Susut        : 0
+	   📉 Pecah        : 0
+	   📦 Stok akhir   : 36
+
+	━━━━━━━━━━━━━━━━━━━━
+	📈 *Total produksi: 360*
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# 8. Laporan produksi kemarin per shift
+# User: "produksi kemarin per shift"
+# Parameter: yesterday_shift
+# ----------------------------------------------------------------------------
+
+	🏭 *LAPORAN PRODUKSI*
+	📅 Kemarin · Per Shift
+	━━━━━━━━━━━━━━━━━━━━
+
+	🕐 *SHIFT 1*
+
+	*Es Kristal*
+	   📦 Stok awal    : 80
+	   🏭 M1           : 70
+	   🏭 M2           : 60
+	   📊 Total mesin  : 130
+	   🚚 Ambil mobil  : 120
+	   📉 Diserut      : 8
+	   📉 Susut        : 4
+	   📉 Pecah        : 1
+	   📦 Stok akhir   : 77
+
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+
+	*Es Serut*
+	   📦 Stok awal    : 40
+	   🏭 M1           : 25
+	   🏭 M2           : 15
+	   📊 Total mesin  : 40
+	   🚚 Ambil mobil  : 30
+	   📉 Diserut      : 1
+	   📉 Susut        : 1
+	   📉 Pecah        : 0
+	   📦 Stok akhir   : 48
+
+	━━━━━━━━━━━━━━━━━━━━
+	📈 *Total produksi: 170*
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# 9. Laporan produksi hari ini per produk
+# User: "produksi hari ini per produk" / "rekap produksi per produk hari ini"
+# Parameter: today_product
+# ----------------------------------------------------------------------------
+
+	🏭 *LAPORAN PRODUKSI*
+	📅 Hari Ini · Per Produk
+	━━━━━━━━━━━━━━━━━━━━
+
+	🕐 *SHIFT 1*
+
+	*Es Kristal*
+	   📦 Stok awal    : 100
+	   🏭 M1           : 80
+	   🏭 M2           : 70
+	   🏭 M3           : 60
+	   📊 Total mesin  : 210
+	   🚚 Ambil mobil  : 150
+	   📉 Diserut      : 10
+	   📉 Susut        : 5
+	   📉 Pecah        : 2
+	   📦 Stok akhir   : 143
+
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+
+	*Es Serut*
+	   📦 Stok awal    : 50
+	   🏭 M1           : 30
+	   🏭 M2           : 20
+	   📊 Total mesin  : 50
+	   🚚 Ambil mobil  : 40
+	   📉 Diserut      : 2
+	   📉 Susut        : 1
+	   📉 Pecah        : 0
+	   📦 Stok akhir   : 57
+
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+
+	🕐 *SHIFT 2*
+
+	*Es Kristal*
+	   📦 Stok awal    : 143
+	   🏭 M1           : 40
+	   🏭 M2           : 30
+	   📊 Total mesin  : 70
+	   🚚 Ambil mobil  : 80
+	   📉 Diserut      : 5
+	   📉 Susut        : 2
+	   📉 Pecah        : 1
+	   📦 Stok akhir   : 125
+
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+
+	*Es Serut*
+	   📦 Stok awal    : 57
+	   🏭 M1           : 20
+	   🏭 M2           : 10
+	   📊 Total mesin  : 30
+	   🚚 Ambil mobil  : 50
+	   📉 Diserut      : 1
+	   📉 Susut        : 0
+	   📉 Pecah        : 0
+	   📦 Stok akhir   : 36
+
+	━━━━━━━━━━━━━━━━━━━━
+	📊 *Rekap Per Produk*
+	   • Es Kristal   : 280
+	   • Es Serut     :  80
+	━━━━━━━━━━━━━━━━━━━━
+	📈 *Total produksi: 360*
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# 10. Laporan produksi kemarin per produk
+# User: "produksi kemarin per produk"
+# Parameter: yesterday_product
+# ----------------------------------------------------------------------------
+
+	🏭 *LAPORAN PRODUKSI*
+	📅 Kemarin · Per Produk
+	━━━━━━━━━━━━━━━━━━━━
+
+	🕐 *SHIFT 1*
+
+	*Es Kristal*
+	   📦 Stok awal    : 80
+	   🏭 M1           : 70
+	   🏭 M2           : 60
+	   📊 Total mesin  : 130
+	   🚚 Ambil mobil  : 120
+	   📉 Diserut      : 8
+	   📉 Susut        : 4
+	   📉 Pecah        : 1
+	   📦 Stok akhir   : 77
+
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+
+	*Es Serut*
+	   📦 Stok awal    : 40
+	   🏭 M1           : 25
+	   🏭 M2           : 15
+	   📊 Total mesin  : 40
+	   🚚 Ambil mobil  : 30
+	   📉 Diserut      : 1
+	   📉 Susut        : 1
+	   📉 Pecah        : 0
+	   📦 Stok akhir   : 48
+
+	━━━━━━━━━━━━━━━━━━━━
+	📊 *Rekap Per Produk*
+	   • Es Kristal   : 130
+	   • Es Serut     :  40
+	━━━━━━━━━━━━━━━━━━━━
+	📈 *Total produksi: 170*
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# 11. Filter shift
+# User: "produksi hari ini shift 1" / "produksi shift 2"
+# Filter: shift="1" / shift="2"
+# ----------------------------------------------------------------------------
+
+	🏭 *LAPORAN PRODUKSI*
+	📅 Hari Ini
+	━━━━━━━━━━━━━━━━━━━━
+
+	🕐 *SHIFT 1*
+
+	*Es Kristal*
+	   📦 Stok awal    : 100
+	   🏭 M1           : 80
+	   🏭 M2           : 70
+	   🏭 M3           : 60
+	   📊 Total mesin  : 210
+	   🚚 Ambil mobil  : 150
+	   📉 Diserut      : 10
+	   📉 Susut        : 5
+	   📉 Pecah        : 2
+	   📦 Stok akhir   : 143
+
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+
+	*Es Serut*
+	   📦 Stok awal    : 50
+	   🏭 M1           : 30
+	   🏭 M2           : 20
+	   📊 Total mesin  : 50
+	   🚚 Ambil mobil  : 40
+	   📉 Diserut      : 2
+	   📉 Susut        : 1
+	   📉 Pecah        : 0
+	   📦 Stok akhir   : 57
+
+	━━━━━━━━━━━━━━━━━━━━
+	📈 *Total produksi: 260*
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# 12. Filter produk
+# User: "produksi es kristal" / "produksi kristal hari ini"
+# Filter: produk="Kristal"
+# ----------------------------------------------------------------------------
+
+	🏭 *LAPORAN PRODUKSI*
+	📅 Hari Ini
+	━━━━━━━━━━━━━━━━━━━━
+
+	🕐 *SHIFT 1*
+
+	*Es Kristal*
+	   📦 Stok awal    : 100
+	   🏭 M1           : 80
+	   🏭 M2           : 70
+	   🏭 M3           : 60
+	   📊 Total mesin  : 210
+	   🚚 Ambil mobil  : 150
+	   📉 Diserut      : 10
+	   📉 Susut        : 5
+	   📉 Pecah        : 2
+	   📦 Stok akhir   : 143
+
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+
+	🕐 *SHIFT 2*
+
+	*Es Kristal*
+	   📦 Stok awal    : 143
+	   🏭 M1           : 40
+	   🏭 M2           : 30
+	   📊 Total mesin  : 70
+	   🚚 Ambil mobil  : 80
+	   📉 Diserut      : 5
+	   📉 Susut        : 2
+	   📉 Pecah        : 1
+	   📦 Stok akhir   : 125
+
+	━━━━━━━━━━━━━━━━━━━━
+	📈 *Total produksi: 280*
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# 13. Filter mesin
+# User: "produksi mesin M1" / "produksi M1 hari ini"
+# Filter: mesin="M1"
+# Catatan: row yang punya mesin tsb ditampilkan seluruh qty-nya.
+# ----------------------------------------------------------------------------
+
+	🏭 *LAPORAN PRODUKSI*
+	📅 Hari Ini
+	━━━━━━━━━━━━━━━━━━━━
+
+	🕐 *SHIFT 1*
+
+	*Es Kristal*
+	   📦 Stok awal    : 100
+	   🏭 M1           : 80
+	   🏭 M2           : 70
+	   🏭 M3           : 60
+	   📊 Total mesin  : 210
+	   🚚 Ambil mobil  : 150
+	   📉 Diserut      : 10
+	   📉 Susut        : 5
+	   📉 Pecah        : 2
+	   📦 Stok akhir   : 143
+
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+
+	*Es Serut*
+	   📦 Stok awal    : 50
+	   🏭 M1           : 30
+	   🏭 M2           : 20
+	   📊 Total mesin  : 50
+	   🚚 Ambil mobil  : 40
+	   📉 Diserut      : 2
+	   📉 Susut        : 1
+	   📉 Pecah        : 0
+	   📦 Stok akhir   : 57
+
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+
+	🕐 *SHIFT 2*
+
+	*Es Kristal*
+	   📦 Stok awal    : 143
+	   🏭 M1           : 40
+	   🏭 M2           : 30
+	   📊 Total mesin  : 70
+	   🚚 Ambil mobil  : 80
+	   📉 Diserut      : 5
+	   📉 Susut        : 2
+	   📉 Pecah        : 1
+	   📦 Stok akhir   : 125
+
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+
+	*Es Serut*
+	   📦 Stok awal    : 57
+	   🏭 M1           : 20
+	   🏭 M2           : 10
+	   📊 Total mesin  : 30
+	   🚚 Ambil mobil  : 50
+	   📉 Diserut      : 1
+	   📉 Susut        : 0
+	   📉 Pecah        : 0
+	   📦 Stok akhir   : 36
+
+	━━━━━━━━━━━━━━━━━━━━
+	📈 *Total produksi: 360*
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# 14. Filter gabungan
+# User: "produksi hari ini shift 1 es kristal mesin M1"
+# Filter: shift="1", produk="Kristal", mesin="M1"
+# ----------------------------------------------------------------------------
+
+	🏭 *LAPORAN PRODUKSI*
+	📅 Hari Ini
+	━━━━━━━━━━━━━━━━━━━━
+
+	🕐 *SHIFT 1*
+
+	*Es Kristal*
+	   📦 Stok awal    : 100
+	   🏭 M1           : 80
+	   🏭 M2           : 70
+	   🏭 M3           : 60
+	   📊 Total mesin  : 210
+	   🚚 Ambil mobil  : 150
+	   📉 Diserut      : 10
+	   📉 Susut        : 5
+	   📉 Pecah        : 2
+	   📦 Stok akhir   : 143
+
+	━━━━━━━━━━━━━━━━━━━━
+	📈 *Total produksi: 210*
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# 15. Tidak ada data produksi
+# User: "produksi 01-01-2026" (sheet kosong)
+# ----------------------------------------------------------------------------
+
+	🏭 *LAPORAN PRODUKSI*
+	📅 01-01-2026
+	━━━━━━━━━━━━━━━━━━━━
+
+	📭 Tidak ada data produksi untuk periode yang diminta.
+
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# 16. Bulan / tahun (belum didukung)
+# User: "laporan produksi bulan ini" / "produksi tahun 2026"
+# ----------------------------------------------------------------------------
+
+	📌 Laporan produksi bulanan/tahunan membutuhkan agregasi kalender
+	   sheet Spreadsheet C. Perlu verifikasi.
+
+
+# ----------------------------------------------------------------------------
+# 17. Format tanggal tidak valid
+# User: "produksi tanggal abc"
+# ----------------------------------------------------------------------------
+
+	📌 Format tanggal tidak dikenali. Gunakan DD/MM/YYYY atau YYYY-MM-DD.
+
+
+# ----------------------------------------------------------------------------
+# 18. Rentang tanggal tidak valid
+# User: "produksi tanggal 32 sampai 40"
+# ----------------------------------------------------------------------------
+
+	📌 Rentang tanggal tidak valid. Gunakan format "tanggal 1 sampai
+	   dengan tanggal 31".
+
+
+# ----------------------------------------------------------------------------
+# 19. Bulan pada rentang tidak valid
+# User: "produksi 01-13-2026 s/d 16-13-2026"
+# ----------------------------------------------------------------------------
+
+	📌 Format bulan pada rentang tidak valid.
+
+
+# ============================================================
+# BAGIAN II — REKOMENDASI SKENARIO TAMBAHAN
+# ============================================================
+
+# ----------------------------------------------------------------------------
+# R1. Ringkasan produksi hari ini
+# User: "ringkasan produksi hari ini" / "total produksi hari ini"
+# Command: ProductionReport.summary()
+# ----------------------------------------------------------------------------
+
+	🏭 *RINGKASAN PRODUKSI*
+	📅 16-10-2026
+	━━━━━━━━━━━━━━━━━━━━
+	📊 Total Sheet       : 2
+	🏭 Total Produksi    : 360
+	🚚 Total Ambil Mobil : 320
+	📉 Total Diserut     : 18
+	📉 Total Susut       : 8
+	📉 Total Pecah       : 3
+	━━━━━━━━━━━━━━━━━━━━
+	📦 *Per Produk*
+	   • Es Kristal   : 280
+	   • Es Serut     :  80
+	━━━━━━━━━━━━━━━━━━━━
+	🕐 *Per Shift*
+	   • Shift 1      : 260
+	   • Shift 2      : 100
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# R2. Rekap produksi per produk
+# User: "rekap produksi per produk" / "total produksi per produk"
+# Command: ProductionReport.by_product()
+# ----------------------------------------------------------------------------
+
+	🏭 *REKAP PRODUKSI PER PRODUK*
+	📅 Snapshot: 16-10-2026
+	━━━━━━━━━━━━━━━━━━━━
+	*Es Kristal* · 280
+	   📦 Stok awal : 243
+	   🚚 Ambil     : 230
+	   📉 Susut     : 7
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+	*Es Serut* · 80
+	   📦 Stok awal : 107
+	   🚚 Ambil     : 90
+	   📉 Susut     : 1
+	━━━━━━━━━━━━━━━━━━━━
+	📈 *Total Produksi: 360*
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# R3. Rekap produksi per mesin
+# User: "rekap produksi per mesin" / "produksi M1 berapa?"
+# Command: ProductionReport.by_mesin()
+# ----------------------------------------------------------------------------
+
+	🏭 *REKAP PRODUKSI PER MESIN*
+	📅 Snapshot: 16-10-2026
+	━━━━━━━━━━━━━━━━━━━━
+	1. *M1* · 170
+	2. *M2* · 130
+	3. *M3* ·  60
+	━━━━━━━━━━━━━━━━━━━━
+	📈 *Total Mesin: 360*
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# R4. Rekap produksi per shift
+# User: "rekap produksi per shift" / "produksi shift 1"
+# Command: ProductionReport.by_shift()
+# ----------------------------------------------------------------------------
+
+	🏭 *REKAP PRODUKSI PER SHIFT*
+	📅 Snapshot: 16-10-2026
+	━━━━━━━━━━━━━━━━━━━━
+	*Shift 1* · 260
+	   • Es Kristal   : 210
+	   • Es Serut     :  50
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+	*Shift 2* · 100
+	   • Es Kristal   :  70
+	   • Es Serut     :  30
+	━━━━━━━━━━━━━━━━━━━━
+	📈 *Total Produksi: 360*
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# R5. Top produksi terbesar
+# User: "produksi terbesar hari ini" / "top produksi"
+# Command: ProductionReport.top_production(limit=5)
+# ----------------------------------------------------------------------------
+
+	🏭 *TOP PRODUKSI*
+	📅 16-10-2026
+	━━━━━━━━━━━━━━━━━━━━
+	1. *Es Kristal* · 210 · Shift 1
+	2. *Es Serut*   ·  70 · Shift 2
+	3. *Es Kristal* ·  70 · Shift 2
+	4. *Es Serut*   ·  50 · Shift 1
+	━━━━━━━━━━━━━━━━━━━━
+	📈 *Total Top 4: 400*
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# R6. Perbandingan produksi hari ini vs kemarin
+# User: "bandingkan produksi hari ini vs kemarin"
+# Command: ProductionReport.compare_periods()
+# ----------------------------------------------------------------------------
+
+	🏭 *PERBANDINGAN PRODUKSI*
+	📅 16-10-2026 vs 15-10-2026
+	━━━━━━━━━━━━━━━━━━━━
+	Hari Ini : 360
+	Kemarin  : 170
+	━━━━━━━━━━━━━━━━━━━━
+	📈 Selisih : +190 (+111.8%)
+	📊 Status  : NAIK
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# R7. Export Excel / CSV produksi
+# User: "download excel produksi" / "export csv produksi"
+# Command: ProductionReport.export_excel() / export_csv()
+# ----------------------------------------------------------------------------
+
+	📥 *DOWNLOAD EXCEL PRODUKSI*
+	📅 Periode : Hari Ini
+	🏭 Jumlah  : 2 sheet · 4 produk
+	━━━━━━━━━━━━━━━━━━━━
+	🔗 Link : http://localhost:8000/produksi/xlsx
+	━━━━━━━━━━━━━━━━━━━━
+	ℹ️ Kolom: tanggal, shift, produk, stok_awal, M1, M2, M3,
+	          total_mesin, ambil_mobil, diserut, susut, pecah, stok_akhir
+
+
+# ----------------------------------------------------------------------------
+# R8. Kirim rekap produksi
+# User: "kirim rekap produksi" / "reminder produksi"
+# Command: ProductionReport.send_recap()
+# ----------------------------------------------------------------------------
+
+	✅ Rekap produksi dikirim ke admin operasional (628131228751).
+
+	Jika tidak ada data:
+
+	🏭 *REKAP PRODUKSI*
+	📅 16-10-2026
+	━━━━━━━━━━━━━━━━━━━━
+	📭 Tidak ada data produksi untuk dikirim.
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# R9. Produk tanpa data produksi
+# User: "produk tanpa produksi" / "produk kosong"
+# Command: ProductionReport.missing_products()
+# ----------------------------------------------------------------------------
+
+	🏭 *PRODUK TANPA PRODUKSI*
+	📅 16-10-2026
+	━━━━━━━━━━━━━━━━━━━━
+	1. *Es Balok*
+	2. *Es Tube*
+	━━━━━━━━━━━━━━━━━━━━
+	ℹ️ Lengkapi data produksi pada sheet terkait.
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# R10. Filter mesin tertentu (hanya tampilkan mesin yg difilter)
+# User: "produksi M1 saja" / "hanya mesin M1"
+# Command: ProductionReport.by_mesin(mesin="M1", only=True)
+# ----------------------------------------------------------------------------
+
+	🏭 *PRODUKSI MESIN M1*
+	📅 16-10-2026
+	━━━━━━━━━━━━━━━━━━━━
+	1. *Es Kristal* · 120
+	2. *Es Serut*   ·  50
+	━━━━━━━━━━━━━━━━━━━━
+	📈 *Total M1: 170*
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# R11. Stok akhir multi-unit
+# User: "stok akhir produksi" / "sisa stok"
+# Command: ProductionReport.stok_akhir()
+# ----------------------------------------------------------------------------
+
+	🏭 *STOK AKHIR PRODUKSI*
+	📅 16-10-2026
+	━━━━━━━━━━━━━━━━━━━━
+	1. *Es Kristal* · 268 KG | 20 BAL
+	2. *Es Serut*   ·  93 KG
+	━━━━━━━━━━━━━━━━━━━━
+	ℹ️ Format multi-unit mengikuti data sheet.
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# R12. Produksi per produk per shift
+# User: "produksi per produk per shift" / "kristal shift 1 berapa?"
+# Command: ProductionReport.by_product_shift()
+# ----------------------------------------------------------------------------
+
+	🏭 *PRODUKSI PER PRODUK PER SHIFT*
+	📅 16-10-2026
+	━━━━━━━━━━━━━━━━━━━━
+	*Es Kristal*
+	   • Shift 1      : 210
+	   • Shift 2      :  70
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+	*Es Serut*
+	   • Shift 1      :  50
+	   • Shift 2      :  30
+	━━━━━━━━━━━━━━━━━━━━
+	📈 *Total: 360*
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# R13. Produksi susut / pecah / diserut
+# User: "total susut hari ini" / "produksi pecah"
+# Command: ProductionReport.losses()
+# ----------------------------------------------------------------------------
+
+	🏭 *REKAP SUSUT / PECAH / DISERUT*
+	📅 16-10-2026
+	━━━━━━━━━━━━━━━━━━━━
+	📉 Diserut : 18
+	📉 Susut   :  8
+	📉 Pecah   :  3
+	━━━━━━━━━━━━━━━━━━━━
+	📊 *Total Losses: 29*
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# R14. Produksi bersih
+# User: "produksi bersih" / "net produksi"
+# Command: ProductionReport.net_production()
+# ----------------------------------------------------------------------------
+
+	🏭 *PRODUKSI BERSIH*
+	📅 16-10-2026
+	━━━━━━━━━━━━━━━━━━━━
+	🏭 Total Produksi : 360
+	📉 Diserut         :  18
+	📉 Susut           :   8
+	📉 Pecah           :   3
+	━━━━━━━━━━━━━━━━━━━━
+	✅ *Produksi Bersih : 331*
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# R15. Rekap produksi harian
+# User: "rekap produksi harian" / "produksi 7 hari terakhir"
+# Command: ProductionReport.daily_recap(days=7)
+# ----------------------------------------------------------------------------
+
+	🏭 *REKAP PRODUKSI HARIAN*
+	📅 7 Hari Terakhir
+	━━━━━━━━━━━━━━━━━━━━
+	1. 16-10-2026 · 360
+	2. 15-10-2026 · 170
+	3. 14-10-2026 · 150
+	━━━━━━━━━━━━━━━━━━━━
+	📈 *Total: 680*
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ----------------------------------------------------------------------------
+# R16. Validasi stok akhir
+# User: "validasi stok akhir" / "cek stok produksi"
+# Command: ProductionReport.validate_stock()
+# ----------------------------------------------------------------------------
+
+	🏭 *VALIDASI STOK AKHIR*
+	📅 16-10-2026
+	━━━━━━━━━━━━━━━━━━━━
+	✅ *Es Kristal* · sesuai
+	   Stok awal 243 + Produksi 280
+	   - Ambil 230 - Losses 20 = 273
+	┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+	⚠️ *Es Serut* · selisih 3
+	   Stok awal 107 + Produksi 80
+	   - Ambil 90 - Losses 4 = 93
+	   Stok akhir tercatat: 90
+	━━━━━━━━━━━━━━━━━━━━
+	📌 Periksa kembali input sheet terkait.
+	━━━━━━━━━━━━━━━━━━━━
+
+
+# ============================================================
+# CATATAN IMPLEMENTASI
+# ============================================================
+# - Skenario 1–19 sudah didukung oleh `ProductionReport.generate()`.
+# - Parameter `today`, `yesterday`, `day`, `date`, `last_days`, `range`,
+#   `today_shift`, `yesterday_shift`, `today_product`, `yesterday_product`
+#   sudah ditangani.
+# - Filter `shift`, `produk`, `mesin` sudah didukung via argumen `filters`.
+# - Rekap hanya muncul untuk `today_product` / `yesterday_product`.
+#
+# PERUBAHAN TAMPILAN (revisi estetika):
+#   1. Sheet name (mis. "16 S1") DIHAPUS dari header.
+#      Header per shift cukup: "🕐 *SHIFT <n>*".
+#   2. TIDAK ada garis vertikal "│" di awal baris.
+#   3. TIDAK ada border kotak ╭─ / ╰─.
+#   4. TIDAK ada nomor bulat ① ② ③ pada nama produk.
+#      Nama produk ditulis bold polos: "*Es Kristal*".
+#   5. Antar produk dalam satu shift dipisah garis putus halus
+#      "┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈".
+#   6. Field tetap 1 baris per field, indent 3 spasi, alignment
+#      label konsisten (lebar label 13 karakter).
+#   7. Footer total produksi memakai garis DOBEL "━━━".
+#   8. Header periode memakai garis dobel "━━━" agar seimbang.
+#
+# Helper yang perlu ditambahkan di `produksi_report.py`:
+#   • `_render_shift_label(shift_label)`      → "🕐 *SHIFT <n>*"
+#   • `_render_product_block(product)`        → blok produk (tanpa nomor)
+#   • `_SEPARATOR_PRODUCT = "┈" * 16`         → pemisah produk
+#   • `_SEPARATOR_DOUBLE  = "━" * 20`         → header/footer
+#
+# - Format tanggal mengikuti contoh: DD-MM-YYYY.
+# - Nilai qty adalah ilustrasi; ganti dengan hasil query aktual.
+# - Gunakan `format_qty()` untuk konsistensi angka ribuan.
+# ============================================================

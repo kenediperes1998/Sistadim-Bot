@@ -1,0 +1,145 @@
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python -c "import ast, pathlib; \
+ast.parse(pathlib.Path('query_filter.py').read_text()); \
+print('OK: syntax valid')"
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import ast, pathlib; ast.parse(pathlib.Path('query_filter.py').read_text()); print('OK: syntax valid')
+                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib64/python3.14/pathlib/__init__.py", line 787, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.14/pathlib/__init__.py", line 771, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'query_filter.py'
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+from datetime import date
+import query_filter as qf
+
+rows = [
+    {"nama_agen": "KAMAL",  "saldo_komisi": 25000.0},
+    {"nama_agen": "CITRA",  "saldo_komisi": 50000.0},
+    {"nama_agen": "PUSPITEX","saldo_komisi": 0.0},
+]
+p = qf.Period(None, None, "Semua", "")
+out = qf.filter_rows(
+    rows, filters={"min_saldo": 30000},
+    period=p, col=qf.ColumnMap(),
+)
+print("min_saldo 30000 ->", [r["nama_agen"] for r in out])
+assert [r["nama_agen"] for r in out] == ["CITRA"], "T1 GAGAL"
+
+out2 = qf.filter_rows(
+    rows, filters={"max_saldo": 30000},
+    period=p, col=qf.ColumnMap(),
+)
+print("max_saldo 30000 ->", [r["nama_agen"] for r in out2])
+assert sorted(r["nama_agen"] for r in out2) == ["KAMAL", "PUSPITEX"], "T1 GAGAL"
+print("T1 OK")
+PY
+Traceback (most recent call last):
+  File "<stdin>", line 2, in <module>
+ModuleNotFoundError: No module named 'query_filter'
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+import query_filter as qf
+rows = [
+    {"nama_agen": "KAMAL", "piutang_per_invoice": 3000000.0},
+    {"nama_agen": "CITRA", "piutang_per_invoice": 1500000.0},
+]
+p = qf.Period(None, None, "Semua", "")
+out = qf.filter_rows(rows, filters={"min_sisa_piutang": 2000000},
+                     period=p, col=qf.ColumnMap())
+print("min_sisa_piutang ->", [r["nama_agen"] for r in out])
+assert [r["nama_agen"] for r in out] == ["KAMAL"]
+print("T2 OK")
+PY
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+ModuleNotFoundError: No module named 'query_filter'
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+import query_filter as qf
+rows = [
+    {"no_inv": "INV/KAMAL/037"},
+    {"no_inv": "INV/CITRA/012"},
+]
+p = qf.Period(None, None, "Semua", "")
+out = qf.filter_rows(rows, filters={"invoice_id": "INV/KAMAL/037"},
+                     period=p, col=qf.ColumnMap())
+print("invoice_id ->", [r["no_inv"] for r in out])
+assert [r["no_inv"] for r in out] == ["INV/KAMAL/037"]
+print("T3 OK")
+PY
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+ModuleNotFoundError: No module named 'query_filter'
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+import query_filter as qf
+rows = [
+    {"mesin": "M1", "nama_produk": "Es Kristal", "qty": 80},
+    {"mesin": "M2", "nama_produk": "Es Kristal", "qty": 70},
+]
+p = qf.Period(None, None, "Semua", "")
+out = qf.filter_rows(rows, filters={"mesin": "M1"}, period=p,
+                     col=qf.ColumnMap())
+print("mesin M1 ->", [r["mesin"] for r in out])
+assert [r["mesin"] for r in out] == ["M1"]
+print("T4 OK")
+PY
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+ModuleNotFoundError: No module named 'query_filter'
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+import query_filter as qf
+rows = [{"ambil_kirim": "AMBIL"}, {"ambil_kirim": "KIRIM"}]
+p = qf.Period(None, None, "Semua", "")
+out = qf.filter_rows(rows, filters={"ambil_kirim": "AMBIL"}, period=p,
+                     col=qf.ColumnMap())
+assert [r["ambil_kirim"] for r in out] == ["AMBIL"]
+print("T5 OK")
+PY
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+ModuleNotFoundError: No module named 'query_filter'
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+import query_filter as qf
+rows = [
+    {"mobil": "B 1234 XYZ", "supir_kenek": "KAMAL"},
+    {"mobil": "B 5678 ABC", "supir_kenek": "CITRA"},
+    {"mobil": "B 9999 DEF", "supir_kenek": "PAK OVRAL"},
+]
+p = qf.Period(None, None, "Semua", "")
+out = qf.filter_rows(
+    rows,
+    filters={"mobil": "B 1234 XYZ dan B 5678 ABC"},
+    period=p, col=qf.ColumnMap(),
+)
+got = sorted(r["mobil"] for r in out)
+print("multi-value mobil ->", got)
+assert got == ["B 1234 XYZ", "B 5678 ABC"], "T6 GAGAL"
+print("T6 OK")
+PY
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+ModuleNotFoundError: No module named 'query_filter'
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$ python - <<'PY'
+import query_filter as qf
+rows = [
+    {"mobil": "B 1234 XYZ", "supir_kenek": "KAMAL"},
+    {"mobil": "B 5678 ABC", "supir_kenek": "CITRA"},
+    {"mobil": "B 9999 DEF", "supir_kenek": "PAK OVRAL"},
+]
+p = qf.Period(None, None, "Semua", "")
+out = qf.filter_rows(
+    rows,
+    filters={"mobil": "B 1234 XYZ dan B 5678 ABC"},
+    period=p, col=qf.ColumnMap(),
+)
+got = sorted(r["mobil"] for r in out)
+print("multi-value mobil ->", got)
+assert got == ["B 1234 XYZ", "B 5678 ABC"], "T6 GAGAL"
+print("T6 OK")
+PY
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+ModuleNotFoundError: No module named 'query_filter'
+nitesane98@pantheon98:~/Documents/ChatBot-MPA$
